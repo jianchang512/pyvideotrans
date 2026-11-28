@@ -83,6 +83,8 @@ def openwin():
                             txt_list.append(srt['text'])
                         with open(os.path.normpath(target_dir + f"/{Path(v).stem}.{self.target_format}"), 'w', encoding='utf-8') as f:
                             f.write("\n".join(txt_list))
+                        jd = round((i + 1) * 100 / len(self.subtitlefiles), 2)
+                        self.post(type='jd', text=f'{jd}%')
                         continue
                     runffmpeg([
                         "-y",

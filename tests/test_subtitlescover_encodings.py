@@ -137,6 +137,46 @@ def test_converted_file_has_every_subtitle(
     assert file.read_bytes() == data
 
 
+def test_srt_to_txt_reports_progress_for_every_file(window, tmp_path):
+    subs = tmp_path / "subs"
+    subs.mkdir()
+    files = [subs / "one.srt", subs / "two.srt"]
+    for file in files:
+        file.write_bytes(SRT.encode("utf-8"))
+    window.subtitlefiles = [file.as_posix() for file in files]
+    window.formatlist.currentText.return_value = "txt"
+
+    start = window.startbtn.clicked.connect.call_args.args[0]
+    start()
+
+    for file in files:
+        result = tmp_path / "out" / f"{file.stem}.txt"
+        assert result.is_file()
+        converted = result.read_text(encoding="utf-8")
+        assert [line in converted for line in LINES] == [True, True]
+    texts = [call.args[0] for call in window.logs.setText.call_args_list]
+    assert texts[-3:] == ["50.0%", "100.0%", tr("quanbuend")]
+
+
+@needs_ffmpeg
+def test_ass_to_txt_reports_progress(window, tmp_path):
+    file = tmp_path / "subs" / "talk.ass"
+    file.parent.mkdir()
+    file.write_bytes(ASS.encode("utf-8"))
+    window.subtitlefiles = [file.as_posix()]
+    window.formatlist.currentText.return_value = "txt"
+
+    start = window.startbtn.clicked.connect.call_args.args[0]
+    start()
+
+    result = tmp_path / "out" / "talk.txt"
+    assert result.is_file()
+    converted = result.read_text(encoding="utf-8")
+    assert [line in converted for line in LINES] == [True, True]
+    texts = [call.args[0] for call in window.logs.setText.call_args_list]
+    assert texts[-2:] == ["100.0%", tr("quanbuend")]
+
+
 @needs_ffmpeg
 def test_file_neither_utf8_nor_gbk_does_not_stop_the_batch(window, tmp_path):
     # a Big5 file can't be read as GBK either: it goes to ffmpeg as it is, as
