@@ -360,8 +360,7 @@ def set_proxy(set_val=''):
 
     if set_val:
         # 设置代理
-        set_val = set_val.lower()
-        if not set_val.startswith("http") and not set_val.startswith('sock'):
+        if not set_val.lower().startswith("http") and not set_val.lower().startswith('sock'):
             set_val = f"http://{set_val}"
         app_cfg.proxy = set_val
         os.environ['HTTP_PROXY'] = set_val
@@ -371,8 +370,7 @@ def set_proxy(set_val=''):
     # 获取代理
     http_proxy = app_cfg.proxy or os.environ.get('HTTP_PROXY') or os.environ.get('HTTPS_PROXY')
     if http_proxy:
-        http_proxy = http_proxy.lower()
-        if not http_proxy.startswith("http") and not http_proxy.startswith('sock'):
+        if not http_proxy.lower().startswith("http") and not http_proxy.lower().startswith('sock'):
             http_proxy = f"http://{http_proxy}"
         return http_proxy
     if _os != 'Windows':
@@ -387,8 +385,7 @@ def set_proxy(set_val=''):
             proxy_server, _ = winreg.QueryValueEx(key, 'ProxyServer')
             if proxy_enable == 1 and proxy_server:
                 # 是否需要设置代理
-                proxy_server = proxy_server.lower()
-                if not proxy_server.startswith("http") and not proxy_server.startswith('sock'):
+                if not proxy_server.lower().startswith("http") and not proxy_server.lower().startswith('sock'):
                     proxy_server = "http://" + proxy_server
 
                 return proxy_server
