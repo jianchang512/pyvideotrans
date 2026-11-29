@@ -239,7 +239,7 @@ no_proxy = ",".join( [
 
 #-------------模型下载地址===========================================
 # 统一上传到  huggingface.co ，方便中国大陆直接使用国内镜像站 hf-mirror.com, github.com 国内下载极慢，几KB/s,无权威镜像站
-# whisper.cpp windows二进制文件
+# whisper.cpp windows cuda
 WHISPER_CPP_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-win32.zip?download=true'
 # windows vulkan
 WHISPER_CPP_VULKAN_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-win32-vulkan.zip?download=true'
@@ -291,7 +291,9 @@ SPACY_URL_HF = '/mortimerme/repocollect/resolve/main/spacy_ontonotes.zip?downloa
 # audio.cpp
 AUDIO_CPP_MAC_HF="/mortimerme/repocollect/resolve/main/audiocpp-bin-macos-arm64-metal.tar.gz?download=true"
 AUDIO_CPP_LINUX_VULKAN_HF="/mortimerme/repocollect/resolve/main/audiocpp-bin-ubuntu-x64-vulkan-portable.tar.gz?download=true"
+# win vulkan
 AUDIO_CPP_WIN_VULKAN_HF="/mortimerme/repocollect/resolve/main/audiocpp-bin-windows-x64-vulkan-portable.zip?download=true"
+# win cuda12.4
 AUDIO_CPP_WIN_HF="/mortimerme/repocollect/resolve/main/audiocpp-bin-windows-x64-cuda12.4.zip?download=true"
 
 AUDIO_CPP_MELBAND="/audio-cpp/audio.cpp-gguf/resolve/main/Mel-Band-RoFormer-GGUF/mel-band-roformer-q8_0.gguf?download=true"

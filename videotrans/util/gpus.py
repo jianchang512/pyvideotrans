@@ -61,7 +61,7 @@ def get_vulkan_devices() -> Dict[str, str]:
                 devices[name]=f'vulkan:{idx}'
                 idx += 1
     except Exception as e:
-        logger.error(f"vulkaninfo check failed: {e}")
+        logger.error(f"Vulkaninfo failed: {e}")
     return devices
 
 

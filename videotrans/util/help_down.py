@@ -382,24 +382,7 @@ def down_zip(local_dir, zip_url, callback=None) -> bool:
         if filename.endswith(('.tar.gz', '.tgz')):
             import tarfile
             with tarfile.open(temp_zip_path, 'r:gz') as tf:
-                members = tf.getmembers()
-                top_dirs = {m.name.split('/')[0] for m in members if m.name and not m.name.startswith('.')}
                 tf.extractall(path=local_dir)
-                # 若归档内有单一顶层目录（如 audio-v0.9.4-bin-ubuntu-x64-vulkan-portable），将其内容平铺到 local_dir
-                """
-                if len(top_dirs) == 1:
-                    top_dir = Path(local_dir) / next(iter(top_dirs))
-                    if top_dir.is_dir() and top_dir != Path(local_dir):
-                        for item in top_dir.iterdir():
-                            dest = Path(local_dir) / item.name
-                            if dest.exists():
-                                if dest.is_dir():
-                                    shutil.rmtree(dest)
-                                else:
-                                    dest.unlink()
-                            shutil.move(str(item), str(dest))
-                        shutil.rmtree(top_dir, ignore_errors=True)
-                """
         else:
             with zipfile.ZipFile(temp_zip_path, 'r') as zf:
                 zf.extractall(path=local_dir)
