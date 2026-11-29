@@ -62,7 +62,8 @@ def mosstrans_asr(
                     device=model.device,
                     dtype=model.dtype,
                 )
-                it['text'] = result["text"]
+                segments = parse_transcript(result["text"])
+                it['text'] = ' '.join(s.text for s in segments) if segments else result["text"].strip()
                 _write_log(logs_file, json.dumps({"type": "subtitles", "text": f'[{i}] {it["text"]}\n'}))
         else:
             # 不存在，则完整读取
