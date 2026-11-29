@@ -278,6 +278,22 @@ def ass_to_srt(src_ass_file, dst_srt_file, get_speaker=False):
 
         return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
+    def remove_ass_effects(text):
+        """去除 ASS 特效代码和绘图模式中的内容"""
+        result = []
+        drawing = False
+        last_end = 0
+        for effect in re.finditer(r"{.*?}", text):
+            if not drawing:
+                result.append(text[last_end : effect.start()])
+            # 同一特效代码中最后一个 \p 标签决定后续是否为绘图
+            for mode in re.findall(r"\\p(?!os|bo)\s*([+-]?\d+)?", effect.group()):
+                drawing = int(mode or 0) > 0
+            last_end = effect.end()
+        if not drawing:
+            result.append(text[last_end:])
+        return "".join(result)
+
     events = []
     in_events_section = False
     format_cols = []
@@ -326,8 +342,8 @@ def ass_to_srt(src_ass_file, dst_srt_file, get_speaker=False):
                     speaker = row.get("name", "").strip()
                     text = row.get("text", "")
 
-                    # 去除 ASS 特效代码 (如 {\an8}, {\pos(100,200)} 等)
-                    text = re.sub(r"{.*?}", "", text)
+                    # 去除 ASS 特效代码和绘图模式中的内容
+                    text = remove_ass_effects(text)
                     # 处理 ASS 换行符与硬空格
                     text = (
                         text.replace(r"\N", "\n")
@@ -337,7 +353,7 @@ def ass_to_srt(src_ass_file, dst_srt_file, get_speaker=False):
                     text = text.strip()
 
                     # 如果启用了 get_speaker 且有说话人名字，拼接到字幕前面
-                    if get_speaker and speaker:
+                    if text and get_speaker and speaker:
                         text = f"[{speaker}]{text}"
 
                     if text:  # 忽略纯绘图或空白字幕
