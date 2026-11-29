@@ -68,10 +68,10 @@ class GeminiRecogn(BaseRecogn):
             logger.error(str(e))
             if e.code in [400,403,404,429,500]:
                 raise StopRetry(e.message)
+            raise
         finally:
             if client:
                 client.close()
-        return None,None
 
     def _exec(self)->Union[List[SrtItem], None]:
         srts = self._cut()
