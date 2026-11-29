@@ -70,7 +70,7 @@ class AppParams:
             "rephrase": False,# LLM 纠错
             "clear_cache": True, # 是否清理已生成
 
-            "is_cuda": True,#默认不启用CUDA加速
+            "is_cuda": True,#默认
 
             "is_separate": False,# 默认不分离人声背景声
             "embed_bgm": True,# 默认选中 重新嵌入背景声

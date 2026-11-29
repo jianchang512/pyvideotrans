@@ -20,24 +20,24 @@ NEMOTRON_ASR = 5
 FIREREDASR = 6
 DOLPHIN = 7
 Omnilingual = 8
+Whisper_CPP = 9
 #
-HUGGINGFACE_ASR = 9
 MOSS_DIARIZE = 10
-VIBEVOICE_ASR = 11
+HUGGINGFACE_ASR = 11
+VIBEVOICE_ASR = 12
 
 
 
 # 在线API
-DEEPSEEK_API = 12
-OPENAI_API = 13
-QWEN3ASR = 14
-XIAOMIASR = 15
-ZIJIE_RECOGN_MODEL = 16
-ZHIPUAI_API = 17
-GEMINI_SPEECH = 18
+DEEPSEEK_API = 13
+OPENAI_API = 14
+QWEN3ASR = 15
+XIAOMIASR = 16
+ZIJIE_RECOGN_MODEL = 17
+ZHIPUAI_API = 18
+GEMINI_SPEECH = 19
 
 # 本地API
-Whisper_CPP = 19
 Faster_Whisper_XXL = 20
 WHISPERX_API = 21
 PARAKEET = 22
@@ -94,10 +94,13 @@ ID_NAME_DICT = {
                              imp="._dolphin"),
     Omnilingual: ChannelProvider(f"{tr('Omnilingual')}({tr('Built-in')})",
                                  imp="._omnilingual"),
-    HUGGINGFACE_ASR: ChannelProvider(f"Huggingface_ASR({tr('Built-in')})",
-                                     imp="._huggingface"),
+    Whisper_CPP: ChannelProvider(f"Whisper.cpp({tr('Built-in')})",
+                                 imp="._cpp"),
     MOSS_DIARIZE: ChannelProvider(f"MOSS-Diarize({tr('Built-in')})",
                                   imp="._moss"),
+    HUGGINGFACE_ASR: ChannelProvider(f"Huggingface_ASR({tr('Built-in')})",
+                                     imp="._huggingface"),
+
     VIBEVOICE_ASR: ChannelProvider(f'{tr("VibeVoice-ASR")}({tr("Built-in")})',
                                    imp="._vibeasr"),
 
@@ -132,8 +135,7 @@ ID_NAME_DICT = {
                                    win="gemini",
                                    imp="._gemini"),
 
-    Whisper_CPP: ChannelProvider(f"Whisper.cpp({tr('Built-in')})",
-                                 imp="._cpp"),
+
     Faster_Whisper_XXL: ChannelProvider("Faster-Whisper-XXL.exe",
                                         imp="._xxl"),
     WHISPERX_API: ChannelProvider(f"WhisperX({tr('Local')}API)",
