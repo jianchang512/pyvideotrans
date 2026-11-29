@@ -26,6 +26,7 @@ class GeminiRecogn(BaseRecogn):
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(2), before=before_log(logger, logging.INFO),  after=after_log(logger, logging.INFO))
     def _req(self,file):
         client=None
+        audio_file=None
         try:
             api_keys=params.get('gemini_key', '').strip().split(',')
             api_key = api_keys[random.randint(0,len(api_keys)-1)]
@@ -71,6 +72,14 @@ class GeminiRecogn(BaseRecogn):
             raise
         finally:
             if client:
+                if audio_file:
+                    try:
+                        client.files.delete(
+                            name=audio_file.name,
+                            config={"http_options": {"timeout": 30000}},
+                        )
+                    except Exception as e:  # noqa: BLE001
+                        logger.warning(f"Failed to delete uploaded file {audio_file.name}: {e}")
                 client.close()
 
     def _exec(self)->Union[List[SrtItem], None]:

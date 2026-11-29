@@ -44,7 +44,9 @@ def fixed_retry_policy(monkeypatch):
 
 def test_req_retries_503_then_returns_success(monkeypatch):
     unavailable = errors.APIError(503, {"message": "unavailable"})
-    uploaded = SimpleNamespace(uri="mock://audio", mime_type="audio/wav")
+    uploaded = SimpleNamespace(
+        name="files/audio", uri="mock://audio", mime_type="audio/wav"
+    )
     client = _client([unavailable, uploaded])
     monkeypatch.setattr(_gemini.genai, "Client", MagicMock(return_value=client))
 
@@ -75,3 +77,103 @@ def test_req_stop_code_is_not_retried(monkeypatch):
         _recognizer()._req("unused.wav")
 
     assert client.files.upload.call_count == 1
+
+
+def test_req_deletes_uploaded_file_before_close(monkeypatch):
+    events = []
+    uploaded = SimpleNamespace(
+        name="files/success", uri="mock://audio", mime_type="audio/wav"
+    )
+    client = _client([uploaded])
+    client.files.delete.side_effect = lambda **_: events.append("delete")
+    client.close.side_effect = lambda: events.append("close")
+    monkeypatch.setattr(_gemini.genai, "Client", MagicMock(return_value=client))
+
+    result = _recognizer()._req("unused.wav")
+
+    assert result == ([], "transcript")
+    client.files.delete.assert_called_once_with(
+        name="files/success",
+        config={"http_options": {"timeout": 30000}},
+    )
+    assert events == ["delete", "close"]
+
+
+def test_req_deletes_each_retry_upload_after_request_error(monkeypatch):
+    request_error = RuntimeError("request failed")
+    clients = []
+    for attempt in range(2):
+        uploaded = SimpleNamespace(
+            name=f"files/attempt-{attempt}",
+            uri=f"mock://audio-{attempt}",
+            mime_type="audio/wav",
+        )
+        client = _client([uploaded])
+        client.interactions.create.side_effect = request_error
+        clients.append(client)
+    monkeypatch.setattr(_gemini.genai, "Client", MagicMock(side_effect=clients))
+
+    with pytest.raises(RetryError) as exc_info:
+        _recognizer()._req("unused.wav")
+
+    assert exc_info.value.last_attempt.exception() is request_error
+    for attempt, client in enumerate(clients):
+        client.files.delete.assert_called_once_with(
+            name=f"files/attempt-{attempt}",
+            config={"http_options": {"timeout": 30000}},
+        )
+        client.close.assert_called_once_with()
+
+
+def test_req_delete_error_does_not_change_success(monkeypatch):
+    uploaded = SimpleNamespace(
+        name="files/success", uri="mock://audio", mime_type="audio/wav"
+    )
+    client = _client([uploaded])
+    client.files.delete.side_effect = RuntimeError("delete failed")
+    warning_log = MagicMock()
+    monkeypatch.setattr(_gemini.logger, "warning", warning_log)
+    monkeypatch.setattr(_gemini.genai, "Client", MagicMock(return_value=client))
+
+    result = _recognizer()._req("unused.wav")
+
+    assert result == ([], "transcript")
+    warning_log.assert_called_once_with(
+        "Failed to delete uploaded file files/success: delete failed"
+    )
+    client.close.assert_called_once_with()
+
+
+def test_req_delete_error_does_not_mask_request_error(monkeypatch):
+    request_error = StopRetry("request failed")
+    uploaded = SimpleNamespace(
+        name="files/failure", uri="mock://audio", mime_type="audio/wav"
+    )
+    client = _client([uploaded])
+    client.interactions.create.side_effect = request_error
+    client.files.delete.side_effect = RuntimeError("delete failed")
+    warning_log = MagicMock()
+    monkeypatch.setattr(_gemini.logger, "warning", warning_log)
+    monkeypatch.setattr(_gemini.genai, "Client", MagicMock(return_value=client))
+
+    with pytest.raises(StopRetry) as exc_info:
+        _recognizer()._req("unused.wav")
+
+    assert exc_info.value is request_error
+    warning_log.assert_called_once_with(
+        "Failed to delete uploaded file files/failure: delete failed"
+    )
+    client.close.assert_called_once_with()
+
+
+def test_req_does_not_delete_when_upload_fails(monkeypatch):
+    upload_error = StopRetry("upload failed")
+    client = _client(upload_error)
+    monkeypatch.setattr(_gemini.genai, "Client", MagicMock(return_value=client))
+
+    with pytest.raises(StopRetry) as exc_info:
+        _recognizer()._req("unused.wav")
+
+    assert exc_info.value is upload_error
+    client.files.delete.assert_not_called()
+    client.close.assert_called_once_with()
