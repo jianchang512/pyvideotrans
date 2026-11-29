@@ -35,7 +35,7 @@ class FishAudioApiRecogn(BaseRecogn):
         }]
         mp3_list=[]
         if audio_ms<3600000:
-            mp3_list=[self.audio_file]
+            mp3_list=[{"offset":0,"filename":self.audio_file}]
         else:
             # 每1个小时为一个分片
             _chunk_ms=3600000
@@ -57,7 +57,7 @@ class FishAudioApiRecogn(BaseRecogn):
             "Authorization": f"Bearer {params.get('fishaudio_key')}"
         }
         for audio_file in mp3_list:
-            files = { "audio": ("fishaudioapi-tmp.mp3", open(audio_file, "rb")) }
+            offset=audio_file['offset']/1000
             payload = {
                 "ignore_timestamps": False,
                 "tag_audio_events":False,
@@ -67,14 +67,16 @@ class FishAudioApiRecogn(BaseRecogn):
                 payload['language']=language
 
 
-            response = requests.post(url, data=payload, files=files, headers=headers)
+            with open(audio_file['filename'], "rb") as f:
+                files = { "audio": ("fishaudioapi-tmp.mp3", f) }
+                response = requests.post(url, data=payload, files=files, headers=headers)
             if response.status_code!=200:
                 logger.error(f'fish.audio出错:{response.text}')
                 raise SpeechToTextError(response.json()['message'] if "message" in response.text else response.text)
 
             text_words[0]['words'].extend(
                 [
-                    {"start":it['start'],"end":it['end'],"word":it['text']} for it in response.json()['segments']
+                    {"start":it['start']+offset,"end":it['end']+offset,"word":it['text']} for it in response.json()['segments']
                 ]
             )
 
