@@ -426,6 +426,15 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
+from videotrans.configure.constants import MORSE_MODELS
+
+_default["morse"] = {
+    # trymorse.ai
+    "morse_key": "",
+    "morse_model": MORSE_MODELS.split(',')[0],
+    "morse_max_token": 16384,
+}
+
 
 # todo: 根据 name 返回配置dict???
 # 返回默认值

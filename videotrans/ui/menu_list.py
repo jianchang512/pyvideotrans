@@ -36,6 +36,7 @@ MENU_CFG_AGG=[
     ("atmorouter", 'AtmoRouter', None),
     ("llmtr", 'LLMTR', None),
     ("straitly", 'Straitly', None),
+    ("morse", 'Morse', None),
 ]
 MENU_CFG_TRANS = [
     ("deepseek", 'DeepSeek', None),

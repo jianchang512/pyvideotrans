@@ -154,6 +154,8 @@ ATMOROUTER_MODELS = "zai/glm-5.3,cc/claude-haiku-5-5,cc/claude-sonnet-5-5,cb/kim
 LLMTR_MODELS = "qwen/qwen3.8-flash,qwen/qwen3.8-max,qwen/qwen3.8-27b-free,deepseek/deepseek-v4-pro,zai/glm-5.3-flash,moonshot/kimi-k3,minimax/minimax-m3.1-flash,llmtr/qwen3-8-27b"
 # Model ids from https://api.straitly.ai/v1/models (2026-11-26).
 STRAITLY_MODELS = "deepseek/deepseek-v4-1-flash-1017,claude-haiku-5-5,claude-sonnet-5-5,gpt-6.1-sol,gpt-6-luna,gemini-3.8-flash,qwen/qwen3.8-max,kimi-k3.1-pro,z-ai/glm-5.3"
+# Ids from the public https://inference.trymorse.ai/v1/models (2026-11-30), no key needed to list them.
+MORSE_MODELS = "deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-uncensored,z-ai/glm-5.3,qwen/qwen3.8-27b-uncensored,deepseek/deepseek-v4-pro,moonshotai/kimi-k2.6,qwen/qwen3.6-35b-a3b,google/gemma-4-31b-it"
 WORLDROUTER_MODELS = "deepseek-v4-flash,gpt-5.4-mini,gpt-5.4,claude-sonnet-4-6,claude-fable-5,claude-fable-5-1,claude-haiku-4-5,claude-haiku-5-5,claude-opus-4-6,claude-opus-4-7,claude-opus-4-8,claude-opus-5,claude-opus-5-5,claude-sonnet-5,claude-sonnet-5-5,deepseek-v3.2,deepseek-v4-pro,deepseek-v4-1-flash,ernie-5.0,glm-4.5-air,glm-4.6,glm-4.7,glm-4.7-flash,glm-5,glm-5.1,glm-5.2,glm-5.3,glm-5.3-flash,gpt-5.4-nano,gpt-5.4-pro,gpt-5.5,gpt-5.6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-6-astra,gpt-6-luna,gpt-6-sol,gpt-6.1-sol,gpt-6.1-terra,kimi-k2.6,kimi-k2.7-code,kimi-k3,MiniMax-M2.5,MiniMax-M2.7,MiniMax-M2.7-highspeed,MiniMax-M3"
 ATLASCLOUD_MODELS = "deepseek-ai/deepseek-v4-flash,zai-org/glm-5.3-flash,moonshotai/kimi-k2.6,qwen/qwen3.5-flash,minimaxai/minimax-m2.5"
 CheaperInference_MODELS = "gpt-5.4-mini,gpt-5.4,claude-sonnet-5,gemini-3.1-pro,deepseek-v4-flash"
