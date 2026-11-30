@@ -20,6 +20,15 @@ from videotrans.util._srt_parse import ms_to_time_string
 from videotrans.process._stt_utils import _resegment
 from pydub import AudioSegment
 
+
+def _offset_seconds(value):
+    # 时间戳缺失（None）或无法解析时返回 None
+    try:
+        return float(str(value).strip().removesuffix('s'))
+    except ValueError:
+        return None
+
+
 @dataclass(repr=False)
 class GeminiRecogn(BaseRecogn):
 
@@ -94,23 +103,32 @@ class GeminiRecogn(BaseRecogn):
         }]
         _min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         _max_speech = max(min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 20000), _min_speech + 1000)
-        for i,it in enumerate(srts):                       
+        for it in srts:
             words,_text=self._req(it['filename'])
             offset = it['start_time'] / 1000.0
-            for j,w in enumerate(words):
-                st=float(w.start_offset.replace('s',''))
-                et=float(w.end_offset.replace('s',''))
-                if i==0:
-                    texts[0]['start']=st
+            previous_end = None
+            for w in words:
+                # 跳过缺少文本的词
+                if w.text is None or not w.text.strip():
+                    continue
+                st=_offset_seconds(w.start_offset)
+                if st is None:
+                    st = previous_end if previous_end is not None else 0.0
+                et=_offset_seconds(w.end_offset)
+                if et is None or et < st:
+                    et = st
                 texts[0]['words'].append({"word": w.text, "start": st + offset, "end": et + offset})
-                if i==len(srts)-1 and j==len(words)-1:
-                    texts[0]['end']=et
-            self.signal(
-                text=f"{_text[:60]}...\n",
-                type='subtitle'
-            )
+                previous_end = et
+            if _text and _text.strip():
+                self.signal(
+                    text=f"{_text[:60]}...\n",
+                    type='subtitle'
+                )
             if self.asr_wait>0:
                 time.sleep(self.asr_wait)
+        if texts[0]['words']:
+            texts[0]['start'] = min(w['start'] for w in texts[0]['words'])
+            texts[0]['end'] = max(w['end'] for w in texts[0]['words'])
         srt_str_list = _resegment(texts, self.detect_language, _max_speech, _min_speech, f"{self.cache_folder}/gemini-stt.log")
         return srt_str_list
 

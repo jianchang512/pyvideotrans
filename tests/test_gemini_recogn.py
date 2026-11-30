@@ -177,3 +177,201 @@ def test_req_does_not_delete_when_upload_fails(monkeypatch):
     assert exc_info.value is upload_error
     client.files.delete.assert_not_called()
     client.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("empty_text", [None, "", "   "])
+def test_exec_skips_empty_chunk_preview(monkeypatch, empty_text):
+    recognizer = _recognizer()
+    chunks = [
+        {"filename": "first.wav", "start_time": 1500},
+        {"filename": "second.wav", "start_time": 3000},
+    ]
+    word = SimpleNamespace(
+        text="hello world", start_offset="0.5s", end_offset="0.9s"
+    )
+    responses = iter([([word], "hello world"), ([], empty_text)])
+    signals = []
+    captured = {}
+    sentinel = object()
+
+    recognizer._cut = lambda: chunks
+    recognizer._req = lambda _filename: next(responses)
+    recognizer.signal = lambda **kwargs: signals.append(kwargs)
+
+    def fake_resegment(texts, *_args):
+        captured["texts"] = texts
+        return sentinel
+
+    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+
+    result = recognizer._exec()
+
+    assert result is sentinel
+    assert signals == [{"text": "hello world...\n", "type": "subtitle"}]
+    assert captured["texts"][0]["words"] == [
+        {"word": "hello world", "start": 2.0, "end": 2.4}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("chunk_words", "expected_start", "expected_end", "expected_words"),
+    [
+        (
+            [
+                [("one", 0.25, 0.5), ("two", 0.5, 0.75)],
+                [("three", 0.25, 0.5), ("four", 0.5, 1.0)],
+            ],
+            0.75,
+            3.0,
+            [
+                {"word": "one", "start": 0.75, "end": 1.0},
+                {"word": "two", "start": 1.0, "end": 1.25},
+                {"word": "three", "start": 2.25, "end": 2.5},
+                {"word": "four", "start": 2.5, "end": 3.0},
+            ],
+        ),
+        (
+            [[], [("one", 0.25, 0.5), ("two", 0.5, 0.75)]],
+            2.25,
+            2.75,
+            [
+                {"word": "one", "start": 2.25, "end": 2.5},
+                {"word": "two", "start": 2.5, "end": 2.75},
+            ],
+        ),
+        (
+            [[("one", 0.25, 0.5), ("two", 0.5, 0.75)], []],
+            0.75,
+            1.25,
+            [
+                {"word": "one", "start": 0.75, "end": 1.0},
+                {"word": "two", "start": 1.0, "end": 1.25},
+            ],
+        ),
+        (
+            [[(None, 0.0, 0.2), ("one", 0.25, 0.5)], [("two", 0.5, 0.75)]],
+            0.75,
+            2.75,
+            [
+                {"word": "one", "start": 0.75, "end": 1.0},
+                {"word": "two", "start": 2.5, "end": 2.75},
+            ],
+        ),
+        (
+            [[("  ", 0.0, 0.2), ("one", 0.25, 0.5)], [("two", 0.5, 0.75)]],
+            0.75,
+            2.75,
+            [
+                {"word": "one", "start": 0.75, "end": 1.0},
+                {"word": "two", "start": 2.5, "end": 2.75},
+            ],
+        ),
+        (
+            [[("first", None, 0.25), ("one", 0.25, 0.5)], []],
+            0.5,
+            1.0,
+            [
+                {"word": "first", "start": 0.5, "end": 0.75},
+                {"word": "one", "start": 0.75, "end": 1.0},
+            ],
+        ),
+        (
+            [[("one", 0.0, 0.25), ("middle", None, 0.5)], []],
+            0.5,
+            1.0,
+            [
+                {"word": "one", "start": 0.5, "end": 0.75},
+                {"word": "middle", "start": 0.75, "end": 1.0},
+            ],
+        ),
+        (
+            [[("one", 0.0, 0.25), ("last", 0.5, None)], []],
+            0.5,
+            1.0,
+            [
+                {"word": "one", "start": 0.5, "end": 0.75},
+                {"word": "last", "start": 1.0, "end": 1.0},
+            ],
+        ),
+        (
+            [[("one", 0.0, 0.25), ("middle", "abc", 0.5)], []],
+            0.5,
+            1.0,
+            [
+                {"word": "one", "start": 0.5, "end": 0.75},
+                {"word": "middle", "start": 0.75, "end": 1.0},
+            ],
+        ),
+        (
+            [[("later", 0.5, 0.75), ("wider", 0.25, 1.0)], []],
+            0.75,
+            1.5,
+            [
+                {"word": "later", "start": 1.0, "end": 1.25},
+                {"word": "wider", "start": 0.75, "end": 1.5},
+            ],
+        ),
+        (
+            [[("one", 0.0, 0.25), ("middle", "", 0.5)], []],
+            0.5,
+            1.0,
+            [
+                {"word": "one", "start": 0.5, "end": 0.75},
+                {"word": "middle", "start": 0.75, "end": 1.0},
+            ],
+        ),
+        (
+            [[("back", 0.5, 0.25)], []],
+            1.0,
+            1.0,
+            [{"word": "back", "start": 1.0, "end": 1.0}],
+        ),
+        ([[(None, 0.0, 0.25), ("", 0.25, 0.5), ("   ", 0.5, 0.75)], []], 0.0, 0.0, []),
+    ],
+)
+def test_exec_sets_bounds_from_collected_absolute_words(
+    monkeypatch, chunk_words, expected_start, expected_end, expected_words
+):
+    recognizer = _recognizer()
+    chunks = [
+        {"filename": "first.wav", "start_time": 500},
+        {"filename": "second.wav", "start_time": 2000},
+    ]
+    responses = iter(
+        [
+            (
+                [
+                    SimpleNamespace(
+                        text=text,
+                        start_offset=(
+                            start if isinstance(start, str) else None if start is None else f"{start}s"
+                        ),
+                        end_offset=(
+                            end if isinstance(end, str) else None if end is None else f"{end}s"
+                        ),
+                    )
+                    for text, start, end in words
+                ],
+                "",
+            )
+            for words in chunk_words
+        ]
+    )
+    captured = {}
+    sentinel = object()
+
+    recognizer._cut = lambda: chunks
+    recognizer._req = lambda _filename: next(responses)
+
+    def fake_resegment(texts, *_args):
+        captured["texts"] = texts
+        return sentinel
+
+    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+
+    result = recognizer._exec()
+
+    assert result is sentinel
+    assert captured["texts"][0]["start"] == expected_start
+    assert captured["texts"][0]["end"] == expected_end
+    assert captured["texts"][0]["words"] == expected_words
