@@ -1,6 +1,7 @@
 import logging
 from typing import Union, Dict, List
 import requests
+from videotrans.util._secure_request import secure_request
 from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
 from videotrans.configure.config import  tr,settings, params, logger
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopTask
@@ -35,10 +36,10 @@ class XAITTS(BaseTTS):
             "language": xai_language
         }
         try:
-            response = requests.post('https://api.x.ai/v1/tts', headers={
+            response = secure_request('POST', 'xaitts_tts', 'https://api.x.ai/v1/tts', headers={
             'Authorization': f'Bearer {params.get("xaitts_key","")}',
             'Content-Type': 'application/json'
-            }, json=payload, verify=False)
+            }, json=payload)
         
             if response.status_code in [401,403,404,405,415,422]:
                 raise StopTask(response.text)
