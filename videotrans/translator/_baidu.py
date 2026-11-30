@@ -25,10 +25,18 @@ class Baidu(BaseTrans):
         md5 = hashlib.md5()
         md5.update(strtext.encode('utf-8'))
         sign = md5.hexdigest()
-        requrl = f"http://api.fanyi.baidu.com/api/trans/vip/translate?q={text}&from=auto&to={self.target_code}&appid={params.get('baidu_appid','')}&salt={salt}&sign={sign}"
+        requrl = "http://api.fanyi.baidu.com/api/trans/vip/translate"
+        query = {
+            "q": text,
+            "from": "auto",
+            "to": self.target_code,
+            "appid": params.get('baidu_appid', ''),
+            "salt": salt,
+            "sign": sign,
+        }
 
-        logger.debug(f'[Baidu]请求数据:{requrl=}')
-        resraw = requests.get(requrl)
+        logger.debug(f'[Baidu]请求数据:{requrl=} {text=}')
+        resraw = requests.get(requrl, params=query)
         resraw.raise_for_status()
         res = resraw.json()
         logger.debug(f'[Baidu]返回响应:{res=}')
