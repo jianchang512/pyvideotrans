@@ -105,10 +105,11 @@ class GeminiRecogn(BaseRecogn):
                 texts[0]['words'].append({"word": w.text, "start": st + offset, "end": et + offset})
                 if i==len(srts)-1 and j==len(words)-1:
                     texts[0]['end']=et
-            self.signal(
-                text=f"{_text[:60]}...\n",
-                type='subtitle'
-            )
+            if _text and _text.strip():
+                self.signal(
+                    text=f"{_text[:60]}...\n",
+                    type='subtitle'
+                )
             if self.asr_wait>0:
                 time.sleep(self.asr_wait)
         srt_str_list = _resegment(texts, self.detect_language, _max_speech, _min_speech, f"{self.cache_folder}/gemini-stt.log")

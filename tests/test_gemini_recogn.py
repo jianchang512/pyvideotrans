@@ -177,3 +177,37 @@ def test_req_does_not_delete_when_upload_fails(monkeypatch):
     assert exc_info.value is upload_error
     client.files.delete.assert_not_called()
     client.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("empty_text", [None, "", "   "])
+def test_exec_skips_empty_chunk_preview(monkeypatch, empty_text):
+    recognizer = _recognizer()
+    chunks = [
+        {"filename": "first.wav", "start_time": 1500},
+        {"filename": "second.wav", "start_time": 3000},
+    ]
+    word = SimpleNamespace(
+        text="hello world", start_offset="0.5s", end_offset="0.9s"
+    )
+    responses = iter([([word], "hello world"), ([], empty_text)])
+    signals = []
+    captured = {}
+    sentinel = object()
+
+    recognizer._cut = lambda: chunks
+    recognizer._req = lambda _filename: next(responses)
+    recognizer.signal = lambda **kwargs: signals.append(kwargs)
+
+    def fake_resegment(texts, *_args):
+        captured["texts"] = texts
+        return sentinel
+
+    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+
+    result = recognizer._exec()
+
+    assert result is sentinel
+    assert signals == [{"text": "hello world...\n", "type": "subtitle"}]
+    assert captured["texts"][0]["words"] == [
+        {"word": "hello world", "start": 2.0, "end": 2.4}
+    ]
