@@ -201,7 +201,7 @@ class TestTranslatorIndexConstants:
         assert ATMOROUTER_INDEX in AI_TRANS_CHANNELS
         assert ID_NAME_DICT[ATMOROUTER_INDEX].key_name == "atmorouter_key"
 
-        def test_llmtr_index(self):
+    def test_llmtr_index(self):
         from videotrans.translator import LLMTR_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
         assert LLMTR_INDEX == 42
         assert LLMTR_INDEX in AI_TRANS_CHANNELS
@@ -213,6 +213,14 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[STRAITLY_INDEX].key_name == "straitly_key"
         assert ID_NAME_DICT[STRAITLY_INDEX].win == "straitly"
         assert ID_NAME_DICT[STRAITLY_INDEX].imp == "._straitly"
+
+    def test_morse_index(self):
+        from videotrans.translator import MORSE_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert MORSE_INDEX == 45
+        assert MORSE_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[MORSE_INDEX].key_name == "morse_key"
+        assert ID_NAME_DICT[MORSE_INDEX].win == "morse"
+        assert ID_NAME_DICT[MORSE_INDEX].imp == "._morse"
 
         
     def test_infistar_index(self):

@@ -69,6 +69,7 @@ class TTSAPI(BaseTTS):
         }
         logger.debug(f'自定义TTS API发送数据 {data=}')
         if ref_wav:
+            headers.pop('Content-Type')
             with open(ref_wav, 'rb') as f:
                 files = {'file': f}
                 resraw = requests.post(f"{self.api_url}", data=data,  verify=False, headers=headers,files=files)
