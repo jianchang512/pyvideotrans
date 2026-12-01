@@ -75,8 +75,9 @@ class APIRecogn(BaseRecogn):
             }
             testdata=json.dumps(testdata,ensure_ascii=False)
             raise SpeechToTextError(f'识别出错,应返回类似数据:\n{testdata}\n\n但实际返回: {res}')
+        # data may be an SRT string (the documented format) or a list of subtitle dicts
         self.signal(
-            text=get_srt_from_list(res['data']),
+            text=get_srt_from_list(res['data']) if isinstance(res['data'], list) else res['data'],
             type='replace_subtitle'
         )
 
