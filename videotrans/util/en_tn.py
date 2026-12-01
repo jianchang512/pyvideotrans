@@ -42,6 +42,11 @@ EURO_RE = re.compile(
     re.IGNORECASE,
 )
 
+DOLLAR_MAGNITUDE_RE = re.compile(
+    rf"\$({_CURRENCY_NUMBER})\s*(k|m|bn|thousand|million|billion|trillion)\b",
+    re.IGNORECASE,
+)
+
 PERCENT_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?|\.[0-9]+)[ \u00a0\u202f]*%([A-Za-z]?)")
 
 POUND_MAGNITUDES = {
@@ -231,6 +236,12 @@ class EnglishNormalizer:
         return expanded + (" " if trailing_space else "")
 
     @staticmethod
+    def _expand_dollar_magnitude(m: str) -> str:
+        return EnglishNormalizer._expand_currency_amount(
+            m.group(1), m.group(2), None, "dollar", "dollars", "cent", "cents"
+        )
+
+    @staticmethod
     def _expand_pounds(m: str) -> str:
         return EnglishNormalizer._expand_currency_amount(
             m.group(1), m.group(2), m.group(3), "pound", "pounds", "penny", "pence"
@@ -323,6 +334,7 @@ class EnglishNormalizer:
         text = re.sub(re.compile(r"([0-9][0-9,]+[0-9])"), self._remove_commas, text)
         # 替换匹配的英镑金额为其完整的金额表达形式
         text = re.sub(POUND_RE, self._expand_pounds, text)
+        text = re.sub(DOLLAR_MAGNITUDE_RE, self._expand_dollar_magnitude, text)
         # 替换匹配的美元金额为其完整的金额表达形式，调用 self._expand_dollars 方法
         text = re.sub(re.compile(r"\$([0-9.,]*[0-9]+)"), self._expand_dollars, text)
         # 将数字后的百分号替换为 percent
