@@ -401,18 +401,19 @@ def process_openai_api(url=""):
         url = 'http://' + url
 
     # 删除末尾 /
-    url = url.rstrip('/').lower()
-    if url.find(".openai.com") > -1:
+    url = url.rstrip('/')
+    lower_url = url.lower()
+    if lower_url.find(".openai.com") > -1:
         # 以 /responses 结尾时 ChatGPT 渠道使用 Responses 接口(translator/_chatgpt.py)，需保留该结尾
-        if url.endswith('/responses'):
+        if lower_url.endswith('/responses'):
             return "https://api.openai.com/v1/responses"
         return "https://api.openai.com/v1"
 
-    if url.endswith('/v1'):
+    if lower_url.endswith('/v1'):
         return url
 
     # 存在 /v1/xx的，改为 /v1
-    if url.find('/v1/chat/') > -1:
+    if lower_url.find('/v1/chat/') > -1:
         return re.sub(r'/v1.*$', '/v1', url, flags=re.I | re.S)
 
     return url
