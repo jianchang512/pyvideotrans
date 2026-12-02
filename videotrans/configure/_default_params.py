@@ -426,13 +426,20 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS
 
 _default["morse"] = {
     # trymorse.ai
     "morse_key": "",
     "morse_model": MORSE_MODELS.split(',')[0],
     "morse_max_token": 16384,
+}
+
+_default["opendesigngo"] = {
+    # go.open-design.ai
+    "opendesigngo_key": "",
+    "opendesigngo_model": OPENDESIGNGO_MODELS.split(',')[0],
+    "opendesigngo_max_token": 16384,
 }
 
 

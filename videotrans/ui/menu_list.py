@@ -37,6 +37,7 @@ MENU_CFG_AGG=[
     ("llmtr", 'LLMTR', None),
     ("straitly", 'Straitly', None),
     ("morse", 'Morse', None),
+    ("opendesigngo", 'OpenDesign Go', None),
 ]
 MENU_CFG_TRANS = [
     ("deepseek", 'DeepSeek', None),
