@@ -1221,6 +1221,7 @@
   "You may need to upgrade audio.cpp. Please delete the {} folder, then re-execute the automatic download of the latest audio.cpp, or manually update audio_cpp": "You may need to upgrade audio.cpp. Please delete the {}, then re-execute the automatic download of the latest audio.cpp, or manually update audio_cpp",
   "AI aggregation platform": "AI LLM Router (&A)",
     "Vulkan acceleration failed. Please try deleting all files into that folder before re-executing": "Vulkan acceleration failed. Please try deleting all files in the [{}/whisper-cpp] folder, \ndownloading https://huggingface.co{} and extracting it into that folder before re-executing",
-  "This channel is added and maintained by": "This channel is added and maintained by [{}]. If you have any concerns about fees or security, please directly consult the channel provider. Click the link above to view the usage documentation and obtain an SK"
+  "This channel is added and maintained by": "This channel is added and maintained by [{}]. If you have any concerns about fees or security, please directly consult the channel provider. Click the link above to view the usage documentation and obtain an SK",
+  "No ElevenLabs voices are available to test": "No ElevenLabs voices are available to test"
 
 }

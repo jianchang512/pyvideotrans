@@ -1220,6 +1220,7 @@
   "You may need to upgrade audio.cpp. Please delete the {} folder, then re-execute the automatic download of the latest audio.cpp, or manually update audio_cpp": "可能需要升级 audio.cpp ，请删掉 {}，然后重新执行自动下载最新audio.cpp，或手动更新audio_cpp",
   "AI aggregation platform": "聚合平台设置(&A)",
   "Vulkan acceleration failed. Please try deleting all files into that folder before re-executing": "使用Vulkan加速失败，请尝试删掉[{}/whisper-cpp]文件夹内所有文件，\n下载 https://huggingface.co{} 解压到该文件夹内重新执行",
-  "This channel is added and maintained by": "该渠道由[{}]添加维护，若有费用、安全疑虑请直接咨询该渠道方。点击上方链接查看使用文档及获取SK"
+  "This channel is added and maintained by": "该渠道由[{}]添加维护，若有费用、安全疑虑请直接咨询该渠道方。点击上方链接查看使用文档及获取SK",
+  "No ElevenLabs voices are available to test": "没有可供测试的 ElevenLabs 声音"
 
 }
