@@ -4,7 +4,7 @@ def openwin():
     from PySide6.QtCore import QThread, Signal
     from elevenlabs.core import ApiError
 
-    from videotrans.util.help_role import update_elevenlabs_role
+    from videotrans.util.help_role import elevenlabs_test_role, update_elevenlabs_role
     from videotrans.winform import get_cls
     from pathlib import Path
     from videotrans.configure.constants import LISTEN_TEXT
@@ -54,9 +54,12 @@ def openwin():
             import json, time
             with open(ROOT_DIR+'/videotrans/voicejson/elevenlabs.json','r',encoding='utf-8') as f:
                 jsondata=json.loads(f.read())
+            role = elevenlabs_test_role(jsondata)
+            if role is None:
+                raise ValueError(tr("No ElevenLabs voices are available to test"))
             wk = ListenVoice(parent=winobj, queue_tts=[{
                 "text":  LISTEN_TEXT.get('en'),
-                "role": list(jsondata.keys())[0],
+                "role": role,
                 "filename": config.TEMP_DIR + f"/{time.time()}-elevenlabs.wav",
                 "tts_type": tts.ELEVENLABS_TTS}],
                              language="en",

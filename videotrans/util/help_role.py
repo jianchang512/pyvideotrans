@@ -7,6 +7,66 @@ from functools import lru_cache
 from videotrans.configure import constants, config
 
 
+# Retiring 2026-12-31: https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices
+ELEVENLABS_EXPIRING_DEFAULT_VOICE_IDS = frozenset({
+    "CwhRBWXzGAHq8TQ4Fs17",
+    "EXAVITQu4vr4xnSDxMaL",
+    "FGY2WhTYpPnrIDTdsKH5",
+    "IKne3meq5aSn9XLyUdCD",
+    "JBFqnCBsd6RMkjVDRZzb",
+    "N2lVS1w4EtoT3dr4eOWO",
+    "SAz9YHcvj6GT2YYXdXww",
+    "SOYHLrjzK2X1ezoPC6cr",
+    "TX3LPaxmHKxFdv7VOQHJ",
+    "Xb7hH8MSUJpSbSDYk0k2",
+    "XrExE9yKIg1WjnnlVkGX",
+    "bIHbv24MWmeRgasZH58o",
+    "cgSgspJ2msm6clMCkdW9",
+    "cjVigY5qzO86Huf0OWal",
+    "iP95p4xoKVk53GoZ742B",
+    "nPczCjzI2devNBz1zQrb",
+    "onwK4e9ZLuTAKqWW03F9",
+    "pFZP5JQG7iQjIQuC4Bku",
+    "pqHfZKP75CvOlQylNhV4",
+})
+
+# Other voices shipped before the replacements were added (not on ElevenLabs'
+# replacement table); the Test button prefers a replacement voice over these.
+_ELEVENLABS_OLDER_SHIPPED_VOICE_IDS = frozenset({
+    "hpp4J3VqNfWAUOO0d1Us",  # Bella
+    "pNInz6obpgDQGcFmaJgB",  # Adam
+    "Ca5bKgudqKJzq8YRFoAz",  # Coco Li
+})
+
+
+def elevenlabs_test_role(voices: dict) -> str | None:
+    """Choose the first ID in neither the expiring nor older-shipped set.
+
+    Else choose the first older-shipped ID, else the first key; return ``None``
+    for an empty mapping.
+    """
+    first_role = next(iter(voices), None)
+    older_shipped_role = None
+    for role, voice in voices.items():
+        # Invalid entries are skipped as candidates but remain eligible as the fallback.
+        if not isinstance(voice, dict):
+            continue
+        voice_id = voice.get("voice_id")
+        if not isinstance(voice_id, str) or not voice_id:
+            continue
+        if (
+            voice_id not in ELEVENLABS_EXPIRING_DEFAULT_VOICE_IDS
+            and voice_id not in _ELEVENLABS_OLDER_SHIPPED_VOICE_IDS
+        ):
+            return role
+        if (
+            older_shipped_role is None
+            and voice_id in _ELEVENLABS_OLDER_SHIPPED_VOICE_IDS
+        ):
+            older_shipped_role = role
+    return older_shipped_role or first_role
+
+
 @lru_cache
 def get_camb_role(force=False, raise_exception=False):
     from . import help_misc
