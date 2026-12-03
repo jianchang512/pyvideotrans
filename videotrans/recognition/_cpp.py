@@ -115,16 +115,13 @@ class CPPRecogn(BaseRecogn):
 
 
     def _exec(self):
-        cpp_path=f'{ROOT_DIR}/whisper-cpp/whisper-cli'#whisper-cli.exe | whisper-cli
+        cpp_path=f'{ROOT_DIR}/whisper-cpp/whisper-cli'
         if _os=='Windows':
             cpp_path+='.exe'
 
         # window上只要没有cuda，始终尝试 vulkan
         device="vulkan" if _os=='Windows' and app_cfg.NVIDIA_CUDA_NUMS<1 and app_cfg.VULKAN_LIST else whisper_device(is_cuda=self.is_cuda)
 
-        # 当windows使用vulkan失败时，cpu也可能执行失败，此时用户需重新下载cuda版本在cpu运行
-        # if device=='vulkan' and not Path(f'{ROOT_DIR}/whisper-cpp/ggml-vulkan.dll').exists():
-        #     device="cpu"
         _sub=f'{self.cache_folder}/cpp_srt'
         _lang=self.detect_language.split('-')[0]
 
