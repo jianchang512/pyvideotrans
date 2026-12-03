@@ -11,10 +11,172 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout,
 
 from videotrans import tts
 from videotrans.configure.config import tr, app_cfg, ROOT_DIR, params
+from videotrans.tts._index_emotion import _role_emotion_lines
 from videotrans.ui._bottom_btn import _Bottom_btn_layout
 from videotrans.util._srt_parse import get_subtitle_from_srt
 from videotrans.util.help_misc import show_error
 from videotrans.util.help_role import get_audiocpp_rolelist
+
+
+class IndexRoleEmotionDialog(QtWidgets.QDialog):
+    EMOTIONS = (
+        "Happy",
+        "Angry",
+        "Sad",
+        "Afraid",
+        "Disgusted",
+        "Melancholic",
+        "Surprised",
+        "Calm",
+    )
+
+    def __init__(
+        self,
+        roles,
+        current_role,
+        text,
+        default_weight,
+        apply_change,
+        show_error,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Index-TTS role emotions"))
+        self.setModal(True)
+        self._text = text
+        self._default_weight = default_weight
+        self._apply_change = apply_change
+        self._show_error = show_error
+        self._saved = {}
+        self._original_vector = [0.0] * 8
+        self._original_weight = default_weight
+        self._original_weight_explicit = False
+        self._vector_dirty = [False] * 8
+        self._weight_dirty = False
+
+        layout = QtWidgets.QVBoxLayout(self)
+        role_layout = QtWidgets.QHBoxLayout()
+        role_layout.addWidget(QLabel(tr("Role")))
+        self.role_combo = QComboBox()
+        self.role_combo.addItems(roles)
+        role_layout.addWidget(self.role_combo)
+        layout.addLayout(role_layout)
+
+        grid = QGridLayout()
+        self.emotion_spins = []
+        for index, name in enumerate(self.EMOTIONS):
+            spin = QtWidgets.QDoubleSpinBox()
+            spin.setRange(0, 1)
+            spin.setDecimals(3)
+            spin.setSingleStep(0.05)
+            spin.valueChanged.connect(
+                lambda _value, item=index: self._mark_vector_dirty(item)
+            )
+            self.emotion_spins.append(spin)
+            grid.addWidget(QLabel(tr(name)), index // 2, (index % 2) * 2)
+            grid.addWidget(spin, index // 2, (index % 2) * 2 + 1)
+        layout.addLayout(grid)
+
+        weight_layout = QtWidgets.QHBoxLayout()
+        weight_layout.addWidget(QLabel(tr("Emotion weight")))
+        self.weight_spin = QtWidgets.QDoubleSpinBox()
+        self.weight_spin.setRange(0, 1)
+        self.weight_spin.setDecimals(3)
+        self.weight_spin.setSingleStep(0.05)
+        self.weight_spin.valueChanged.connect(self._mark_weight_dirty)
+        weight_layout.addWidget(self.weight_spin)
+        layout.addLayout(weight_layout)
+
+        self.hint = QLabel()
+        self.hint.setWordWrap(True)
+        layout.addWidget(self.hint)
+
+        buttons = QtWidgets.QHBoxLayout()
+        self.save_button = QPushButton(tr("Save"))
+        self.remove_button = QPushButton(tr("Remove (use global setting)"))
+        self.close_button = QPushButton(tr("close_window"))
+        buttons.addWidget(self.save_button)
+        buttons.addWidget(self.remove_button)
+        buttons.addWidget(self.close_button)
+        layout.addLayout(buttons)
+
+        self.role_combo.currentTextChanged.connect(self._load_role)
+        self.save_button.clicked.connect(self._save)
+        self.remove_button.clicked.connect(self._remove)
+        self.close_button.clicked.connect(self.close)
+        self._set_text(text)
+        if current_role in roles:
+            self.role_combo.setCurrentText(current_role)
+        self._load_role(self.role_combo.currentText())
+
+    def _set_text(self, text):
+        self._text = text
+        self._saved = {
+            role: (None if vector is None else list(vector), weight, explicit_weight)
+            for _line, role, vector, weight, explicit_weight in _role_emotion_lines(
+                text, self._default_weight
+            )
+        }
+
+    def _mark_vector_dirty(self, index):
+        self._vector_dirty[index] = True
+
+    def _mark_weight_dirty(self, _value):
+        self._weight_dirty = True
+
+    def _load_role(self, role):
+        saved = self._saved.get(role)
+        exists = role in self._saved
+        vector = [0.0] * 8 if saved is None or saved[0] is None else saved[0]
+        weight = self._default_weight if saved is None else saved[1]
+        explicit_weight = False if saved is None else saved[2]
+        self._original_vector = list(vector)
+        self._original_weight = weight
+        self._original_weight_explicit = explicit_weight
+        self._vector_dirty = [False] * 8
+        self._weight_dirty = False
+        for spin, value in zip(self.emotion_spins, vector):
+            spin.blockSignals(True)
+            spin.setValue(value)
+            spin.blockSignals(False)
+        self.weight_spin.blockSignals(True)
+        self.weight_spin.setValue(weight)
+        self.weight_spin.blockSignals(False)
+        if exists:
+            hint = tr(
+                "All-zero values disable the global emotion for this role."
+            )
+        else:
+            hint = tr(
+                "This role currently uses the global emotion. Saving all-zero values disables it for this role."
+            )
+        self.hint.setText(hint)
+        self.hint.setToolTip(hint)
+        for spin in self.emotion_spins:
+            spin.setToolTip(hint)
+
+    def _save(self):
+        vector = [
+            spin.value() if self._vector_dirty[index] else self._original_vector[index]
+            for index, spin in enumerate(self.emotion_spins)
+        ]
+        weight = (
+            self.weight_spin.value()
+            if self._weight_dirty
+            else self._original_weight if self._original_weight_explicit else None
+        )
+        self._change((vector, weight))
+
+    def _remove(self):
+        self._change(None)
+
+    def _change(self, emotion):
+        try:
+            text = self._apply_change(self.role_combo.currentText(), emotion)
+            self._set_text(text)
+            self._load_role(self.role_combo.currentText())
+        except ValueError as e:
+            self._show_error(str(e))
 
 
 class SpkRowWidget(QtWidgets.QWidget):
@@ -433,6 +595,13 @@ class Ui_fn_peiyinrole(QtWidgets.QWidget,_Bottom_btn_layout):
         self.hecheng_role.addItems(['No'])
         self.formLayout_4.setWidget(0, QtWidgets.QFormLayout.FieldRole, self.hecheng_role)
         self.horizontalLayout_10.addLayout(self.formLayout_4)
+
+        self.index_role_emotion_btn = QtWidgets.QPushButton(
+            tr("Index-TTS role emotions")
+        )
+        self.index_role_emotion_btn.setVisible(False)
+        self.index_role_emotion_btn.setCursor(Qt.PointingHandCursor)
+        self.horizontalLayout_10.addWidget(self.index_role_emotion_btn)
 
         self.listen_btn = QtWidgets.QPushButton()
         self.listen_btn.setFixedWidth(80)
