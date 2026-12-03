@@ -48,6 +48,7 @@ def openwin():
         winobj.clear_button.setDisabled(state)
         winobj.tmp_rolelist.setDisabled(state)
         winobj.assign_role_button.setDisabled(state)
+        winobj.index_role_emotion_btn.setDisabled(state)
         winobj.hecheng_stop.setDisabled(not state)
         # winobj.device_combo.setDisabled(state)
 
@@ -252,6 +253,7 @@ def openwin():
     def tts_type_change(type):
         app_cfg.dubbing_role = {}
         winobj.reset_assigned_roles()
+        winobj.index_role_emotion_btn.setVisible(type == tts.INDEX_TTS)
         if type in tts.CHANGE_BY_LANGUAGE:
             winobj.volume_rate.setDisabled(False)
             winobj.pitch_rate.setDisabled(False)
@@ -347,6 +349,77 @@ def openwin():
         else:
             winobj.loglabel.setText('')
 
+    def open_index_role_emotions():
+        from videotrans.tts._index_emotion import (
+            is_role_emotion_role,
+            parse_emo_weight,
+            parse_role_emotions,
+            set_role_emotion,
+        )
+        from videotrans.ui.fn_peiyinrole import IndexRoleEmotionDialog
+
+        if int(params.get("index_version", 1)) <= 0:
+            return show_error(
+                tr("Index-TTS V1 does not support emotion settings.")
+            )
+
+        roles = [
+            winobj.hecheng_role.itemText(index)
+            for index in range(winobj.hecheng_role.count())
+            if winobj.hecheng_role.itemText(index) not in ("-", "No", "clone")
+            and is_role_emotion_role(winobj.hecheng_role.itemText(index))
+        ]
+        if not roles:
+            return show_error(tr("Please select a valid role from the dropdown list."))
+
+        settings_win = app_cfg.child_forms.get("gradiowin")
+        text_box = (
+            getattr(settings_win, "indextts_role_emotions", None)
+            if settings_win is not None
+            else None
+        )
+
+        try:
+            default_weight = parse_emo_weight(
+                params.get("index_emo_weight", 0.65)
+            )
+            text = str(params.get("index_role_emotions", ""))
+            # 设置窗口有未保存内容时，不允许选择器覆盖
+            if (
+                text_box is not None
+                and text_box.toPlainText().rstrip() != text.rstrip()
+            ):
+                return show_error(
+                    tr(
+                        "The Index-TTS settings window has unsaved role emotion text. Save or undo it there, then open the picker again."
+                    )
+                )
+            parse_role_emotions(text, default_weight)
+        except ValueError as e:
+            return show_error(str(e))
+
+        def apply_change(role, emotion):
+            old_saved = str(params.get("index_role_emotions", ""))
+            updated = set_role_emotion(old_saved, role, emotion)
+            params["index_role_emotions"] = updated
+            params.save()
+            if text_box is not None:
+                text_box.setPlainText(updated)
+            return updated
+
+        dialog = IndexRoleEmotionDialog(
+            roles=roles,
+            current_role=winobj.hecheng_role.currentText(),
+            text=text,
+            default_weight=default_weight,
+            apply_change=apply_change,
+            show_error=show_error,
+            parent=winobj,
+        )
+        winobj.index_role_emotion_dialog = dialog
+        dialog.exec()
+        dialog.deleteLater()
+
     winobj = get_cls(Path(__file__).stem)()
     def _bind():
         if not params.get('dubb_voice_autorate', False):
@@ -372,6 +445,7 @@ def openwin():
         winobj.hecheng_startbtn.clicked.connect(hecheng_start_fun)
         winobj.hecheng_stop.clicked.connect(stop_tts)
         winobj.listen_btn.clicked.connect(listen_voice_fun)
+        winobj.index_role_emotion_btn.clicked.connect(open_index_role_emotions)
         winobj.loglabel.clicked.connect(show_detail_error)
 
         winobj.tts_type.currentIndexChanged.connect(tts_type_change)

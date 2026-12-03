@@ -42,6 +42,18 @@ def parse_emo_weight(value) -> float:
     return weight
 
 
+def is_role_emotion_role(role) -> bool:
+    """Return whether a role name can be represented by the line format."""
+    return isinstance(role, str) and not (
+        not role
+        or role != role.strip()
+        or role.startswith("#")
+        or "=" in role
+        or "＝" in role
+        or len(role.splitlines()) != 1
+    )
+
+
 def _role_emotion_lines(text, default_weight=0.65):
     parsed = []
     value = "" if text is None else str(text)
@@ -79,7 +91,7 @@ def _role_emotion_lines(text, default_weight=0.65):
             raise ValueError(
                 f"Index-TTS role emotion line {line_number}: {e}"
             ) from e
-        parsed.append((line_number, role, vector, weight))
+        parsed.append((line_number, role, vector, weight, bool(separator)))
     return parsed
 
 
@@ -88,7 +100,7 @@ def parse_role_emotions(
 ) -> dict[str, tuple[list[float], float] | None]:
     """Parse per-role Index-TTS emotion vectors and optional weights."""
     emotions = {}
-    for line_number, role, vector, weight in _role_emotion_lines(
+    for line_number, role, vector, weight, _explicit_weight in _role_emotion_lines(
         text, default_weight
     ):
         if role in emotions:
@@ -97,6 +109,53 @@ def parse_role_emotions(
             )
         emotions[role] = None if vector is None else (vector, weight)
     return emotions
+
+
+def set_role_emotion(text, role, emotion) -> str:
+    """Set or remove one role while preserving every other input line."""
+    value = "" if text is None else str(text)
+    # 先校验整个设置，避免编辑一个角色时意外修复无关文本
+    parse_role_emotions(value)
+
+    if not is_role_emotion_role(role):
+        raise ValueError("Index-TTS role name cannot be represented in the setting.")
+
+    replacement = None
+    if emotion is not None:
+        vector, weight = emotion
+        vector_text = ",".join(str(number) for number in vector)
+        replacement = f"{role} = {vector_text}"
+        if weight is not None:
+            replacement += f" ; {weight}"
+        parse_role_emotions(replacement)
+
+    line_number = None
+    for number, saved_role, _vector, _weight, _explicit in _role_emotion_lines(value):
+        if saved_role == role:
+            line_number = number
+            break
+
+    lines = value.splitlines(keepends=True)
+    if line_number is not None:
+        index = line_number - 1
+        if replacement is None:
+            del lines[index]
+        else:
+            line_without_ending = lines[index].splitlines(keepends=False)[0]
+            ending = lines[index][len(line_without_ending):]
+            lines[index] = replacement + ending
+        result = "".join(lines)
+    elif replacement is None:
+        result = value
+    else:
+        plain_lines = value.splitlines(keepends=False)
+        has_final_line_ending = bool(value) and lines[-1] != plain_lines[-1]
+        separator = "" if not value or has_final_line_ending else "\n"
+        result = f"{value}{separator}{replacement}"
+
+    # 显式保持此约束，以防解析器接受的格式日后发生变化
+    parse_role_emotions(result)
+    return result
 
 
 def index_emotion(params_like) -> tuple[list[float], float] | None:
