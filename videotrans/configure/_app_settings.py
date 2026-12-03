@@ -27,6 +27,8 @@ class AppSettings:
     lang: str = ""
     hf_token: str = ""
     proxy: str = ''
+    tls_ca_bundle: str = ''
+    allow_insecure_tls: str = ''
 
     _json_path: str = f"{ROOT_DIR}/videotrans/cfg.json"
 
