@@ -77,7 +77,7 @@ _default = {
     },
     "fishaudio":{
         "fishaudio_key":"",
-        "fishaudio_model":"s2.1-pro"
+        "fishaudio_model":"s3-pro"
     },
     "gemini": {
         # gemini

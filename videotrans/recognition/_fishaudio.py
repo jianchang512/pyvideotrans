@@ -53,7 +53,7 @@ class FishAudioApiRecogn(BaseRecogn):
 
         language=self.detect_language.split('-')[0]
         headers = {
-            "model": "transcribe-1-pro",
+            "model": "transcribe-2-pro",
             "Authorization": f"Bearer {params.get('fishaudio_key')}"
         }
         for audio_file in mp3_list:
