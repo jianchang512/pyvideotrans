@@ -67,5 +67,10 @@ class GEMINITTS(BaseTTS):
             }
         )
 
-        self.wave_file(file_name, base64.b64decode(interaction.output_audio.data))
+        audio = base64.b64decode(interaction.output_audio.data)
+        if audio.startswith(b"RIFF") and audio[8:12] == b"WAVE":
+            with open(file_name, "wb") as f:
+                f.write(audio)
+        else:
+            self.wave_file(file_name, audio)
 
