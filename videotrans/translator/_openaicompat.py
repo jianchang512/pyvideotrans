@@ -82,7 +82,8 @@ class OpenAICampat(BaseTrans):
                 kwargs["instructions"]=message[0]['content']
                 kwargs["input"]=message[1]['content']
                 kwargs["max_output_tokens"]=int(self.max_tokens)
-                kwargs["reasoning"]={"effort":self.reasoning_effort or "none"}
+                if self.reasoning_effort:
+                    kwargs["reasoning"]={"effort":self.reasoning_effort}
                 response = self._create_responses(kwargs)
                 result = response.output_text
             else:
@@ -154,15 +155,17 @@ class OpenAICampat(BaseTrans):
                 }
             ]
             if self.ainame =='chatgpt' and self.api_url.endswith('/responses'):
-                response = self._create_responses({
+                response_kwargs={
                     "model":self.model_name,
                     "temperature":self.temperature,
                     "timeout":600,
                     "instructions":message[0]['content'],
                     "input":message[1]['content'],
-                    "max_output_tokens":int(self.max_tokens),
-                    "reasoning":{"effort":self.reasoning_effort or "none"}
-                })
+                    "max_output_tokens":int(self.max_tokens)
+                }
+                if self.reasoning_effort:
+                    response_kwargs["reasoning"]={"effort":self.reasoning_effort}
+                response = self._create_responses(response_kwargs)
                 result=response.output_text
             else:
                 kwargs["messages"]=message
