@@ -202,7 +202,13 @@ def _resegment(texts, language='en', max_speech_ms=6000, min_speech_ms=3000, log
 
     all_words = []
     for seg_idx, segment in enumerate(texts):
-        _t=segment['words'][:]
+        _t=[w for w in segment['words'] if w and w.get('word', '').strip()]
+        if not _t and segment['text'].strip():
+            _t=[{
+                'word': segment['text'],
+                'start': segment.get('start', 0),
+                'end': segment.get('end', 0)
+            }]
         if _t and _t[-1] and 'word' in _t[-1]:
             _t[-1]['word']+=origin_end
             all_words.extend(_t)
