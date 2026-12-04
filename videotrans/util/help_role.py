@@ -176,7 +176,7 @@ def get_piper_role():
 
 @lru_cache
 def get_302ai():
-    role_dict = get_azure_rolelist()
+    role_dict = dict(get_azure_rolelist())
 
     with open(ROOT_DIR + "/videotrans/voicejson/302.json", 'r', encoding='utf-8-sig') as f:
         ai302_voice_roles = json.loads(f.read())
