@@ -18,6 +18,12 @@ from videotrans.util._ffmpeg_runner import runffmpeg
 from videotrans.util._srt_parse import ms_to_time_string
 
 
+def _verbose_json_model(name: str) -> bool:
+    # OpenAI's reference: gpt-4o(-mini)-transcribe accept only json, and segment timestamps need
+    # verbose_json. whisper-1 is the one model known to return them; others use the chunked json path.
+    return (name or '').strip().lower() == 'whisper-1'
+
+
 @dataclass(repr=False)
 class OpenaiAPIRecogn(BaseRecogn):
 
@@ -35,6 +41,9 @@ class OpenaiAPIRecogn(BaseRecogn):
             
             # 如果是第三方
             if not re.search(r'api\.openai\.com/v1', self.api_url):
+                return self._thrid_api()
+
+            if not _verbose_json_model(self.model_name):
                 return self._thrid_api()
 
             mp3_tmp = config.TEMP_DIR + f'/recogn{time.time()}.mp3'
