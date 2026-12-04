@@ -106,8 +106,8 @@ class OpenAICampat(BaseTrans):
         except APIConnectionError as e:
             raise StopTask(f'[{self.ainame}] {tr("Unable to connect to API",self.api_url)}\n{e.message}') from e
         except (NotFoundError,AuthenticationError,PermissionDeniedError,BadRequestError) as e:
-            if 'messages' in kwargs:
-                del kwargs['messages']
+            for key in ('messages', 'instructions', 'input'):
+                kwargs.pop(key, None)
             _msg=(e.body.get('message') if e.body else e.message) or str(e)
             raise StopTask(f'{_msg}\n{self.api_url}\n{kwargs}\n{self.extra_body}') from e
         except APIError as e: 
