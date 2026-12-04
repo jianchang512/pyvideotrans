@@ -199,7 +199,7 @@ class BaseTrans(BaseCon):
 
     def _get_key(self, it) -> str:
         it=serial(it)
-        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}-{settings.get("aitrans_context")}')
+        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}-{settings.get("aitrans_context")}-{self.prompt or ""}')
     
     def _set_context(self,target_code=None):
         if not self.text_list: return '' # LLM  error correction or LLM re-segment
