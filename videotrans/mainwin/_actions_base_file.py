@@ -6,9 +6,6 @@ from PySide6.QtCore import QTimer
 
 from videotrans.configure.config import tr, settings, params, app_cfg, ROOT_DIR, TEMP_ROOT
 from videotrans.configure import constants
-from videotrans.util._srt_parse import ass_to_srt, read_srt_text
-from videotrans.util.help_misc import  set_proxy, set_process
-
 
 class WinActionBaseFileMixin:
 
@@ -76,6 +73,7 @@ class WinActionBaseFileMixin:
         self.main.back_audio.setText(fname)
 
     def change_proxy(self, p):
+        from videotrans.util.help_misc import  set_proxy
         proxy = p.strip()
         if not proxy:
             settings['proxy'] = ''
@@ -102,10 +100,12 @@ class WinActionBaseFileMixin:
                 if test_version != self._proxy_test_version:
                     return
                 if self.main.proxy.text().strip()==test_proxy:
+                    from videotrans.util.help_misc import  set_process
                     set_process(text=test_proxy, type="proxy_error")
         threading.Thread(target=_curl).start()
 
     def import_srtfile(self,srt_type='spoken'):
+        from videotrans.util._srt_parse import ass_to_srt, read_srt_text
         _title=tr('Import spoken SRT') if srt_type=='spoken' else tr('Import target language SRT')
         
         fname,_ = QtWidgets.QFileDialog.getOpenFileName(self.main,

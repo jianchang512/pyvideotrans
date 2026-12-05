@@ -7,11 +7,12 @@ class BindSignalsMixin:
         from videotrans.winform import get_win
         from PySide6.QtCore import QTimer
         from PySide6.QtCore import Qt
-        from videotrans.mainwin._actions import WinAction
         from videotrans.configure.signal_hub import SignalHub
         from videotrans.configure.config import settings, params
         from videotrans.util.help_misc import open_url, show_glossary_editor
-        self.callback('Load ActionControl...')
+        self.callback('Load Controller...')
+        from videotrans.mainwin._actions import WinAction
+        self.callback('Bind action...')
 
         self.win_action = WinAction(self)
         self.restart_btn.clicked.connect(self.restart_app)

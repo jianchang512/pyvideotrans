@@ -21,10 +21,6 @@ class BianlianMT(BaseTrans):
         self.model_name=params.get('bailian_model', 'qwen-mt-turbo')
         if self.model_name=='qwen-turbo':
             self.model_name='qwen-mt-turbo'
-        # 非 qwen-mt 则为其他文字生成模型，需要语言名称
-        if not self.model_name.startswith('qwen-mt'):
-            _, target_language = get_source_target_code(show_target=self.common_target_code, translate_type=CHATGPT_INDEX)
-            self.prompt=self._set_context(target_language)
 
         self.api_url = 'https://dashscope.aliyuncs.com/api/v1'
         if spaceid and  not spaceid.startswith('http'):
@@ -36,17 +32,16 @@ class BianlianMT(BaseTrans):
 
     def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
-        text = data
-
+        logger.debug(f'bailian:{self.model_name=}')
         if not self.model_name.startswith('qwen-mt'):
-            return self._openai(text,prev_text,next_text)
+            return self._openai(data,prev_text,next_text)
+
         messages = [
             {
                 "role": "user",
-                "content":text
+                "content":data
             }
         ]
-        logger.debug(f'qwen-mt请求:{self.model_name=}')
 
         translation_options = {
             "source_lang": "auto" if not self.source_code else self.source_code.split('-')[0],
@@ -81,23 +76,13 @@ class BianlianMT(BaseTrans):
         elif not self.api_url.endswith('/v1'):
             self.api_url=self.api_url+'/compatible-mode/v1'
 
-        
-        context_info=''
-        if prev_text or next_text:
-            context_info+='<CONTEXT>'
-            if prev_text:
-                context_info+=f'\nPREV: \n{prev_text}\n'
-            if next_text:
-                context_info+=f'\nNEXT: \n{next_text}\n'
-            context_info+='</CONTEXT>'
-        item_prompt=self.prompt.replace('{batch_input}', f'{text}').replace('{context_info}',context_info)
         message = [
             {
                 'role': 'system',
                 'content':'You are a top-tier Subtitle Translation Engine.'},
             {
                 'role': 'user',
-                'content': item_prompt
+                'content': self._get_prompt(text,prev_text,next_text)
                 },
         ]
 

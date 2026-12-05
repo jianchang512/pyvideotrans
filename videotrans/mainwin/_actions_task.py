@@ -1,8 +1,6 @@
 import copy
 import platform
 import re
-import sys
-
 from pathlib import Path
 from typing import Union
 
@@ -11,19 +9,18 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import QMessageBox
 
-from videotrans import recognition
-from videotrans.component.progressbar import ClickableProgressBar
 from videotrans.configure import constants
-from videotrans.configure.config import tr, settings, app_cfg
+from videotrans.configure.config import tr, app_cfg
 from videotrans.task.taskcfg import InputFile, SignMsg
-from videotrans.util.help_misc import show_error, shutdown_system
-from videotrans.util.help_ffmpeg import format_video
-from videotrans.task.only_one import Worker
-from videotrans.task.mult_video import MultVideo
+
+
+
 
 class WinActionTaskMixin:
 
     def create_btns(self):
+        from videotrans.util.help_ffmpeg import format_video
+        from videotrans.util.help_misc import show_error
         self.main.show_tips.setText(tr('Creating progress bar, please wait'))
         target_dir = (Path(
             self.queue_mp4[0]).parent / '_video_out').as_posix() if not self.main.target_dir else self.main.target_dir
@@ -59,6 +56,7 @@ class WinActionTaskMixin:
         self.main.show_tips.setText('')
         if is_editable:
             cfg['batch']=False
+            from videotrans.task.only_one import Worker
             task = Worker(
                 parent=self.main,
                 file=self.obj_list[0],
@@ -68,11 +66,12 @@ class WinActionTaskMixin:
             task.start()
             return
 
-
+        from videotrans.task.mult_video import MultVideo
         task = MultVideo(parent=self.main, cfg=cfg, input_file_list=self.obj_list)
         task.start()
 
     def retry(self):
+        from videotrans.util.help_ffmpeg import format_video
         if not self.retry_queue_mp4:
             self.main.retrybtn.setVisible(False)
             return
@@ -105,6 +104,7 @@ class WinActionTaskMixin:
         self.retry_queue_mp4 = []
 
     def add_process_btn(self, *, target_dir: str = None, name: str = None, uuid=None,show_delbtn=False):
+        from videotrans.component.progressbar import ClickableProgressBar
         # 非提取模式，并且多个视频，显式删除按钮
         clickable_progress_bar = ClickableProgressBar(self)
         clickable_progress_bar.progress_bar.setValue(0)
@@ -185,6 +185,7 @@ class WinActionTaskMixin:
 
     def update_status(self, type):
         if self.had_click_btn: return
+        from videotrans.util.help_misc import show_error, shutdown_system
         self.had_click_btn = True
         app_cfg.current_status = type
         if type == 'ing':
@@ -224,7 +225,8 @@ class WinActionTaskMixin:
         app_cfg.onlyone_importsrtfile=None
 
     def update_data(self, uuid: Union[str, None] = "", d: Union[SignMsg, None] = None):
-
+        from videotrans import recognition
+        from videotrans.util.help_misc import show_error
         if uuid and uuid not in [it['uuid'] for it in self.obj_list]:
             return
 

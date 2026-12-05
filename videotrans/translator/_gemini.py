@@ -18,13 +18,11 @@ class Gemini(BaseTrans):
         super().__post_init__()
         self.ainame='gemini'
         self.model_name = params.get("gemini_model",'gemini-flash-latest')
-        self.prompt=self._set_context()
 
 
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(2), before=before_log(logger, logging.INFO),after=after_log(logger, logging.INFO))
     def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
-        text = data
         client=None
         try:
             model = params.get("gemini_model","gemini-flash-latest")
@@ -53,7 +51,7 @@ class Gemini(BaseTrans):
                 if next_text:
                     context_info+=f'\nNEXT: \n{next_text}\n'
                 context_info+='</CONTEXT>'
-            message=self.prompt.replace('{batch_input}', f'{text}').replace('{context_info}',context_info)
+            message= self._get_prompt(data,prev_text,next_text)
             result = client.interactions.create(
                 model=model,
                 input=message,

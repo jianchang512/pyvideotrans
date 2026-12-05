@@ -207,19 +207,27 @@ class BaseTrans(BaseCon):
 
     def _get_key(self, it) -> str:
         it=serial(it)
-        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}-{self.prompt or ""}')
-    
-    def _set_context(self,target_code=None):
+        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}')
+
+    # 组装提示词 SRT
+    def _get_prompt(self,text:str=None,prev_text:str=None,next_text:str=None):
         if not self.text_list: return '' # LLM  error correction or LLM re-segment
-        lang_prompt=''
+        lang_prompt=context_info=last_prompt=''
         lang_prompt_file=f'{ROOT_DIR}/videotrans/prompts/language_prompts/{self.common_target_code}.txt'
         if Path(lang_prompt_file).exists():
+            # 本语言格式要求
             lang_prompt=Path(lang_prompt_file).read_text(encoding='utf-8')
-        prompt = get_prompt(ainame=self.ainame,aisendsrt=self.aisendsrt).replace('{lang}',target_code or self.target_code).replace('{lang_prompt}',lang_prompt)
-        # 极致精简
-        last_prompt=''
         if settings.get('ultimate_mini'):
+            # 极致精简
             last_prompt=Path(f'{ROOT_DIR}/videotrans/prompts/fragment/last_prompt.txt').read_text(encoding="utf-8")
-        return prompt.replace('{last_prompt}',last_prompt)
-
-
+        if prev_text or next_text:
+            # 前后相邻字幕
+            context_info+='<CONTEXT>'
+            if prev_text:
+                context_info+=f'\nPREV: \n{prev_text}\n'
+            if next_text:
+                context_info+=f'\nNEXT: \n{next_text}\n'
+            context_info+='</CONTEXT>'
+        prompt=get_prompt(ainame=self.ainame,aisendsrt=self.aisendsrt).replace('{lang}',self.target_code).replace('{lang_prompt}',lang_prompt).replace('{last_prompt}',last_prompt).replace('{batch_input}', f'{text}').replace('{context_info}',context_info)
+        logger.debug(f'_get_prompt:{self.ainame=},{self.aisendsrt=},{self.target_code=},{lang_prompt=},{last_prompt=},{context_info=}')
+        return prompt

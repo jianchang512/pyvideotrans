@@ -2,13 +2,13 @@
 import logging
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Union
-from openai import OpenAI, LengthFinishReasonError,NotFoundError, AuthenticationError, PermissionDeniedError,BadRequestError,APIConnectionError,APIError
+from typing import List
+from openai import OpenAI, NotFoundError, AuthenticationError, PermissionDeniedError,BadRequestError,APIConnectionError,APIError
 from tenacity import before_log, retry_if_not_exception_type, wait_fixed, stop_after_attempt, after_log, retry
 
-from videotrans.configure.excepts import NO_RETRY_EXCEPT, TranslateSrtError, LLMSegmentError, StopTask
+from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopTask
 from videotrans.configure.config import logger, settings, ROOT_DIR, tr
 
 from videotrans.task.taskcfg import SrtItem
@@ -23,7 +23,6 @@ class OpenAICampat(BaseTrans):
     def __post_init__(self):
         super().__post_init__()
         self.temperature=float(settings.get('aitrans_temperature', 1.0))
-        self.prompt=self._set_context()
         try:
             self.max_tokens=int(self.max_tokens)
         except (ValueError,TypeError) as e:
@@ -69,25 +68,13 @@ class OpenAICampat(BaseTrans):
             "temperature":float(self.temperature)
         }
         try:
-            context_info=''
-            if prev_text or next_text:
-                context_info+='<CONTEXT>'
-                if prev_text:
-                    context_info+=f'\nPREV: \n{prev_text}\n'
-                if next_text:
-                    context_info+=f'\nNEXT: \n{next_text}\n'
-                context_info+='</CONTEXT>'
-            item_prompt=self.prompt.replace('{batch_input}', f'{data}').replace('{context_info}',context_info)
-
-            # logger.debug(f'{item_prompt=}')
-
             message = [
                 {
                     'role': 'system',
                     'content': 'You are a top-tier Subtitle Translation Engine.'},
                 {
                     'role': 'user',
-                    'content': item_prompt
+                    'content': self._get_prompt(data,prev_text,next_text)
                 },
             ]
             if self.ainame =='chatgpt' and self.api_url.endswith('/responses'):

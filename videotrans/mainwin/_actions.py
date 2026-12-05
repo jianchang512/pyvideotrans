@@ -2,8 +2,6 @@ from dataclasses import dataclass
 
 from videotrans.configure.config import tr,  app_cfg
 from videotrans.mainwin._actions_base import WinActionBase
-
-
 from ._actions_check import WinActionCheckMixin
 from ._actions_config import WinActionConfigMixin
 from ._actions_task import WinActionTaskMixin

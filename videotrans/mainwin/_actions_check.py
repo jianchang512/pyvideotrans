@@ -1,11 +1,9 @@
 import platform
-import sys,re
-
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
 
-from videotrans import translator, recognition, tts
+
 from videotrans.configure.config import tr, params, settings, app_cfg,logger
 from videotrans.translator import LLM_CONCERT_DICT
 from videotrans.util.help_misc import ensure_safe_media_file, is_dir_not_empty, show_error
@@ -15,6 +13,7 @@ class WinActionCheckMixin:
 
     def set_translate_type(self, idx):
         try:
+            from videotrans import translator
             t = self.main.target_language.currentText()
             rs = translator.is_allow_translate(translate_type=idx, show_target=t,only_key=False if t not in ['-','No'] else True)
             self.main.show_tips.setText(rs if rs is not True else '')
@@ -36,6 +35,7 @@ class WinActionCheckMixin:
         return True
 
     def check_tts(self):
+        from videotrans import tts
         _rs=tts.is_input_api(tts_type=self.main.tts_type.currentIndex())
         if isinstance(_rs,str):
             return show_error(_rs)
@@ -49,6 +49,7 @@ class WinActionCheckMixin:
     def check_tts_lang(self):
         if self.main.voice_role.currentText() in ['No', '', ' ']:
             return True
+        from videotrans import translator, recognition, tts
         langcode = translator.get_code(show_text=self.main.target_language.currentText())
         if not langcode or langcode in ['-', 'No']:
             return True
@@ -66,6 +67,7 @@ class WinActionCheckMixin:
         return reply == QMessageBox.StandardButton.Yes
 
     def check_reccogn(self):
+        from videotrans import translator, recognition
         langcode = translator.get_audio_code(show_source=self.main.source_language.currentText())
         recogn_type = self.main.recogn_type.currentIndex()
         model_name = self.main.model_name.currentText()
@@ -128,7 +130,7 @@ class WinActionCheckMixin:
         return True
 
     def check_start(self):
-        from videotrans import recognition, translator
+        from videotrans import recognition, translator,tts
         if app_cfg.current_status == 'ing':
             self.update_status('stop')
             return

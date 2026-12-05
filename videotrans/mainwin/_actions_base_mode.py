@@ -1,8 +1,6 @@
-import platform
-
 from videotrans import tts
 from videotrans.configure.config import tr, defaulelang
-from videotrans.recognition import ALLOW_CHANGE_MODEL
+
 
 class WinActionBaseModeMixin:
 
@@ -168,6 +166,7 @@ class WinActionBaseModeMixin:
                 v.setChecked(True)
 
     def disabled_widget(self, type):
+        from videotrans.recognition import ALLOW_CHANGE_MODEL
         self.main.clear_cache.setDisabled(type)
         self.main.volume_rate.setDisabled(type)
         self.main.pitch_rate.setDisabled(type)

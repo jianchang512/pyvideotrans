@@ -1,9 +1,8 @@
 import platform
 from pathlib import Path
 
-from videotrans import translator, recognition, tts
-from videotrans.configure import constants
-from videotrans.configure.config import tr, settings, app_cfg, params
+
+from videotrans.configure.config import tr, settings, app_cfg
 from videotrans.recognition import ALLOW_CHANGE_MODEL, get_model_by_type
 from videotrans.util.help_misc import show_error
 from videotrans.util.help_role import role_menu, get_audiocpp_rolelist
@@ -31,6 +30,7 @@ class WinActionConfigMixin:
         return True
 
     def recogn_type_change(self):
+        from videotrans import translator, recognition
         recogn_type = self.main.recogn_type.currentIndex()
         if recogn_type == recognition.Faster_Whisper_XXL and not self.show_xxl_select():
             return
@@ -56,6 +56,7 @@ class WinActionConfigMixin:
             return
 
     def model_type_change(self):
+        from videotrans import translator, recognition
         lang = translator.get_code(show_text=self.main.source_language.currentText())
         recogn_type = self.main.recogn_type.currentIndex()
         is_allow_lang = recognition.is_allow_lang(langcode=lang, recogn_type=recogn_type,
@@ -63,7 +64,7 @@ class WinActionConfigMixin:
         self.main.show_tips.setText(str(is_allow_lang) if is_allow_lang is not True else '')
 
     def tts_type_change(self, type):
-
+        from videotrans import translator, tts
         lang = translator.get_code(show_text=self.main.target_language.currentText())
         if lang and lang != '-':
             is_allow_lang = tts.is_allow_lang(langcode=lang, tts_type=type)            
@@ -91,6 +92,7 @@ class WinActionConfigMixin:
 
 
     def set_voice_role(self, t):
+        from videotrans import translator, tts
         role = self.main.voice_role.currentText()
         code = translator.get_code(show_text=t)
         if code and code not in ['-','No']:
