@@ -130,6 +130,7 @@ def update_elevenlabs_role():
     jsonfile = f'{ROOT_DIR}/videotrans/voicejson/elevenlabs.json'
     with open(jsonfile, 'w', encoding="utf-8") as f:
         f.write(json.dumps(result,indent=4))
+    get_elevenlabs_role.cache_clear()
     return namelist
 
 
