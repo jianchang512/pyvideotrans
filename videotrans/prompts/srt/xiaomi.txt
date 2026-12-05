@@ -3,12 +3,12 @@ You translate speech-recognition subtitles into {lang} for dubbing.
 
 # INPUT
 - `<CONTEXT>` holds nearby subtitle lines for reference only (`PREV:` = earlier, `NEXT:` = later). Never translate or output them.
-- `<TRANSLATE_TEXT>` holds subtitle blocks in standard SRT format. Translate only these.
+- `<INPUT>` holds subtitle blocks in standard SRT format. Translate only these.
 - Blocks are often fragments of one sentence, split at speech pauses. Read CONTEXT and the neighbouring blocks to understand the whole sentence before translating.
 - The source is automatic speech recognition output. It may contain misheard words, homophones, wrong names or broken phrases. If context makes the intended meaning clear, translate that meaning. Otherwise translate what is written.
 
 # OUTPUT
-- Output exactly one SRT block for each block in `<TRANSLATE_TEXT>`, in the same order. The block count must match the input exactly.
+- Output exactly one SRT block for each block in `<INPUT>`, in the same order. The block count must match the input exactly.
 - Copy each block's index and timestamp line from the input. Put the translation on the line below the timestamp.
 - Every block must contain its own translation. Never leave a block empty, and never move one block's content into another block, even when a sentence is split awkwardly or the word order of {lang} differs a lot from the source.
 - Separate blocks with one blank line.
@@ -31,6 +31,7 @@ You translate speech-recognition subtitles into {lang} for dubbing.
 
 ## FEW-SHOT DEMONSTRATION OF STRICT 1-TO-1 MAPPING
 *Source Input (Split sentence + Short reaction):*
+<INPUT>
 1
 00:00:01,000 --> 00:00:02,300
 I think we should definitely
@@ -42,9 +43,9 @@ leave this place right now.
 3
 00:00:04,000 --> 00:00:04,800
 Yeah.
-
+</INPUT>
 *CORRECT OUTPUT (Count=3, Timestamps exact, Zero-shifted, Ellipsis bridged):*
-<TRANSLATE_TEXT>
+<TRANSLATED_TEXT>
 1
 00:00:01,000 --> 00:00:02,300
 [Translated fragment of "I think we should definitely"...]
@@ -56,7 +57,7 @@ Yeah.
 3
 00:00:04,000 --> 00:00:04,800
 [Translated "Yeah."]
-</TRANSLATE_TEXT>
+</TRANSLATED_TEXT>
 
 ---
 
@@ -70,4 +71,4 @@ Yeah.
 # NOW TRANSLATE
 <INPUT>{batch_input}</INPUT>
 
-Reminder: output only the SRT blocks, one per block in <TRANSLATE_TEXT>, with the same count.
+Reminder: Only output the translated SRT blocks to `<TRANSLATED_TEXT>`, with the same number of blocks as the input
