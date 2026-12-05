@@ -112,7 +112,7 @@ class OpenAICampat(BaseTrans):
                 response = self._create_completion(kwargs)
                 result = response.choices[0].message.content.strip()
             result = re.sub(r'<think>(.*?)</think>', '', result, flags=re.I | re.S)
-            match = re.search(r'<TRANSLATE_TEXT>(.*?)</TRANSLATE_TEXT>', result, flags=re.S | re.I)
+            match = re.search(r'<TRANSLATED_TEXT>(.*?)</TRANSLATED_TEXT>', result, flags=re.S | re.I)
             if match:
                 return match.group(1)
             return result.strip()

@@ -64,7 +64,7 @@ class Gemini(BaseTrans):
                 logger.warning(f'[gemini]请求失败')
                 raise TranslateSrtError(f"[Gemini]result is empty")
 
-            match = re.search(r'<TRANSLATE_TEXT>(.*?)(?:</TRANSLATE_TEXT>|$)',
+            match = re.search(r'<TRANSLATED_TEXT>(.*?)(?:</TRANSLATED_TEXT>|$)',
                               re.sub(r'<think>(.*?)</think>', '', result.output_text, flags=re.I | re.S), re.S | re.I)
             if match:
                 return match.group(1)

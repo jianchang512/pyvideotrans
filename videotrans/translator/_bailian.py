@@ -125,7 +125,7 @@ class BianlianMT(BaseTrans):
                 raise TranslateSrtError(f'qwen-mt returned empty choices {response}')
 
             result = response.choices[0].message.content
-            match = re.search(r'<TRANSLATE_TEXT>(.*?)</TRANSLATE_TEXT>', result, re.S)
+            match = re.search(r'<TRANSLATED_TEXT>(.*?)</TRANSLATED_TEXT>', result, re.S)
             if match:
                 return match.group(1)
             return result

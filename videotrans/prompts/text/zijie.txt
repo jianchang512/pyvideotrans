@@ -22,14 +22,14 @@ I think we should definitely
 leave this place right now.
 Yeah.
 </INPUT>
-<TRANSLATE_TEXT>
+<TRANSLATED_TEXT>
 [Line 1 translation]
 [Line 2 translation]
 [Line 3 translation]
-</TRANSLATE_TEXT>
+</TRANSLATED_TEXT>
 
 ## OUTPUT FORMAT
-- Output ONLY the translated text inside `<TRANSLATE_TEXT>`
+- Output ONLY the translated text inside `<TRANSLATED_TEXT>`
 
 <INPUT>
 {batch_input}

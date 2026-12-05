@@ -38,7 +38,7 @@ class DeepL(BaseTrans):
         sourcecode = self.source_code.upper() if self.source_code else None
         sourcecode = sourcecode.split('-')[0] if sourcecode  else None
         try:
-            result = deepltranslator.translate_text(
+            result = deepltranslator.TRANSLATED_TEXT(
                 text,
                 source_lang=sourcecode ,
                 target_lang=target_code,
