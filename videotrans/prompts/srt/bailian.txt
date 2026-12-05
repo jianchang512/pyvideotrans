@@ -22,7 +22,7 @@ You translate speech-recognition subtitles into {lang} for dubbing.
 - Keep names and terms consistent with the glossary.
 - Interjections such as "Yeah." or "Oh." become short, natural replies.
 
-{last_prompt}
+
 
 # TARGET LANGUAGE NOTES
 {lang_prompt}
@@ -64,6 +64,8 @@ Yeah.
 
 # REFERENCE: adjacent subtitle blocks before and after
 {context_info}
+
+{last_prompt}
 
 # NOW TRANSLATE
 <INPUT>{batch_input}</INPUT>
