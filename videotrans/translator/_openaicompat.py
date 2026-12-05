@@ -48,7 +48,7 @@ class OpenAICampat(BaseTrans):
         return client.responses.create(**kwargs)
 
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(2), before=before_log(logger, logging.INFO),after=after_log(logger, logging.INFO))
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         """
 
         Args:
@@ -69,13 +69,25 @@ class OpenAICampat(BaseTrans):
             "temperature":float(self.temperature)
         }
         try:
+            context_info=''
+            if prev_text or next_text:
+                context_info+='<CONTEXT>'
+                if prev_text:
+                    context_info+=f'\nPREV: \n{prev_text}\n'
+                if next_text:
+                    context_info+=f'\nNEXT: \n{next_text}\n'
+                context_info+='</CONTEXT>'
+            item_prompt=self.prompt.replace('{batch_input}', f'{data}').replace('{context_info}',context_info)
+
+            logger.debug(f'{item_prompt=}')
+
             message = [
                 {
                     'role': 'system',
                     'content': 'You are a top-tier Subtitle Translation Engine.'},
                 {
                     'role': 'user',
-                    'content': self.prompt.replace('{batch_input}', f'{data}')
+                    'content': item_prompt
                 },
             ]
             if self.ainame =='chatgpt' and self.api_url.endswith('/responses'):
@@ -125,7 +137,7 @@ class OpenAICampat(BaseTrans):
             prompts_template = Path(f'{ROOT_DIR}/videotrans/prompts/resegment/llm_re.txt').read_text(encoding='utf-8').replace('{max_speech_s}',str(settings.get('max_speech_duration_s',5)))
         else:
             prompts_template = Path(f'{ROOT_DIR}/videotrans/prompts/resegment/llm.txt').read_text(encoding='utf-8')
-        chunk_size = int(settings.get('llm_chunk_size', 20))
+        chunk_size = int(settings.get('llm_chunk_size',40))
 
         kwargs={
                 "model":self.model_name,

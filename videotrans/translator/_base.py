@@ -62,7 +62,7 @@ class BaseTrans(BaseCon):
 
     # 当是AI翻译渠道并且选中了`发送完整字幕`：data是  SRT格式字幕字符串
     # 当传统翻译渠道或未选`发送完整字幕`：data是 多行字幕文本字符串
-    def _item_task(self, data: str)->str:
+    def _item_task(self, data: str,prev_text=None,next_text=None)->str:
         raise NotImplementedError()
 
     # 实际操作 run  -> run_text|run_srt -> _item_task
@@ -160,9 +160,17 @@ class BaseTrans(BaseCon):
             # 组成合法的srt格式字符串
             srt_str = "\n\n".join(
                 [f"{srt_dict['line']}\n{srt_dict['time']}\n{srt_dict['text'].strip()}" for srt_dict in it])
+            prev_text,next_text=None,None
+            if i>0:
+                prev_text="\n\n".join(
+                [f"{srt_dict['line']}\n{srt_dict['time']}\n{srt_dict['text'].strip()}" for srt_dict in split_source_text[i-1][-3:]])
+            if i<len(split_source_text)-1:
+                next_text="\n\n".join(
+                [f"{srt_dict['line']}\n{srt_dict['time']}\n{srt_dict['text'].strip()}" for srt_dict in split_source_text[i+1][:3]])
+
             result = self._get_cache(srt_str)
             if not result:
-                result = self._item_task(srt_str.strip())
+                result = self._item_task(srt_str.strip(),prev_text,next_text)
                 if not result.strip():
                     raise TranslateSrtError(tr("Translate result is empty")+f'\n{self=}')
                 self._set_cache(srt_str, result)
@@ -199,7 +207,7 @@ class BaseTrans(BaseCon):
 
     def _get_key(self, it) -> str:
         it=serial(it)
-        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}-{settings.get("aitrans_context")}-{self.prompt or ""}')
+        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}-{self.prompt or ""}')
     
     def _set_context(self,target_code=None):
         if not self.text_list: return '' # LLM  error correction or LLM re-segment
@@ -212,11 +220,6 @@ class BaseTrans(BaseCon):
         last_prompt=''
         if settings.get('ultimate_mini'):
             last_prompt=Path(f'{ROOT_DIR}/videotrans/prompts/fragment/last_prompt.txt').read_text(encoding="utf-8")
-        prompt=prompt.replace('{last_prompt}',last_prompt)
-        if not settings.get('aitrans_context'):
-            return prompt.replace('{context_info}','')
-            
-        from videotrans.configure.constants import CONTEXT_INFO_PROMPT
-        
-        _info="\n\n".join([f"{t['line']}\n{t['time']}\n{t['text']}" for t in self.text_list])
-        return prompt.replace('{context_info}',f'{CONTEXT_INFO_PROMPT}\n<GLOBAL_REFERENCE_CONTEXT>{_info}</GLOBAL_REFERENCE_CONTEXT>\n\n')
+        return prompt.replace('{last_prompt}',last_prompt)
+
+

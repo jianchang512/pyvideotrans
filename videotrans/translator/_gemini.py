@@ -22,7 +22,7 @@ class Gemini(BaseTrans):
 
 
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(2), before=before_log(logger, logging.INFO),after=after_log(logger, logging.INFO))
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
         text = data
         client=None
@@ -45,7 +45,15 @@ class Gemini(BaseTrans):
                 ) if self.proxy_str else None
             )
             
-            message=self.prompt.replace('{batch_input}', f'{text}')
+            context_info=''
+            if prev_text or next_text:
+                context_info+='<CONTEXT>'
+                if prev_text:
+                    context_info+=f'\nPREV: \n{prev_text}\n'
+                if next_text:
+                    context_info+=f'\nNEXT: \n{next_text}\n'
+                context_info+='</CONTEXT>'
+            message=self.prompt.replace('{batch_input}', f'{text}').replace('{context_info}',context_info)
             result = client.interactions.create(
                 model=model,
                 input=message,

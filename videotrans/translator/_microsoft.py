@@ -30,7 +30,7 @@ class Microsoft(BaseTrans):
         self.api_url = 'https://edge.microsoft.com/translate/translatetext'
 
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(2), before=before_log(logger, logging.INFO),after=after_log(logger, logging.INFO))
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
         if not self.target_code:
             raise StopRetry(tr("The target language code is not set correctly and cannot be translated"))

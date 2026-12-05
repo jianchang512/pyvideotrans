@@ -19,7 +19,7 @@ class Google(BaseTrans):
     # 实际发出请求获取结果
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))),
            wait=wait_fixed(2), before=before_log(logger, logging.INFO), after=after_log(logger, logging.INFO))
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
         text = urllib.parse.quote(data)
 

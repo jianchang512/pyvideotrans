@@ -123,7 +123,7 @@ class HYMT2(BaseTrans):
         self.hy.hymt2_model.eval()
         return True
 
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
         text = data
 

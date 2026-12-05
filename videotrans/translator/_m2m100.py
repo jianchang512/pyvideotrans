@@ -40,7 +40,7 @@ class M2M100Trans(BaseTrans):
         except Exception as e:
             logger.warning(f'm2m100 unload error: {e}')
 
-    def _item_task(self, data: str)->str:
+    def _item_task(self, data: str,prev_text=None,next_text=None)->str:
         queries = data.split("\n")
     
         queries_tokenized = self.tokenize(queries, self.source_code)

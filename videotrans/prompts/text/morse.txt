@@ -29,10 +29,10 @@ Yeah.
 </TRANSLATE_TEXT>
 
 ## OUTPUT FORMAT
-- Output ONLY the translated text inside `<TRANSLATE_TEXT>` and `</TRANSLATE_TEXT>`.
-- Total output line count must strictly equal input line count.
-- No markdown code blocks, no explanations, no line numbers.
+- Output ONLY the translated text inside `<TRANSLATE_TEXT>`
 
 <INPUT>
 {batch_input}
 </INPUT>
+
+Reminder: Total output line count must strictly equal input line count.

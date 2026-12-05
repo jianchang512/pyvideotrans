@@ -24,7 +24,7 @@ class Ali(BaseTrans):
         cf.endpoint = f'mt.cn-hangzhou.aliyuncs.com'
         return alimt20181012Client(cf)
 
-    def _item_task(self,data: str) -> str:
+    def _item_task(self,data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
         client = self.create_client()
         translate_general_request = alimt_20181012_models.TranslateGeneralRequest(

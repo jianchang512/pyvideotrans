@@ -34,12 +34,12 @@ class BianlianMT(BaseTrans):
         dashscope.base_http_api_url = self.api_url
 
 
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
         text = data
 
         if not self.model_name.startswith('qwen-mt'):
-            return self._openai(text)
+            return self._openai(text,prev_text,next_text)
         messages = [
             {
                 "role": "user",
@@ -75,21 +75,29 @@ class BianlianMT(BaseTrans):
         logger.debug(f'qwen-mt返回响应:{response.output.choices[0].message.content}')
         return response.output.choices[0].message.content
 
-    def _openai(self,text):
+    def _openai(self,text,prev_text=None,next_text=None):
         if self.api_url.endswith('/api/v1'):
             self.api_url=self.api_url.replace('/api/v1','/compatible-mode/v1')
         elif not self.api_url.endswith('/v1'):
             self.api_url=self.api_url+'/compatible-mode/v1'
 
         
-            
+        context_info=''
+        if prev_text or next_text:
+            context_info+='<CONTEXT>'
+            if prev_text:
+                context_info+=f'\nPREV: \n{prev_text}\n'
+            if next_text:
+                context_info+=f'\nNEXT: \n{next_text}\n'
+            context_info+='</CONTEXT>'
+        item_prompt=self.prompt.replace('{batch_input}', f'{text}').replace('{context_info}',context_info)
         message = [
             {
                 'role': 'system',
                 'content':'You are a top-tier Subtitle Translation Engine.'},
             {
                 'role': 'user',
-                'content': self.prompt.replace('{batch_input}', f'{text}')
+                'content': item_prompt
                 },
         ]
 
