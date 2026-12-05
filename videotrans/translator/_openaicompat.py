@@ -79,7 +79,7 @@ class OpenAICampat(BaseTrans):
                 context_info+='</CONTEXT>'
             item_prompt=self.prompt.replace('{batch_input}', f'{data}').replace('{context_info}',context_info)
 
-            logger.debug(f'{item_prompt=}')
+            # logger.debug(f'{item_prompt=}')
 
             message = [
                 {
