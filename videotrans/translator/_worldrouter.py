@@ -32,10 +32,10 @@ class WorldRouter(OpenAICampat):
             raise TranslateSrtError(tr("Translate result is empty"))
         return response
 
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str, prev_text=None, next_text=None) -> str:
         if self._exit():
             return ''
-        result = super()._item_task(data)
+        result = super()._item_task(data, prev_text, next_text)
         if self._exit():
             return ''
         if self.aisendsrt:
