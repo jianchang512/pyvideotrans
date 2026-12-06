@@ -111,11 +111,21 @@ def test_model_list_upgrade_preserves_custom_models(tmp_path):
 
 
 @pytest.mark.parametrize('full_srt', [False, True])
-def test_translation_via_public_runner(api, monkeypatch, full_srt):
+@pytest.mark.parametrize(
+    'response_template',
+    [
+        pytest.param(
+            '<think>internal</think><TRANSLATED_TEXT>{text}</TRANSLATED_TEXT>',
+            id='tagged',
+        ),
+        pytest.param('<think>internal</think>{text}', id='untagged'),
+    ],
+)
+def test_translation_via_public_runner(api, monkeypatch, full_srt, response_template):
     requests, responses = api
     monkeypatch.setattr(settings, 'aisendsrt', full_srt)
     text = TRANSLATED if full_srt else 'Hello\nWorld'
-    responses.append((200, completion(f'<think>internal</think><TRANSLATE_TEXT>{text}</TRANSLATE_TEXT>')))
+    responses.append((200, completion(response_template.format(text=text))))
     result = translator.run(
         translate_type=translator.WORLDROUTER_INDEX, source_code='zh-cn', target_code='en', is_test=True,
         text_list=[{'text': '你好', 'line': 1, 'time': '00:00:01,000 --> 00:00:02,000'},
@@ -134,6 +144,38 @@ def test_translation_via_public_runner(api, monkeypatch, full_srt):
     assert 'reasoning_effort' not in body  # Do not force vendor-specific reasoning settings.
     assert '{lang}' not in body['messages'][1]['content']
     assert ('00:00:01,000' in body['messages'][1]['content']) is full_srt
+
+
+def test_full_srt_batches_include_neighbouring_context(api, monkeypatch):
+    requests, responses = api
+    monkeypatch.setattr(settings, 'aitrans_thread', 2)
+    text_list = [
+        {'text': '一', 'line': 1, 'time': '00:00:01,000 --> 00:00:02,000'},
+        {'text': '二', 'line': 2, 'time': '00:00:03,000 --> 00:00:04,000'},
+        {'text': '三', 'line': 3, 'time': '00:00:05,000 --> 00:00:06,000'},
+        {'text': '四', 'line': 4, 'time': '00:00:07,000 --> 00:00:08,000'},
+    ]
+    translated_batches = [
+        ('1\n00:00:01,000 --> 00:00:02,000\nOne\n\n'
+         '2\n00:00:03,000 --> 00:00:04,000\nTwo'),
+        ('3\n00:00:05,000 --> 00:00:06,000\nThree\n\n'
+         '4\n00:00:07,000 --> 00:00:08,000\nFour'),
+    ]
+    responses.extend([
+        (200, completion(f'<TRANSLATED_TEXT>{batch}</TRANSLATED_TEXT>'))
+        for batch in translated_batches
+    ])
+
+    result = translator.run(
+        translate_type=translator.WORLDROUTER_INDEX, source_code='zh-cn', target_code='en', is_test=True,
+        text_list=text_list,
+    )
+
+    assert [item['text'] for item in result] == ['One', 'Two', 'Three', 'Four']
+    assert len(requests) == 2
+    prompts = [json.loads(request.content)['messages'][1]['content'] for request in requests]
+    assert 'NEXT: \n3\n00:00:05,000 --> 00:00:06,000\n三' in prompts[0]
+    assert 'PREV: \n1\n00:00:01,000 --> 00:00:02,000\n一' in prompts[1]
 
 
 @pytest.mark.parametrize('output', [
