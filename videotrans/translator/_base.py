@@ -141,6 +141,18 @@ class BaseTrans(BaseCon):
                 tmp = ["" for x in range(len(it) - len(sep_res))]
                 target_list += tmp
             time.sleep(self.wait_sec)
+        max_i = len(target_list)
+        logger.debug(f'原始行数:{len(self.text_list)},翻译后行数:{max_i}')
+        _empty_line = 0
+        for i, it in enumerate(self.text_list):
+            text = target_list[i].strip() if i < max_i else ""
+            if not text:
+                _empty_line += 1
+            self.text_list[i]['text'] = text
+
+        if _empty_line >= len(self.text_list):
+            from videotrans.configure.excepts import TranslateSrtError
+            raise TranslateSrtError(tr("Translate result is empty")+f'\n{self=}')
         return self.text_list
 
 
