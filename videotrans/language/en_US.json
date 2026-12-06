@@ -1051,6 +1051,7 @@
   "OpenAI-compatible gateway, one prepaid key for Claude, GPT, Gemini, DeepSeek, GLM, Kimi and Qwen models": "OpenAI-compatible gateway, one prepaid key for Claude, GPT, Gemini, DeepSeek, GLM, Kimi and Qwen models",
   "Private OpenAI-compatible API for open-weight models (DeepSeek, GLM, Qwen, Kimi, Gemma), zero data retention on every model": "Private OpenAI-compatible API for open-weight models (DeepSeek, GLM, Qwen, Kimi, Gemma), zero data retention on every model",
   "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)": "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)",
+  "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models": "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models",
   "Get API Key": "Get API Key",
 
 

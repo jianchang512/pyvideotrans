@@ -1049,6 +1049,7 @@
   "OpenAI-compatible gateway, one prepaid key for Claude, GPT, Gemini, DeepSeek, GLM, Kimi and Qwen models": "兼容 OpenAI 的网关，一个预付费密钥即可调用 Claude、GPT、Gemini、DeepSeek、GLM、Kimi 和 Qwen 模型",
   "Private OpenAI-compatible API for open-weight models (DeepSeek, GLM, Qwen, Kimi, Gemma), zero data retention on every model": "兼容 OpenAI 的私密推理 API，提供 DeepSeek、GLM、Qwen、Kimi、Gemma 等开放权重模型，所有模型均零数据留存",
   "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)": "兼容 OpenAI 的多模型推理 API（支持 DeepSeek、Claude、GPT、GLM、Kimi、MiniMax 等模型）",
+  "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models": "兼容 OpenAI 的网关，一个密钥即可调用 GPT、Claude、Gemini、Grok 和免费开源模型",
   "Get API Key": "获取 API Key",
 
     "common_head": "通用设置",
