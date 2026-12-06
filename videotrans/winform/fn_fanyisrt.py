@@ -1,10 +1,7 @@
 # 字幕批量翻译
-from videotrans.configure.constants import LLAMA_MODEL_MAP
 
 
 def openwin():
-    # from videotrans.winform import set_device_list
-    from videotrans.util.gpus import exists_hard
     from videotrans.translator import LANGNAME_DICT
     from videotrans.winform import get_cls
     from videotrans.util.help_misc import show_glossary_editor, show_error, set_proxy
@@ -17,7 +14,7 @@ def openwin():
     from PySide6.QtGui import QTextCursor, Qt
     from PySide6 import QtWidgets
     from PySide6.QtWidgets import QFileDialog, QPlainTextEdit
-    from videotrans.configure.config import tr,app_cfg,settings,params, logger
+    from videotrans.configure.config import tr,app_cfg,settings,params
     from videotrans.configure import config
     from videotrans.task.taskcfg import TaskCfgSTS
     from videotrans import translator

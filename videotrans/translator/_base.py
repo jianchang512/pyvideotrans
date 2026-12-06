@@ -139,9 +139,15 @@ class BaseTrans(BaseCon):
                 tmp = ["" for x in range(len(it) - len(sep_res))]
                 target_list += tmp
             time.sleep(self.wait_sec)
-        for i in range(len(target_list)):
-            if i < len(self.text_list):
+        _target_len=len(target_list)
+        _text_len=len(self.text_list)
+        for i in range(_target_len):
+            if i < _text_len:
                 self.text_list[i]['text']=target_list[i]
+        if _text_len>_target_len:
+            for i in range(_target_len,_text_len):
+                self.text_list[i]['text']=''
+                logger.warning(f'第{i}条字幕缺失译文，置为空')
         return self.text_list
 
 
