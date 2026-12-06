@@ -1,6 +1,6 @@
 from PySide6 import QtCore, QtWidgets
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QSizePolicy
+from PySide6.QtCore import Qt, QMargins
+from PySide6.QtWidgets import QSizePolicy, QComboBox
 
 from videotrans.configure.config import tr, settings
 from videotrans.util.help_role import get_audiocpp_rolelist
@@ -125,8 +125,15 @@ def _create_translation_row(ui, parent):
     ui.translate_type.setToolTip(
         tr("Select the channel used to translate text"))
 
+    ui.translate_model_name=QtWidgets.QComboBox(parent)
+    ui.translate_model_name.setVisible(False)
+    ui.translate_model_name.setContentsMargins(QMargins(10, 0, 10, 0))
+
+
+
     layout.addWidget(ui.label_9)
     layout.addWidget(ui.translate_type)
+    layout.addWidget(ui.translate_model_name)
 
     ui.label_2 = QtWidgets.QPushButton(parent)
     ui.label_2.setStyleSheet("""background-color:transparent""")
@@ -148,12 +155,7 @@ def _create_translation_row(ui, parent):
         tr("When using AI translation channel, you can translate in srt format, but there may be more empty lines"))
     ui.aisendsrt.setChecked(settings.get('aisendsrt'))
 
-    ui.glossary = QtWidgets.QPushButton(parent)
-    ui.glossary.setObjectName("glossary")
-    ui.glossary.setText(tr("glossary"))
-    ui.glossary.setStyleSheet("""background-color:transparent;border:1px solid #455364""")
-    ui.glossary.setCursor(Qt.PointingHandCursor)
-    ui.glossary.setToolTip(tr("Click to set up and modify the glossary"))
+
 
     layout.addWidget(ui.label_2)
     layout.addWidget(ui.source_language)
@@ -161,7 +163,6 @@ def _create_translation_row(ui, parent):
     layout.addWidget(ui.target_language)
     layout.addStretch()
     layout.addWidget(ui.aisendsrt)
-    layout.addWidget(ui.glossary)
     return layout
 
 
@@ -194,6 +195,13 @@ def _create_tts_row(ui, parent):
     ui.listen_btn.setEnabled(False)
     ui.listen_btn.setStyleSheet("""background-color:transparent""")
 
+    ui.glossary = QtWidgets.QPushButton(parent)
+    ui.glossary.setObjectName("glossary")
+    ui.glossary.setText(tr("glossary"))
+    ui.glossary.setStyleSheet("""background-color:transparent;border:1px solid #455364""")
+    ui.glossary.setCursor(Qt.PointingHandCursor)
+    ui.glossary.setToolTip(tr("Click to set up and modify the glossary"))
+
     layout.addWidget(ui.tts_text)
     layout.addWidget(ui.tts_type)
     layout.addWidget(ui.tts_model)
@@ -201,6 +209,7 @@ def _create_tts_row(ui, parent):
     layout.addWidget(ui.voice_role)
     layout.addWidget(ui.listen_btn)
     layout.addStretch()
+    layout.addWidget(ui.glossary)
     return layout
 
 

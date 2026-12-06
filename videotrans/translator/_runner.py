@@ -1,10 +1,12 @@
 from typing import Union, List, Type
 
-from videotrans.configure.config import app_cfg, logger
+from videotrans.configure.config import app_cfg, logger, settings, params
+from videotrans.configure.constants import LLAMA_MODEL_MAP
 from videotrans.translator._base import BaseTrans
 from videotrans import get_class
 from videotrans.translator._constants import (
-    GOOGLE_INDEX, MICROSOFT_INDEX, ID_NAME_DICT
+    GOOGLE_INDEX, MICROSOFT_INDEX, ID_NAME_DICT, SHOW_MODEL_LIST, LLAMA_CPP_INDEX, LOCALLLM_INDEX, GEMINI_INDEX,
+    CHATGPT_INDEX, AZUREGPT_INDEX, ZIJIE_INDEX
 )
 from videotrans.translator._lang_utils import get_source_target_code
 
@@ -35,7 +37,7 @@ def run(*, translate_type=0,
         is_test=False,
         source_code="",
         target_code="",
-        uuid=None,is_cuda=False) -> Union[List, str, None]:
+        uuid=None,is_cuda=False,model_name=None) -> Union[List, str, None]:
     translate_type = int(translate_type)
     real_source_code, real_target_code = get_source_target_code(show_source=source_code,show_target=target_code, translate_type=translate_type)
     kwargs = {
@@ -46,7 +48,8 @@ def run(*, translate_type=0,
         "uuid": uuid,
         "is_test": is_test,
         "is_cuda":is_cuda,
-        "translate_type": translate_type
+        "translate_type": translate_type,
+        "model_name":model_name
     }
     logger.debug(f'字幕翻译前参数:{[{k:v} for k,v in kwargs.items() if k !="text_list"]}')
 
@@ -57,10 +60,7 @@ def run(*, translate_type=0,
         if _rs == 200:
             from videotrans.translator._google import Google
             return Google(**kwargs).run()
-        # if _rs == 429:
-        #     logger.warning(f'Google翻译测试返回 429 反爬拦截，改用  googleapis 尝试')
-        #     from videotrans.translator._googlepy import GoogleTrans
-        #     return GoogleTrans(**kwargs).run()
+
 
         logger.warning(f'检测google翻译失败:status_code={_rs}，改为使用微软翻译')
         translate_type = MICROSOFT_INDEX
@@ -90,3 +90,22 @@ def get_model_transobj(*, translate_type=0, uuid=None) -> Union[List, str, None]
         raise RuntimeError(f'No this Translation Channel:{translate_type}')
 
     return _cls(**kwargs)
+
+
+# 根据模型渠道判断是否需要显示模型下拉列表，若需要则返回 list
+def get_model_list(*,translate_type=0):
+    if translate_type not in SHOW_MODEL_LIST:return None,None
+    model_list,current_model=None,None
+
+    if translate_type==LLAMA_CPP_INDEX:
+        model_list = list(LLAMA_MODEL_MAP.keys())
+        current_model = params.get("translate_model_name")
+        return model_list,current_model if current_model in model_list else None
+
+    set_key_name=f'{ID_NAME_DICT.get(translate_type).win}_model'
+    if isinstance(settings.get(set_key_name),str):
+        model_list=settings.get(set_key_name).strip().split(',')
+    if isinstance(params.get(set_key_name),str):
+        current_model=params.get(set_key_name).strip()
+
+    return model_list,current_model if current_model and model_list and current_model in model_list else None

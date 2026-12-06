@@ -11,7 +11,7 @@ from videotrans import ChannelProvider
 GOOGLE_INDEX = 0
 MICROSOFT_INDEX = 1
 M2M100_INDEX = 2
-HYMT2_INDEX = 3
+LLAMA_CPP_INDEX = 3
 
 CHATGPT_INDEX = 4
 DEEPSEEK_INDEX = 5
@@ -81,7 +81,7 @@ AI_TRANS_CHANNELS = [
     OPENROUTER_INDEX,
     MINIMAX_INDEX,
     XIAOMI_INDEX,
-    HYMT2_INDEX,
+    LLAMA_CPP_INDEX,
     CAMB_INDEX,
     CHEAPERINFERENCE_INDEX,
     INFISTAR_INDEX,
@@ -104,6 +104,8 @@ AI_TRANS_CHANNELS = [
     MORSE_INDEX,
     OPENDESIGNGO_INDEX,
 ]
+
+SHOW_MODEL_LIST=AI_TRANS_CHANNELS
 # 渠道id对应的设置窗口和sk键名,
 # key_name: 存储 SK 或 api url的键，通过 app_cfg.params 调用，如果不存在该值，在使用时报错未填写
 # win: 对应 winform 包中的文件名及 ui 包中的文件名，用于调用打开设置窗口
@@ -116,8 +118,8 @@ ID_NAME_DICT = {
                                      imp="._microsoft"),
     M2M100_INDEX: ChannelProvider(f'M2M100({tr("Built-in")})',
                                   imp="._m2m100"),
-    HYMT2_INDEX: ChannelProvider(f'Hy-MT2-1.8B({tr("Built-in")})',
-                                 imp="._hymt2"),
+    LLAMA_CPP_INDEX: ChannelProvider(f'LLama.cpp({tr("Built-in")})',
+                                 imp="._llama"),
 
     CHATGPT_INDEX: ChannelProvider(tr('OpenAI ChatGPT'),
                                    key_name="chatgpt_key",

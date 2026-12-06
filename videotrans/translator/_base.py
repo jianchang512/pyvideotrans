@@ -57,9 +57,6 @@ class BaseTrans(BaseCon):
         super().__post_init__()
         Path(TEMP_ROOT + f'/translate_cache').mkdir(parents=True, exist_ok=True)
         self.aisendsrt = settings.get('aisendsrt', False) and self.translate_type in translator.AI_TRANS_CHANNELS
-        if self.translate_type==translator.HYMT2_INDEX:
-            self.aisendsrt=False
-        self.trans_thread = int(settings.get('aitrans_thread', 20)) if self.aisendsrt else int(settings.get('trans_thread', 5))
 
     # 当是AI翻译渠道并且选中了`发送完整字幕`：data是  SRT格式字幕字符串
     # 当传统翻译渠道或未选`发送完整字幕`：data是 多行字幕文本字符串
@@ -68,6 +65,7 @@ class BaseTrans(BaseCon):
 
     # 实际操作 run  -> run_text|run_srt -> _item_task
     def run(self) -> List[SrtItem]:
+        self.trans_thread = int(settings.get('aitrans_thread', 20)) if self.aisendsrt else int(settings.get('trans_thread', 5))
         logger.debug(f'{self=}')
         try:
             if hasattr(self, '_download'):
@@ -141,6 +139,9 @@ class BaseTrans(BaseCon):
                 tmp = ["" for x in range(len(it) - len(sep_res))]
                 target_list += tmp
             time.sleep(self.wait_sec)
+        for i in range(len(target_list)):
+            if i < len(self.text_list):
+                self.text_list[i]['text']=target_list[i]
         return self.text_list
 
 

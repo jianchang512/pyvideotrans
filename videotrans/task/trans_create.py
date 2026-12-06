@@ -6,7 +6,7 @@ from typing import List, Dict
 
 from videotrans.configure.config import tr, app_cfg, settings, logger
 from videotrans.configure import config
-from videotrans.translator import get_audio_code, LLM_CONCERT_DICT, AI_TRANS_CHANNELS, HYMT2_INDEX
+from videotrans.translator import get_audio_code, LLM_CONCERT_DICT, AI_TRANS_CHANNELS, LLAMA_CPP_INDEX
 from videotrans.task._base import BaseTask
 from videotrans.task.taskcfg import TaskCfgVTT
 from videotrans.configure import constants
@@ -215,7 +215,7 @@ class TransCreate(
             _msg.append(f'Dont translation subtitle: {self.cfg.source_language=},{self.cfg.target_language=}')
         else:
             _msg.append(f"{tr('Translate channel')}:{get_tanslate_type(self.cfg.translate_type)},{tr('Speech language')}:{self.cfg.source_language},{tr('Target lang')}:{self.cfg.target_language}")
-            if self.cfg.translate_type in AI_TRANS_CHANNELS and self.cfg.translate_type != HYMT2_INDEX:
+            if self.cfg.translate_type in AI_TRANS_CHANNELS and self.cfg.translate_type != LLAMA_CPP_INDEX:
                 _msg.append(f"{isTrue[settings['aisendsrt']]} {tr('Send SRT')}, {tr('aitrans_thread_title')}:{settings.get('aitrans_thread')}")
             else:
                 _msg.append(f'{tr("trans_thread_title")}: {settings.get("trans_thread")}')

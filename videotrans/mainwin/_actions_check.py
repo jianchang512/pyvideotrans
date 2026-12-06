@@ -17,6 +17,15 @@ class WinActionCheckMixin:
             t = self.main.target_language.currentText()
             rs = translator.is_allow_translate(translate_type=idx, show_target=t,only_key=False if t not in ['-','No'] else True)
             self.main.show_tips.setText(rs if rs is not True else '')
+            translate_model_list,default_model= translator.get_model_list(translate_type=idx)
+            if translate_model_list:
+                self.main.translate_model_name.setVisible(True)
+                self.main.translate_model_name.clear()
+                self.main.translate_model_name.addItems(translate_model_list)
+                if default_model:
+                    self.main.translate_model_name.setCurrentText(default_model)
+            else:
+                self.main.translate_model_name.setVisible(False)
         except Exception as e:
             show_error(str(e))
 
@@ -264,7 +273,11 @@ class WinActionCheckMixin:
                 pass
         if self.main.tts_type.currentIndex()==tts.AUDIOCPP_TTS:
             params["audiocpp_model"] = self.main.tts_model.currentText()
-            self.cfg['tts_model_name'] = self.main.tts_model.currentText()
+
+        self.cfg['tts_model_name'] = self.main.tts_model.currentText()
+        self.cfg['translate_model_name'] = self.main.translate_model_name.currentText()
+
+
 
         params.getset_params(self.cfg | {"select_file_type": self.main.select_file_type.isChecked()})
         params.save()

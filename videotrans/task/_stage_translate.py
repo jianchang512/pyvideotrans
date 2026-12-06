@@ -34,7 +34,8 @@ class TranslateMixin:
             uuid=self.uuid,
             source_code=self.cfg.source_language_code,
             target_code=self.cfg.target_language_code,
-            is_cuda=self.cfg.is_cuda
+            is_cuda=self.cfg.is_cuda,
+            model_name=self.cfg.translate_model_name
         )
         if self._exit():  return
 

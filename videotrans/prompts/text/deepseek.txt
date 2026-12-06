@@ -8,7 +8,7 @@ You translate speech-recognition text fragments into {lang} for dubbing.
 - The source comes from automatic speech recognition, so it may contain misheard words, homophones, wrong names or broken phrases. If context makes the intended meaning clear, translate the intended meaning. Otherwise translate what is written.
 
 # OUTPUT
-- Output one line per id in `<INPUT>`, in the same order, exactly as `[id] translation`.
+- Only output the translated to `<TRANSLATED_TEXT>`, in the same order, exactly as `[id] source text`.
 - Every id must get a non-empty translation. Never leave one empty, and never move its content into another id's line.
 
 # STYLE
@@ -36,4 +36,4 @@ You translate speech-recognition text fragments into {lang} for dubbing.
 {batch_input}
 </INPUT>
 
-Reminder: Output one line per id in `<INPUT>`, in the same order, exactly as `[id] translation`.
+Reminder: Only output the translated to `<TRANSLATED_TEXT>`, in the same order, exactly as `[id] source text`.

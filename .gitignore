@@ -65,5 +65,6 @@ __pycache__
 ._*
 .Spotlight-V100
 .Trashes
+.novulkan
 ehthumbs.db
 Thumbs.db

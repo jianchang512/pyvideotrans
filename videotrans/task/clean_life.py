@@ -48,8 +48,13 @@ def safe_quit():
             config.AUDIO_SERVER_CFG.quit()
         except Exception:
             pass
+    if config.LLAMA_SERVER_CFG and hasattr(config.LLAMA_SERVER_CFG,'quit'):
+        try:
+            config.LLAMA_SERVER_CFG.quit()
+        except Exception:
+            pass
     try:
-        kill_processes(['ffmpeg','audiocpp_cli','audiocpp_server'])
+        kill_processes(['ffmpeg','audiocpp_cli','audiocpp_server','llama-server'])
     except Exception:
         pass
 
