@@ -263,14 +263,18 @@ def get_azure_rolelist(language=None, role_name=None):
         pass
     return voice_list
 
-@lru_cache
 def get_minimaxi_rolelist():
-    from . import help_misc
-    voice_list = {}
     voice_file = ROOT_DIR + "/videotrans/voicejson/minimaxi.json"
 
     if params.get("minimaxi_api", '') == 'api.minimax.io':
         voice_file = ROOT_DIR + "/videotrans/voicejson/minimaxiio.json"
+    return _load_minimaxi_rolelist(voice_file)
+
+
+@lru_cache
+def _load_minimaxi_rolelist(voice_file):
+    from . import help_misc
+    voice_list = {}
     if help_misc.vail_file(voice_file):
         try:
             with open(voice_file, 'r', encoding='utf-8-sig') as f:
