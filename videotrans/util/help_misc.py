@@ -3,6 +3,7 @@ import json
 import os, re
 import platform
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -602,4 +603,47 @@ def is_dir_not_empty(dir_path: str) -> bool:
         with os.scandir(dir_path) as it:
             return next(it, None) is not None
     except Exception:
+        return False
+
+
+_EXEC_BITS = stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+
+
+def make_executable(path: str) -> bool:
+    """
+    为文件追加可执行权限（等价于常见的 `chmod +x` 行为）。
+
+    - 保留原有权限位，只在 ugo 三个类别上追加执行位（其余位如 setuid/sticky 原样保留）。
+    - 只对普通文件操作；目录/设备文件/失效软链会被跳过。
+    - 任何异常都记录到 logger 后静默吞掉，绝不抛给调用方。
+
+    :param path: 目标文件的绝对路径（str / PathLike）。
+    :return: 成功或已满足条件返回 True；否则返回 False。
+    """
+    try:
+        if not os.path.isabs(path):
+            # 用户约定传绝对路径，传相对路径大概率是调用方 bug，但按 cwd 解析仍可工作
+            logger.warning("make_executable 收到非绝对路径: %r", path)
+
+        # os.stat 跟随符号链接，作用到真实目标上（与 Linux/macOS 的 chmod 语义一致）
+        st = os.stat(path)
+        if not stat.S_ISREG(st.st_mode):
+            logger.warning("跳过非普通文件（无法添加可执行位）: %s", path)
+            return False
+
+        mode = stat.S_IMODE(st.st_mode)
+        if (mode & _EXEC_BITS) == _EXEC_BITS:
+            return True  # 已经是 ugo+x 状态，省一次系统调用
+
+        # 用 chmod 而非 creat/open，不会触发 umask，也不会改动文件内容
+        os.chmod(path, mode | _EXEC_BITS)
+        return True
+
+    except OSError as exc:
+        # 覆盖 FileNotFoundError / PermissionError / NotADirectoryError / EOPNOTSUPP 等
+        logger.warning("为 %s 添加可执行权限失败: %s", path, exc)
+        return False
+    except Exception:
+        # 兜底：绝不让异常传播（例如 PathLike 的 __fspath__ 抛奇怪异常）
+        logger.exception("为 %s 添加可执行权限时发生未预期错误", path)
         return False

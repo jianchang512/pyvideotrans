@@ -22,6 +22,7 @@ from videotrans import logger
 from videotrans.configure import config
 from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.constants import AUDIOCPP_ASR_MODELS
+from videotrans.util.help_misc import make_executable
 from videotrans.util.help_role import get_audiocpp_rolelist
 
 
@@ -295,16 +296,18 @@ def download_audiocpp_check(callback=None):
     if p.exists():return
 
     # Darwin 允许使用 环境变量中的 audio.cpp 作为后备
+    if _os in ['Darwin','Linux'] and shutil.which("audiocpp_cli") and shutil.which("audiocpp_server"):
+        logger.debug(f'{_os} 上存在环境中的 audiocpp_cli,直接使用')
+        return
     if _os == 'Darwin':
-        if shutil.which("audiocpp_cli") and shutil.which("audiocpp_server"):
-            logger.debug(f'{_os} 上存在环境中的 audiocpp_cli,直接使用')
-            return
         down_zip(str(p.parent), AUDIO_CPP_MAC_HF, callback=callback)
+        make_executable(str(p))
         app_cfg.AUDIOCPP_REAL_METAL=is_support(backend="metal",raise_ex=True) is True
         return
 
     if _os=='Linux':
         down_zip(str(p.parent), AUDIO_CPP_LINUX_VULKAN_HF, callback=callback)
+        make_executable(str(p))
         app_cfg.AUDIOCPP_REAL_VULKAN=is_support(backend="vulkan",raise_ex=True) is True
         return
 

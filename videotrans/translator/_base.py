@@ -134,9 +134,10 @@ class BaseTrans(BaseCon):
                     logger.warning(f'译文行数多于原始行数，将多出的并入最后一行: {text=}')
 
             # 行数不匹配填充空行
-            if len(sep_res) < len(it):
-                logger.debug(f'译文行数少于原文行数，补充空白行: \n{it=}\n{sep_res=}')
-                tmp = ["" for x in range(len(it) - len(sep_res))]
+            _diff=len(sep_res) < len(it)
+            if _diff<0:
+                logger.debug(f'译文行数少于原文{abs(_diff)}行，补充空白行: \n{it=}\n{sep_res=}')
+                tmp = ["" for x in range(abs(_diff))]
                 target_list += tmp
             time.sleep(self.wait_sec)
         _target_len=len(target_list)

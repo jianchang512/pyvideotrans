@@ -17,6 +17,7 @@ from videotrans import logger
 from videotrans.configure import config
 from videotrans.configure.config import app_cfg,ROOT_DIR
 from videotrans.configure.constants import LLAMA_MODEL_MAP
+from videotrans.util.help_misc import make_executable
 
 _os=platform.system()
 _IS_WINDOWS = _os == "Windows"
@@ -301,10 +302,12 @@ def download_llamacpp_check(callback=None)->bool:
 
     if _os == 'Darwin':
         down_zip(str(p.parent), LLAMA_MAC_ARM_VULKAN, callback=callback)
+        make_executable(str(p))
         return True
 
     if _os=='Linux':
         down_zip(str(p.parent), LLAMA_LINUX_VULKAN, callback=callback)
+        make_executable(str(p))
         return True
 
 
