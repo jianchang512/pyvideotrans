@@ -88,7 +88,7 @@ class LLAMA_Server:
         try:
             r = requests.get(f"{self.api_endpoint}/health", timeout=_HEALTH_TIMEOUT)
             if r.status_code == 200:
-                logger.debug(f"[Llama.cpp]: running on {_DEVICES_LIST}  {self.api_endpoint}")
+                logger.debug(f"[Llama.cpp]: running on {_DEVICES_LIST=}  {self.api_endpoint}")
                 return True
             logger.debug(f"[Llama.cpp] /health 返回 {r.status_code}")
         except requests.RequestException as e:
@@ -179,7 +179,7 @@ c = 16384
         except Exception as exc:
             logger.exception("执行 llama-server --list-devices 异常: %s", exc)
             return None
-
+        logger.debug(f'LLAMA检测可用硬件加速器:{output=}')
         devices = _DEVICE_PATTERN.findall(output)
         if not devices:
             return None
@@ -278,7 +278,7 @@ def activate_llama_server(trk=None) -> bool:
         srv.start()
     if trk and hasattr(trk,'signal'):
         trk.signal(text="Start LLAMA.cpp server succeed...")
-    logger.debug(f"LLAMA.cpp 已就绪 {_DEVICES_LIST}]: api={srv.api_endpoint}")
+    logger.debug(f"LLAMA.cpp 已就绪 {_DEVICES_LIST=}]: api={srv.api_endpoint}")
     return True
 
 

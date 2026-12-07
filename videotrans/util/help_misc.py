@@ -17,7 +17,7 @@ import unicodedata
 from videotrans import VERSION
 from videotrans.configure.config import tr, app_cfg, logger, ROOT_DIR, defaulelang, push_queue,os_language,IPC_STATUS_FILE
 from videotrans.task.taskcfg import SignMsg
-from videotrans.util.gpus import real_vulkan_exists
+
 
 _os=platform.system()
 
