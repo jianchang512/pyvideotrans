@@ -240,12 +240,12 @@ no_proxy = ",".join([
 
 # -------------模型下载地址===========================================
 # 统一上传到  huggingface.co ，方便中国大陆直接使用国内镜像站 hf-mirror.com, github.com 国内下载极慢，几KB/s,无权威镜像站
-# whisper.cpp windows cuda
+# whisper.cpp windows cuda 内层有 whisper-cpp 文件夹 .zip
 WHISPER_CPP_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-win32.zip?download=true'
-# windows vulkan
+# windows vulkan .zip
 WHISPER_CPP_VULKAN_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-win32-vulkan.zip?download=true'
-# linux cuda
-WHISPER_CPP_LINUX_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-linux.zip?download=true'
+# linux cuda gz
+WHISPER_CPP_LINUX_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-linux.tar.gz?download=true'
 
 # 内置说话人下载地址
 BUILTINT_URL_HF = [
@@ -306,10 +306,10 @@ ZIPENHANCER_HF = "/mortimerme/repocollect/resolve/main/zipenhancer.safetensors?d
 HYMT2_GGUF_HF = "/tencent/Hy-MT2-1.8B-GGUF/resolve/main/Hy-MT2-1.8B-Q8_0.gguf?download=true"
 
 # llama  无内层目录，直接解压到 llama_cpp
-# llama mac arm64 .zip
-LLAMA_MAC_ARM_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-macos-arm64.zip?download=true"
-# ubuntu x64 vulkan .zip
-LLAMA_LINUX_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-ubuntu-vulkan.zip?download=true"
+# llama mac arm64 .gz
+LLAMA_MAC_ARM_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-macos-arm64.tar.gz?download=true"
+# ubuntu x64 vulkan .gz
+LLAMA_LINUX_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-ubuntu-vulkan.tar.gz?download=true"
 # win cuda12.4 .zip
 LLAMA_WIN_CUDA = "/mortimerme/repocollect/resolve/main/llama-bin-win-cuda.zip?download=true"
 # win vulkan .zip
