@@ -289,12 +289,14 @@ WHISPERCPP_MODEL_URL_HF = '/ggerganov/whisper.cpp/resolve/main/{}?download=true'
 # spacy_ontonotes.zip
 SPACY_URL_HF = '/mortimerme/repocollect/resolve/main/spacy_ontonotes.zip?download=true'
 
-# audio.cpp
+# audio.cpp 无内层目录，直接解压到 root_dir/audio_cpp
+# macos arm64 .tar.gz
 AUDIO_CPP_MAC_HF = "/mortimerme/repocollect/resolve/main/audiocpp-bin-macos-arm64-metal.tar.gz?download=true"
+# ubuntu x64 vulkan .tar.gz
 AUDIO_CPP_LINUX_VULKAN_HF = "/mortimerme/repocollect/resolve/main/audiocpp-bin-ubuntu-x64-vulkan-portable.tar.gz?download=true"
-# win vulkan
+# win vulkan .zip
 AUDIO_CPP_WIN_VULKAN_HF = "/mortimerme/repocollect/resolve/main/audiocpp-bin-windows-x64-vulkan-portable.zip?download=true"
-# win cuda12.4
+# win cuda12.4 .zip
 AUDIO_CPP_WIN_HF = "/mortimerme/repocollect/resolve/main/audiocpp-bin-windows-x64-cuda12.4.zip?download=true"
 
 AUDIO_CPP_MELBAND = "/audio-cpp/audio.cpp-gguf/resolve/main/Mel-Band-RoFormer-GGUF/mel-band-roformer-q8_0.gguf?download=true"
@@ -303,9 +305,14 @@ ZIPENHANCER_HF = "/mortimerme/repocollect/resolve/main/zipenhancer.safetensors?d
 
 HYMT2_GGUF_HF = "/tencent/Hy-MT2-1.8B-GGUF/resolve/main/Hy-MT2-1.8B-Q8_0.gguf?download=true"
 
+# llama  无内层目录，直接解压到 llama_cpp
+# llama mac arm64 .zip
 LLAMA_MAC_ARM_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-macos-arm64.zip?download=true"
+# ubuntu x64 vulkan .zip
 LLAMA_LINUX_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-ubuntu-vulkan.zip?download=true"
+# win cuda12.4 .zip
 LLAMA_WIN_CUDA = "/mortimerme/repocollect/resolve/main/llama-bin-win-cuda.zip?download=true"
+# win vulkan .zip
 LLAMA_WIN_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-win-vulkan.zip?download=true"
 LLAMA_MODEL_MAP = {
     "Hy-MT2-1.8B": {

@@ -373,6 +373,7 @@ def build_parser() -> argparse.ArgumentParser:
     trans_group.add_argument('--translate_type', type=int, default=0, help=tr("help_translate_type"))
     trans_group.add_argument('--source_language_code', type=str, default=None, help=tr("help_source_lang"))
     trans_group.add_argument('--target_language_code', type=str, default=None, help=tr("help_target_lang"))
+    trans_group.add_argument('--translate_model_name', type=str, default=None, help="model name for translate subtitle")
 
     # --- VTV extra ---
     vtv_group = parser.add_argument_group(tr("group_vtv"))
@@ -478,6 +479,7 @@ def build_sts_params(args: argparse.Namespace) -> dict:
         "translate_type": args.translate_type,
         "source_language_code": args.source_language_code or "auto",
         "target_language_code": args.target_language_code,
+        "translate_model_name": args.translate_model_name,
     }
 
 
