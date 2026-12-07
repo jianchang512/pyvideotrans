@@ -17,7 +17,7 @@ from videotrans.recognition._base import BaseRecogn
 from videotrans.util._srt_parse import get_subtitle_from_srt
 from videotrans.util.gpus import whisper_device
 from videotrans.util.help_down import down_zip
-
+from videotrans.util.help_misc import make_executable
 
 _os=platform.system()
 
@@ -27,7 +27,9 @@ class CPPRecogn(BaseRecogn):
     def _download_cli(self,device=None):
         self.signal(text=f'Download whisper-cli')
         if _os=='Linux':
-            return down_zip(f'{ROOT_DIR}', WHISPER_CPP_LINUX_URL_HF, callback=self._process_callback)
+            down_zip(f'{ROOT_DIR}', WHISPER_CPP_LINUX_URL_HF, callback=self._process_callback)
+
+            return
         # windows 上
         return  down_zip(f'{ROOT_DIR}', WHISPER_CPP_VULKAN_URL_HF if device=='vulkan' else WHISPER_CPP_URL_HF, callback=self._process_callback)
 
@@ -37,6 +39,8 @@ class CPPRecogn(BaseRecogn):
             raise RuntimeError(f'Please install whisper.cpp and place the whisper-cli file in the {ROOT_DIR}/whisper-cpp directory')
         if not Path_cpp.is_file():
             self._download_cli(device)
+            if _os=='Linux':
+                make_executable(cpp_path)
         if not Path(f'{ROOT_DIR}/models/{self.model_name}').is_file():
             from videotrans.util import help_down
             url=WHISPERCPP_MODEL_URL_HF.replace('{}',self.model_name)
