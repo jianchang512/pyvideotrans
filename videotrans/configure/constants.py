@@ -323,6 +323,14 @@ LLAMA_MODEL_MAP = {
     "Hy-MT3-7B":{
         "url":"/tencent/Hy-MT3-7B-GGUF/resolve/main/Hy-MT3-7B-Q8_0.gguf?download=true",
         "file":"tencent/Hy-MT3-7B-Q8_0.gguf"
+    },
+    "Hy-MT3-30B-A3B":{
+        "url":"/tencent/Hy-MT3-30B-A3B-GGUF/resolve/main/Hy-MT3-30B-A3B-Q8_0.gguf?download=true",
+        "file":"tencent/Hy-MT3-30B-A3B-Q8_0.gguf"
+    },
+    "Index-Translate-9B":{
+        "url":"/IndexTeam/Index-Translate-9B-GGUF/resolve/main/Index-Translate-9B.Q8_0.gguf?download=true",
+        "file":"indexteam/Index-Translate-9B.Q8_0.gguf"
     }
 }
 

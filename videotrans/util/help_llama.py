@@ -1,6 +1,7 @@
 import os
 import platform
 import random
+import re
 import shutil
 import socket
 import subprocess
@@ -26,6 +27,8 @@ _START_LOCK = threading.Lock()
 # /health 探测超时。2s 。
 _HEALTH_TIMEOUT = 2
 
+# 可用硬件设备
+_DEVICES_LIST=[]
 
 def _port_is_free(port: int, host: str = "127.0.0.1") -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -66,7 +69,6 @@ class LLAMA_Server:
     cfg_file: Optional[str] = None
 
     # 内部状态
-    _device:str=None
     _log_fp: Any = field(default=None, repr=False)
     _log_path: Optional[Path] = field(default=None, repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
@@ -86,7 +88,7 @@ class LLAMA_Server:
         try:
             r = requests.get(f"{self.api_endpoint}/health", timeout=_HEALTH_TIMEOUT)
             if r.status_code == 200:
-                logger.debug(f"[Llama.cpp]: running on {self._device}  {self.api_endpoint}")
+                logger.debug(f"[Llama.cpp]: running on {_DEVICES_LIST}  {self.api_endpoint}")
                 return True
             logger.debug(f"[Llama.cpp] /health 返回 {r.status_code}")
         except requests.RequestException as e:
@@ -156,25 +158,51 @@ c = 16384
             time.sleep(interval)
         return False
 
+    def _check_device(self):
+        if _DEVICES_LIST:return _DEVICES_LIST[0]
+        if _os=='Darwin':
+            _DEVICES_LIST.append(None)
+            return None
+        # 核对可用设备
+        # 行首匹配 CUDA0 / Vulkan1 之类，忽略大小写
+        _DEVICE_PATTERN = re.compile(r'^\s*((?:CUDA|Vulkan)\d+)', re.IGNORECASE | re.MULTILINE)
+        try:
+            result = subprocess.run(
+                [get_llamabin(), "--list-devices"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            # stdout 为主，stderr 也一并扫描以防某些 build 打印到 stderr
+            output = (result.stdout or "") + (result.stderr or "")
+        except Exception as exc:
+            logger.exception("执行 llama-server --list-devices 异常: %s", exc)
+            return None
+
+        devices = _DEVICE_PATTERN.findall(output)
+        if not devices:
+            return None
+        _DEVICES_LIST.append(",".join(devices))
+        return _DEVICES_LIST[0]
+
     # ---------------- 启动（非线程安全，由外层 _START_LOCK 保护） ----------------
     def start(self) -> bool:
         if self.is_activate():
             return True
         exe = get_llamabin()
-        exe_parent=f'{ROOT_DIR}/llama_cpp'
+        exe_parent=f'{ROOT_DIR}/llama_cpp' if exe !='llama-server' else ROOT_DIR
         # 清理上一次可能残留的进程/句柄（restart 情形）
         self.quit()
         self.port = _pick_port()
         self.api_endpoint = f"http://127.0.0.1:{self.port}"
         self._create_cfg()
 
-        cmd=[str(exe)]
-        if app_cfg.VULKAN_LIST and (_os=='Linux' or ( _os=='Windows' and not Path(f'{ROOT_DIR}/.novulkan').exists()) ):
+        cmd=[exe]
+        devices=self._check_device()
+        if devices:
             cmd.append('--device')
-            cmd.append(','.join([f'Vulkan{i}' for i in app_cfg.VULKAN_LIST.keys()]))
-        elif _os=='Windows' and app_cfg.NVIDIA_CUDA_NUMS>0:
-            cmd.append('--device')
-            cmd.append(','.join([f'CUDA{i}' for i in range(app_cfg.NVIDIA_CUDA_NUMS)]))
+            cmd.append(devices)
 
         cmd += [
                 "--host",
@@ -250,7 +278,7 @@ def activate_llama_server(trk=None) -> bool:
         srv.start()
     if trk and hasattr(trk,'signal'):
         trk.signal(text="Start LLAMA.cpp server succeed...")
-    logger.debug(f"LLAMA.cpp 已就绪[{srv._device}]: api={srv.api_endpoint}")
+    logger.debug(f"LLAMA.cpp 已就绪 {_DEVICES_LIST}]: api={srv.api_endpoint}")
     return True
 
 
@@ -258,21 +286,26 @@ def activate_llama_server(trk=None) -> bool:
 # 1. windows首选cuda，若存在n卡或不存在vulkan设备，则下载cuda版本。 其他下载vulkan版本，检测vulkan版本是否--list-device可用，若报错，仍重新下载cuda版
 # 2. linux上仅下载 Vulkan 版本
 # 3. macos仅下载 arm64版本
-def download_llamacpp_check(callback=None):
+def download_llamacpp_check(callback=None)->bool:
+
+    try:
+        get_llamabin()
+        return True
+    except FileNotFoundError:
+        pass
+
     from videotrans.configure.constants import LLAMA_LINUX_VULKAN,LLAMA_MAC_ARM_VULKAN,LLAMA_WIN_CUDA,LLAMA_WIN_VULKAN
     from videotrans.util.help_down import down_zip
     ext=".exe" if _os=='Windows' else ''
     p=Path(f'{ROOT_DIR}/llama_cpp/llama-server{ext}')
-    if p.exists():return
 
-    # Darwin 允许使用 环境变量中的 audio.cpp 作为后备
     if _os == 'Darwin':
         down_zip(str(p.parent), LLAMA_MAC_ARM_VULKAN, callback=callback)
-        return
+        return True
 
     if _os=='Linux':
         down_zip(str(p.parent), LLAMA_LINUX_VULKAN, callback=callback)
-        return
+        return True
 
 
     # Win 不存在n卡 但是 存在vulkan设备，下载vulkan版本
@@ -285,33 +318,34 @@ def download_llamacpp_check(callback=None):
                 capture_output=True,
                 text=True,
                 check=True,
-                timeout=10,
+                timeout=20,
                 encoding="utf-8",
                 errors="ignore",
             )
-            if proc.returncode==0:return
+            if proc.returncode==0: return True
             logger.error(f'检测 llama.cpp 支持的 vulkan 硬件设备时出错:{proc.returncode=},{proc.stderr=},{proc.stdout=}')
         except Exception as e:
             logger.error(f'检测 llama.cpp 支持的 vulkan 硬件设备时出错，尝试下载 CUDA+CPU 版本:{e}')
 
         # 不可用
         try:
-            Path(f'{ROOT_DIR}/.novulkan').touch(exist_ok=True)
             shutil.rmtree(str(p.parent),ignore_errors=True)
         except OSError:
             pass
 
-
-
     #其他情况，或 vulkan 无法运行时，重新下载 cuda 版本
     down_zip(str(p.parent),LLAMA_WIN_CUDA,callback=callback)
-    return
+    return True
 
 
 # 获取 二进制执行文件  llama-server
-def get_llamabin():
+def get_llamabin()->str:
     llama_bin=f'{ROOT_DIR}/llama_cpp/llama-server'
     if _os=='Windows':
         llama_bin=f'{llama_bin}.exe'
     if Path(llama_bin).exists(): return llama_bin
+    # 环境中存在，则使用
+    if shutil.which("llama-server"):
+        return "llama-server"
+    # 需下载
     raise FileNotFoundError(f'No File: {llama_bin}')
