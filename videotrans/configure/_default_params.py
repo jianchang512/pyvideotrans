@@ -426,7 +426,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -440,6 +440,13 @@ _default["opendesigngo"] = {
     "opendesigngo_key": "",
     "opendesigngo_model": OPENDESIGNGO_MODELS.split(',')[0],
     "opendesigngo_max_token": 16384,
+}
+
+_default["impactrelay"] = {
+    # impact-relay.com
+    "impactrelay_key": "",
+    "impactrelay_model": IMPACTRELAY_MODELS.split(',')[0],
+    "impactrelay_max_token": 16384,
 }
 
 
