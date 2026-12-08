@@ -1,5 +1,6 @@
 import platform
 import time, json,datetime
+from uuid import uuid4
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Union, List
@@ -97,7 +98,8 @@ class FasterAll(BaseRecogn):
             _max_speech=_min_speech+1000
 
         
-        subtitle_srt=f'{TEMP_ROOT}/faster-{datetime.datetime.now().strftime("%Y%m%d-%H_%M_%S")}.srt'
+        task_uuid = self.uuid or 'task'
+        subtitle_srt=f'{TEMP_ROOT}/faster-{task_uuid}-{datetime.datetime.now().strftime("%Y%m%d-%H_%M_%S")}-{uuid4().hex}.srt'
         device=whisper_device(is_cuda=self.is_cuda)
         kwargs = {
             "detect_language": self.detect_language,
@@ -141,3 +143,8 @@ class FasterAll(BaseRecogn):
                 raise
             logger.debug(f'捕获到强制抛出的 SttTimeoutError, 使用已识别的文件 {subtitle_srt}')
             return get_subtitle_from_srt(subtitle_srt, is_file=True)
+        finally:
+            try:
+                Path(subtitle_srt).unlink(missing_ok=True)
+            except OSError:
+                pass
