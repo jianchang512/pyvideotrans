@@ -900,7 +900,7 @@ def _merge_newlang():
     _f = f'{ROOT_DIR}/videotrans/languages.json'
     if Path(_f).exists():
         try:
-            _newlang = json.loads(Path(_f).read_text(encoding='utf-8'))
+            _newlang = json.loads(Path(_f).read_text(encoding='utf-8',errors="ignore"))
             if _newlang:
                 LANG_CODE.update(_newlang)
         except Exception as e:

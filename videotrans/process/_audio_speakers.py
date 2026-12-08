@@ -108,7 +108,7 @@ def _normalize_diarizations(raw_output):
 
 def _diarize_and_write(subtitles_file, diarizations, speak_file):
     """通用：读取字幕文件，将说话人分离结果分配到字幕，写入结果"""
-    subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8'))
+    subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
     diar_list = [[d['times'], d['speaker']] for d in diarizations]
     output = _assign_speakers(subtitles, diar_list)
     if output:
@@ -124,7 +124,7 @@ def cam_speakers(*, input_file, subtitles_file: str, speak_file: str, num_speake
     logger.debug(f'开始说话人分离:使用阿里cam++模型')
 
     try:
-        subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8'))
+        subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
         ans = pipeline(
             task='speaker-diarization',
             model=f'{ROOT_DIR}/models/speech_campplus_speaker-diarization_common',
@@ -214,7 +214,7 @@ def pyannote_speakers(*, input_file, subtitles_file: str, speak_file: str, num_s
     try:
         _st = time.time()
         logger.debug(f'开始说话人分离,使用 pyannote/speaker-diarization-3.1 模型')
-        subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8'))
+        subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
         diarizations = _get_diariz()
         if not diarizations:
             return False, "Unkonw error"
@@ -304,7 +304,7 @@ def built_speakers(*, input_file, subtitles_file: str, speak_file: str, num_spea
     try:
         _st = time.time()
         logger.debug(f'开始说话人分离,使用内置模型 {language=},{num_speakers=}')
-        subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8'))
+        subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
         diarizations = _get_diariz()
         if not diarizations:
             return False, 'Unknow error'

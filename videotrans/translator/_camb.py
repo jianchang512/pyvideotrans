@@ -18,7 +18,7 @@ def _get_camb_lang_id(langcode):
     """Map pyvideotrans language code to CAMB AI integer language ID."""
     cache_file = Path(ROOT_DIR + '/videotrans/voicejson/camb_languages.json')
     if cache_file.exists():
-        mapping = json.loads(cache_file.read_text(encoding='utf-8'))
+        mapping = json.loads(cache_file.read_text(encoding='utf-8',errors="ignore"))
         # Try exact match first, then prefix match
         if langcode in mapping:
             return mapping[langcode]

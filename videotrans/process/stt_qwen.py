@@ -26,7 +26,7 @@ def qwen3asr_fun(
     try:
         device=kw.get("device_name")
         batch_size=2
-        srts = [item for item in json.loads(Path(cut_audio_list).read_text(encoding='utf-8'))]
+        srts = [item for item in json.loads(Path(cut_audio_list).read_text(encoding='utf-8',errors="ignore"))]
         if not force_align:
             processor = AutoProcessor.from_pretrained(local_dir)
             model = AutoModelForMultimodalLM.from_pretrained(local_dir, device_map=device)

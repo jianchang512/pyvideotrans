@@ -46,7 +46,7 @@ def qwen3tts_fun(
         while 1:
             if is_redubb and Path(REDUBB_STATUS_FILE).exists():
                 return True, None
-            queue_tts = json.loads(Path(queue_tts_file).read_text(encoding='utf-8'))
+            queue_tts = json.loads(Path(queue_tts_file).read_text(encoding='utf-8',errors="ignore"))
             all_roles = {r.get('role') for r in queue_tts}
             if (all_roles & CUSTOM_VOICE) and not CUSTOM_OBJ:
                 # 存在自定义音色

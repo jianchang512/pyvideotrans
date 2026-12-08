@@ -13,8 +13,8 @@ from ._constants import *
 def get_model_by_type(recogn_type: int) -> List[str]:
     if recogn_type == Deepgram:
         return constants.DEEPGRAM_ASR_MODELS.split(',')
-    if recogn_type == Whisper_CPP:
-        return constants.WHISPER_CPP_MODELS.split(',')
+    if recogn_type == CRISPASR:
+        return constants.CRISPASR_MODELS.split(',')
     if recogn_type == QWENASR:
         return constants.QWEN_ASR_LOCAL_MODELS.split(',')
     if recogn_type == QWEN3ASR:
@@ -144,15 +144,15 @@ def run(*,
     logger.debug(f'语音识别前参数:{kwargs}')
     from videotrans.recognition._base import BaseRecogn
 
-    if recogn_type==FASTER_WHISPER and is_cuda and f"ggml-{model_name}.bin" in constants.WHISPER_CPP_MODELS and app_cfg.NVIDIA_CUDA_NUMS<1 and app_cfg.VULKAN_LIST and platform.system()=='Windows':
+    if recogn_type==FASTER_WHISPER and is_cuda and f"ggml-{model_name}.bin" in constants.CRISPASR_MODELS and app_cfg.NVIDIA_CUDA_NUMS<1 and app_cfg.VULKAN_LIST and platform.system()=='Windows':
         # Windows上 faster-whisper 启用cuda但不存在n卡，同时vulkan可用时，尝试使用 whisper.cpp 替代，以便尽量实现硬件加速
         if trk and hasattr(trk,'signal'):
             trk.signal(text="Route to whisper.cpp for Vulkan acceleration")
-        _cls: Union[Type[BaseRecogn], None] = get_class(Whisper_CPP, "recognition", ID_NAME_DICT)
+        _cls: Union[Type[BaseRecogn], None] = get_class(CRISPASR, "recognition", ID_NAME_DICT)
         try:
             logger.warning(f'当前Windows上选择faster-whisper并启用硬件加速，不存在cuda但存在 vulkan，尝试使用whisper.cpp加速:{model_name=}')
             kwargs["model_name"]= f"ggml-{model_name}.bin"
-            kwargs["recogn_type"]= Whisper_CPP
+            kwargs["recogn_type"]= CRISPASR
             return _cls(**kwargs).run()
         except Exception:
             kwargs["model_name"]= model_name

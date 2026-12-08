@@ -72,7 +72,7 @@ class MossTTS(BaseTTS):
                 return True
             if self.is_redubb:
                 try:
-                    queue_tts=json.loads(Path(REDUBB_QUEUE_FILE).read_text(encoding='utf-8'))
+                    queue_tts=json.loads(Path(REDUBB_QUEUE_FILE).read_text(encoding='utf-8',errors="ignore"))
                 except (OSError,json.JSONDecodeError) as e:
                     logger.exception(f'supertonic-3: {e}',exc_info=True)
                     raise

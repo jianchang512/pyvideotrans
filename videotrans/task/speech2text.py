@@ -174,7 +174,7 @@ class SpeechToText(BaseTask):
                 kw['device_name']=whisper_device(is_cuda=self.cfg.is_cuda)
                 _rs = self._new_process(callback=fix_punc, title=tr("Restoring punct"), kwargs=kw)
                 if _rs:
-                    text_dict_obj = json.loads(Path(text_dict_file).read_text(encoding='utf-8'))
+                    text_dict_obj = json.loads(Path(text_dict_file).read_text(encoding='utf-8',errors="ignore"))
                     _lang = self.cfg.detect_language.split('-')[0]
                     for it in self.source_srt_list:
                         it['text'] = text_dict_obj.get(f'{it["line"]}', it['text'])
@@ -218,7 +218,7 @@ class SpeechToText(BaseTask):
 
         if self.cfg.enable_diariz and self.spk_insert and Path(
                 self.cfg.cache_folder + "/speaker.json").exists():
-            speakers = json.loads(Path(self.cfg.cache_folder + "/speaker.json").read_text(encoding='utf-8'))
+            speakers = json.loads(Path(self.cfg.cache_folder + "/speaker.json").read_text(encoding='utf-8',errors="ignore"))
             if speakers:
                 speakers_len = len(speakers)
                 for i, it in enumerate(self.source_srt_list):

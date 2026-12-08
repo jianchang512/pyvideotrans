@@ -83,7 +83,7 @@ def f5tts_fun(
     import random
 
     seed=random.randint(0, 65536)
-    cfg=json.loads(Path(f'{ROOT_DIR}/videotrans/voicejson/f5ttscfg.json').read_text(encoding='utf-8'))
+    cfg=json.loads(Path(f'{ROOT_DIR}/videotrans/voicejson/f5ttscfg.json').read_text(encoding='utf-8',errors="ignore"))
     cfg=cfg.get(language)
     if not cfg:
         return False,f"[F5-TTS] may not support {language}"
@@ -104,7 +104,7 @@ def f5tts_fun(
         while 1:
             if is_redubb and Path(REDUBB_STATUS_FILE).exists():
                 return True,None
-            queue_tts=json.loads(Path(queue_tts_file).read_text(encoding='utf-8'))
+            queue_tts=json.loads(Path(queue_tts_file).read_text(encoding='utf-8',errors="ignore"))
             _len=len(queue_tts)
             ok,err=0,0
             last_error=''

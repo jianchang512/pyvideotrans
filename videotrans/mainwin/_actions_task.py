@@ -243,11 +243,11 @@ class WinActionTaskMixin:
             return
         if d['type'] == 'refreshmodel_list' and self.main.recogn_type.currentIndex() in [recognition.FASTER_WHISPER,
                                                                                          recognition.Faster_Whisper_XXL,
-                                                                                         recognition.Whisper_CPP]:
+                                                                                         recognition.CRISPASR]:
             current_model_name = self.main.model_name.currentText()
             self.main.model_name.clear()
             self.main.model_name.addItems(
-                constants.WHISPER_CPP_MODELS.split(',') if self.main.recogn_type.currentIndex() == recognition.Whisper_CPP else constants.WHISPER_MODELS.split(','))
+                constants.CRISPASR_MODELS.split(',') if self.main.recogn_type.currentIndex() == recognition.CRISPASR else constants.WHISPER_MODELS.split(','))
             self.main.model_name.setCurrentText(current_model_name)
             return
         if d['type'] == 'shitingerror':

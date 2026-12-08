@@ -32,7 +32,7 @@ QWEN_ASR_LOCAL_MODELS = '1.7B,0.6B'
 ELEVENLABS_ASR_MODELS = 'scribe_v2'
 DEEPGRAM_ASR_MODELS = "nova-3,nova-2,whisper-large"
 GEMINI_ASR_MODELS = "gemini-3.5-transcribe"
-WHISPER_CPP_MODELS = "ggml-tiny.bin,ggml-base.bin,ggml-small.bin,ggml-medium.bin,ggml-large-v1.bin,ggml-large-v2.bin,ggml-large-v3.bin,ggml-large-v3-turbo.bin"
+CRISPASR_MODELS = "cohere-transcribe-2.0-nano,cohere-transcribe-2.0,ggml-tiny.bin,ggml-base.bin,ggml-small.bin,ggml-medium.bin,ggml-large-v1.bin,ggml-large-v2.bin,ggml-large-v3.bin,ggml-large-v3-turbo.bin"
 QWEN_ASR_MODELS = 'qwen3-asr-flash,qwen-audio-3.0-asr-flash,fun-asr-flash-2026-06-15'
 OPENAIRECOGNAPI_MODELS = "whisper-1,gpt-transcribe,gpt-4o-transcribe,gpt-4o-mini-transcribe,gpt-4o-transcribe-diarize"
 OPENROUTER_ASR_MODELS = "microsoft/mai-transcribe-2,microsoft/mai-transcribe-1.5,nvidia/nemotron-3.5-asr-streaming-multilingual-0.6b,nvidia/parakeet-tdt-0.6b-v3,mistralai/voxtral-small-24b-2507-stt,mistralai/voxtral-mini-3b-2507,mistralai/voxtral-mini-transcribe,qwen/qwen3-asr-1.7b,qwen/qwen3-asr-0.6b,qwen/qwen3-asr-flash-2026-02-10,openai/gpt-4o-mini-transcribe,openai/gpt-transcribe,openai/whisper-large-v3-turbo,openai/whisper-large-v3,openai/gpt-4o-transcribe,openai/whisper-1,fish-audio/transcribe-1,x-ai/grok-stt-1.0,deepgram/nova-3,meta/muse-voice-transcribe-1.0,"
@@ -242,12 +242,13 @@ no_proxy = ",".join([
 
 # -------------模型下载地址===========================================
 # 统一上传到  huggingface.co ，方便中国大陆直接使用国内镜像站 hf-mirror.com, github.com 国内下载极慢，几KB/s,无权威镜像站
-# whisper.cpp windows cuda 内层有 whisper-cpp 文件夹 .zip
-WHISPER_CPP_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-win32.zip?download=true'
+# crispasr windows cuda 内层无 文件夹 .zip
+CRISPASR_URL_HF = '/mortimerme/repocollect/resolve/main/crispasr-win-cuda126.zip?download=true'
 # windows vulkan .zip
-WHISPER_CPP_VULKAN_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-win32-vulkan.zip?download=true'
+CRISPASR_VULKAN_URL_HF = '/mortimerme/repocollect/resolve/main/crispasr-win-vulkan.zip?download=true'
 # linux cuda gz
-WHISPER_CPP_LINUX_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-linux.tar.gz?download=true'
+CRISPASR_LINUX_URL_HF = '/mortimerme/repocollect/resolve/main/crispasr-linux-vulkan.tar.gz?download=true'
+CRISPASR_DARWIN_URL_HF = '/mortimerme/repocollect/resolve/main/crispasr-macos-arm64.tar.gz?download=true'
 
 # 内置说话人下载地址
 BUILTINT_URL_HF = [
@@ -286,7 +287,7 @@ OMNILINGUAL_URL_HF = '/mortimerme/repocollect/resolve/main/omnilingual.zip?downl
 REALTIME_URL_HF = '/mortimerme/repocollect/resolve/main/realtimestt.zip?download=true'
 
 # whisper.cpp 模型下载地址
-WHISPERCPP_MODEL_URL_HF = '/ggerganov/whisper.cpp/resolve/main/{}?download=true'
+CRISPASR_MODEL_URL_HF = '/ggerganov/whisper.cpp/resolve/main/{}?download=true'
 
 # spacy_ontonotes.zip
 SPACY_URL_HF = '/mortimerme/repocollect/resolve/main/spacy_ontonotes.zip?download=true'

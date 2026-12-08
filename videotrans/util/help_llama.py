@@ -327,6 +327,7 @@ def download_llamacpp_check(callback=None)->bool:
             )
             if proc.returncode==0: return True
             logger.error(f'检测 llama.cpp 支持的 vulkan 硬件设备时出错:{proc.returncode=},{proc.stderr=},{proc.stdout=}')
+
         except Exception as e:
             logger.error(f'检测 llama.cpp 支持的 vulkan 硬件设备时出错，尝试下载 CUDA+CPU 版本:{e}')
 

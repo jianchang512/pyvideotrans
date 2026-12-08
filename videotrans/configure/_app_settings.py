@@ -54,7 +54,7 @@ class AppSettings:
             return default
 
         try:
-            temp_json = json.loads(Path(self._json_path).read_text(encoding='utf-8'))
+            temp_json = json.loads(Path(self._json_path).read_text(encoding='utf-8',errors="ignore"))
         except json.JSONDecodeError:
             self._apply_dict(default)
             return default

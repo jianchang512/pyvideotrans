@@ -56,7 +56,7 @@ class SpeakerAssignmentDialog(QDialog,DanspMixin):
         self.speakers = {}
         try:
             spk_json_path = Path(f'{self.cache_folder}/speaker.json')
-            _list_sub = [] if not spk_json_path.exists() else json.loads(spk_json_path.read_text(encoding='utf-8'))
+            _list_sub = [] if not spk_json_path.exists() else json.loads(spk_json_path.read_text(encoding='utf-8',errors="ignore"))
             _set = set(_list_sub) if _list_sub else None
             if _set and len(_set) > 1:
                 self.speaker_list_sub = _list_sub
