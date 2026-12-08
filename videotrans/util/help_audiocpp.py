@@ -374,8 +374,8 @@ def get_audiobin(name="server"):
     if _os=='Windows':
         audio_bin=f'{audio_bin}.exe'
     if Path(audio_bin).exists(): return audio_bin
-    # Darwin 允许使用 环境中 audiocpp
-    if _os=='Darwin' and shutil.which('audiocpp_cli') and shutil.which('audiocpp_server'):
+    # Darwin/Linux 允许使用 环境中 audiocpp
+    if _os in ['Darwin','Linux'] and shutil.which('audiocpp_cli') and shutil.which('audiocpp_server'):
         return f'audiocpp_{name}'
     raise FileNotFoundError(f'No File: {audio_bin}')
 
