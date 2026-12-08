@@ -456,7 +456,7 @@ def role_menu(tts_type, langcode=None) -> List:
         return get_camb_role()
 
     if tts_type == tts.CLONE_VOICE_TTS:
-        _list = params.get("clone_voicelist",'').split(',')
+        _list = str(params.get("clone_voicelist",'')).split(',')
         return _list
 
     if tts_type == tts.CHATTTS:

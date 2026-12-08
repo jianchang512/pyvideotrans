@@ -45,8 +45,8 @@ class AppParams:
         if Path(self._json_path).exists():
             try:
                 loaded = json.loads(Path(self._json_path).read_text(encoding='utf-8'))
-                if loaded.get('gemini_ttsmodel') in RETIRED_GEMINI_TTS_MODELS:
-                    loaded['gemini_ttsmodel'] = default['gemini_ttsmodel']
+                if loaded.get('gemini_tts_model') in RETIRED_GEMINI_TTS_MODELS:
+                    loaded['gemini_tts_model'] = default['gemini_tts_model']
                 # 将已下线的 OpenRouter TTS 模型迁移到其替代模型
                 saved = loaded.get('openrouter_tts_model')
                 if isinstance(saved, str) and saved in RETIRED_OPENROUTER_TTS_MODELS:

@@ -28,19 +28,22 @@ class CPPRecogn(BaseRecogn):
         self.signal(text=f'Download whisper-cli')
         if _os=='Linux':
             down_zip(f'{ROOT_DIR}', WHISPER_CPP_LINUX_URL_HF, callback=self._process_callback)
-
+            make_executable(f'{ROOT_DIR}/whisper-cpp/whisper-cli')
             return
         # windows 上
         return  down_zip(f'{ROOT_DIR}', WHISPER_CPP_VULKAN_URL_HF if device=='vulkan' else WHISPER_CPP_URL_HF, callback=self._process_callback)
 
     def _run(self,device,_sub,cpp_path,_lang):
         Path_cpp=Path(cpp_path)
-        if _os=='Darwin' and not Path_cpp.exists():
-            raise RuntimeError(f'Please install whisper.cpp and place the whisper-cli file in the {ROOT_DIR}/whisper-cpp directory')
+
         if not Path_cpp.is_file():
-            self._download_cli(device)
-            if _os=='Linux':
-                make_executable(cpp_path)
+            if shutil.which("whisper-cli"):
+                cpp_path="whisper-cli"
+            elif _os=='Darwin':
+                raise RuntimeError(f'Please install whisper.cpp and place the whisper-cli file in the {ROOT_DIR}/whisper-cpp directory')
+            else:
+                self._download_cli(device)
+
         if not Path(f'{ROOT_DIR}/models/{self.model_name}').is_file():
             from videotrans.util import help_down
             url=WHISPERCPP_MODEL_URL_HF.replace('{}',self.model_name)
@@ -52,8 +55,6 @@ class CPPRecogn(BaseRecogn):
         txt_file = ROOT_DIR + '/pyvideotrans_cpp.txt'
         cmd = [
             cpp_path,
-            # "-t" if device.startswith("cuda") else "-p",
-            # n_threads,
             "-f",
             self.audio_file,
             "-ojf",

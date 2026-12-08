@@ -27,7 +27,7 @@ class OPENAITTS(BaseTTS):
         try:
             client = OpenAI(api_key=params.get('openaitts_key', ''), base_url=self.api_url)
             with client.audio.speech.with_streaming_response.create(
-                    model=params.get('openaitts_model',''),
+                    model=params.get('openaitts_tts_model',''),
                     voice=data_item['role'],
                     input=data_item['text'],
                     speed=self.speed,

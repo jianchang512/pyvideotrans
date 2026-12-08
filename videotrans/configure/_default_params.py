@@ -7,12 +7,12 @@ from typing import Dict, Any
 from videotrans.configure.constants import (
     GEMINI_TTS_MODELS,
     XIAOMI_TTS_MODELS, ELEVENLABS_TTS_MODELS,
-    MINIMAX_TTS_MODELS,
+    MINIMAXI_TTS_MODELS,
     SILICONFLOW_TTS_MODELS, OPENROUTER_TTS_MODELS, OPENAIRECOGNAPI_MODELS,
     MINIMAX_MODELS,
     XIAOMI_MODELS, AI302_MODELS, BAILIAN_MODELS, CHATGPT_MODELS, AZURE_MODELS, LOCALLLM_MODELS,
     ZHIPUAI_MODELS, DEEPSEEK_MODELS, OPENROUTER_MODELS, WORLDROUTER_MODELS, LITELLM_MODELS, APIROUTE_MODELS, CheaperInference_MODELS,
-    SILICONFLOW_MODELS, ZIJIEHUOSHAN_MODELS, GEMINI_MODELS, OPENAI_TTS_MODELS, INFISTAR_MODELS, ATLASCLOUD_MODELS, OPPER_MODELS, RUNCRATE_MODELS
+    SILICONFLOW_MODELS, ZIJIEHUOSHAN_MODELS, GEMINI_MODELS, OPENAITTS_TTS_MODELS, INFISTAR_MODELS, ATLASCLOUD_MODELS, OPPER_MODELS, RUNCRATE_MODELS
 
 )
 
@@ -52,7 +52,7 @@ _default = {
         "bailian_spaceid": "",
         "bailian_domains": "",
         "bailian_model": BAILIAN_MODELS.split(',')[0],
-        "bailian_ttsmodel": "qwen3-tts-flash",
+        "bailian_tts_model": "qwen3-tts-flash",
         "bailian_reasoning_effort":"none"
     },
     "chatgpt": {
@@ -77,7 +77,7 @@ _default = {
     },
     "fishaudio":{
         "fishaudio_key":"",
-        "fishaudio_model":"s3-pro"
+        "fishaudio_tts_model":"s3-pro"
     },
     "gemini": {
         # gemini
@@ -85,7 +85,7 @@ _default = {
         "gemini_model": GEMINI_MODELS.split(',')[0],
         "gemini_max_token": 16384,
         "gemini_ttsstyle": "",
-        "gemini_ttsmodel": GEMINI_TTS_MODELS.split(',')[0],
+        "gemini_tts_model": GEMINI_TTS_MODELS.split(',')[0],
         "gemini_reasoning_effort":"default",
     },
     "infistar": {
@@ -114,7 +114,7 @@ _default = {
         "minimaxi_key": "",
         "minimaxi_api": "api.minimax.cn",
         "minimaxi_emotion": "",
-        "minimaxi_tts_model": MINIMAX_TTS_MODELS.split(',')[0],
+        "minimaxi_tts_model": MINIMAXI_TTS_MODELS.split(',')[0],
         "minimaxi_text_model": MINIMAX_MODELS.split(',')[0],
         "minimaxi_max_token": 16384,
         "minimaxi_reasoning_effort":"none",
@@ -130,7 +130,7 @@ _default = {
         # openai tts
         "openaitts_api": "",
         "openaitts_key": "",
-        "openaitts_model": OPENAI_TTS_MODELS.split(',')[0],
+        "openaitts_tts_model": OPENAITTS_TTS_MODELS.split(',')[0],
         "openaitts_role": "",
         "openaitts_instructions": "",
     },
@@ -165,7 +165,7 @@ _default = {
     "xiaomi": {
         # 小米 mimo
         "xiaomi_key": "",
-        "xiaomi_ttsmodel": XIAOMI_TTS_MODELS.split(',')[0],
+        "xiaomi_tts_model": XIAOMI_TTS_MODELS.split(',')[0],
         "xiaomi_reasoning_effort":"none",
         "xiaomi_model": XIAOMI_MODELS.split(',')[0],
         "xiaomi_max_token": 16384,
@@ -237,7 +237,7 @@ _default = {
     "elevenlabstts": {
         # elevenlabs.io
         "elevenlabstts_key": "",
-        "elevenlabstts_model": ELEVENLABS_TTS_MODELS.split(',')[0],
+        "elevenlabs_tts_model": ELEVENLABS_TTS_MODELS.split(',')[0],
     },
     "fishtts": {
         "fishtts_url": "http://127.0.0.1:8080/v1/tts",

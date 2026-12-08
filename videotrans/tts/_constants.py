@@ -69,6 +69,21 @@ DEEPGRAM_TTS = 39
 FISHAUDIOAPI_TTS=40
 CLONE_VOICE_TTS = 41
 
+# 支持界面中切换不同TTS模型
+
+SHOW_MODEL_LIST=[
+    AUDIOCPP_TTS,
+    BAILIAN_TTS,
+    XIAOMI_TTS,
+    MINIMAXI_TTS,
+    OPENAI_TTS,
+    GEMINI_TTS,
+    ELEVENLABS_TTS,
+    SILICONFLOW_API,
+    OPENROUTER_API,
+    FISHAUDIOAPI_TTS
+]
+
 # 支持克隆的渠道，即存在 clone 配音角色
 SUPPORT_CLONE = [
     COSYVOICE_TTS,
@@ -115,15 +130,15 @@ CHANGE_BY_LANGUAGE = [EDGE_TTS, MINIMAXI_TTS, AZURE_TTS, DOUBAO2_TTS, AI302_TTS,
 # Audio.cpp 只在任务未指定模型时（如 cli 未传入 --tts_model_name）使用保存的模型
 TTS_MODEL_PARAMS = {
     AUDIOCPP_TTS: 'audiocpp_model',
-    BAILIAN_TTS: 'bailian_ttsmodel',
-    XIAOMI_TTS: 'xiaomi_ttsmodel',
+    BAILIAN_TTS: 'bailian_tts_model',
+    XIAOMI_TTS: 'xiaomi_tts_model',
     MINIMAXI_TTS: 'minimaxi_tts_model',
-    OPENAI_TTS: 'openaitts_model',
-    GEMINI_TTS: 'gemini_ttsmodel',
-    ELEVENLABS_TTS: 'elevenlabstts_model',
+    OPENAI_TTS: 'openaitts_tts_model',
+    GEMINI_TTS: 'gemini_tts_model',
+    ELEVENLABS_TTS: 'elevenlabs_tts_model',
     SILICONFLOW_API: 'siliconflow_tts_model',
     OPENROUTER_API: 'openrouter_tts_model',
-    FISHAUDIOAPI_TTS: 'fishaudio_model',
+    FISHAUDIOAPI_TTS: 'fishaudio_tts_model',
 }
 
 # 在设置中还有其他会改变配音效果的参数（如 OpenAI TTS 的提示词、MiniMax 的情绪）的渠道，值为保存这些参数的 params 键，渠道配音时从中读取
@@ -140,7 +155,7 @@ TTS_STYLE_PARAMS = {
 ID_NAME_DICT = {
     EDGE_TTS: ChannelProvider(tr("Edge-TTS(free)"),
                               imp="._edgetts"),
-    AUDIOCPP_TTS: ChannelProvider(f"Audio.cpp({tr('Local')})",
+    AUDIOCPP_TTS: ChannelProvider(f"Audio.cpp({tr('Built-in')})",
                            imp="._audiocpp"),
     OMNIVOICE_TTS: ChannelProvider(f"OmniVoice({tr('Built-in')})",
                                    imp="._omnivoice"),

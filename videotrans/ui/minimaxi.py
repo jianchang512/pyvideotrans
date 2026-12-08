@@ -2,10 +2,10 @@
 from PySide6 import QtWidgets, QtCore
 from PySide6.QtCore import QMetaObject, QSize, Qt
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton, QSizePolicy, QDialog
+from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton, QDialog
 
 from videotrans.configure.config import tr, ROOT_DIR, settings, params
-from videotrans.configure.constants import MINIMAX_TTS_MODELS, MINIMAX_ASR_MODELS
+from videotrans.configure.constants import MINIMAXI_TTS_MODELS
 from videotrans.util.help_misc import open_url
 
 
@@ -56,7 +56,7 @@ class Ui_minimaxi(QDialog):
         label_6 = QLabel()
         label_6.setText(tr('From  Text  Into  Speech')+tr("Model"))
         self.tts_model = QtWidgets.QComboBox()
-        self.tts_model.addItems(MINIMAX_TTS_MODELS.split(','))
+        self.tts_model.addItems(MINIMAXI_TTS_MODELS.split(','))
         h_tts_model.addWidget(label_6)
         h_tts_model.addWidget(self.tts_model)
 

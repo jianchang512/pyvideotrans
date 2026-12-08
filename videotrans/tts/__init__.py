@@ -3,6 +3,8 @@ from videotrans.configure.config import  params, app_cfg, logger
 
 from videotrans import get_class
 from ._constants import *
+from ..util.help_role import get_audiocpp_rolelist
+
 
 def is_allow_lang(langcode: str = None, tts_type: int = None):
     """
@@ -110,23 +112,6 @@ def run(*, queue_tts=None, language="", uuid=None, play=False, tts_type=0, is_cu
     """
     # 需要并行的数量3
     if len(queue_tts) < 1 or app_cfg.exit_soft or (uuid and uuid in app_cfg.stoped_uuid_set): return
-    # No longer automatically routing to audio.cpp, we need to consider Windows compatibility and MacOS
-    """
-    from videotrans.util.gpus import should_use_vulkan
-    _VULKAN_AUDIOCPP_TTS_MAP = {
-        OMNIVOICE_TTS: "omnivoice",
-        QWEN3LOCAL_TTS: "qwen3_tts",
-        CONFUCIUS_TTS: "confucius4_tts",
-        MOSS_TTS: "moss_tts_nano",
-        CHATTERBOX_TTS: "chatterbox",
-        HIGGS_AUDIO_TTS: "higgs_audio_tts",
-        FIRERED3_TTS: "firered_audio",
-    }
-    if tts_type in _VULKAN_AUDIOCPP_TTS_MAP and should_use_vulkan(is_cuda=bool(is_cuda)):
-        model_name = _VULKAN_AUDIOCPP_TTS_MAP[tts_type]
-        logger.debug(f'[TTS/Vulkan] Routing TTS channel {tts_type} -> Audio.cpp ({model_name}) on Vulkan')
-        tts_type = AUDIOCPP_TTS
-    """
     kwargs = {
         "queue_tts": queue_tts,
         "language": language.lower() if language else "",
@@ -145,3 +130,25 @@ def run(*, queue_tts=None, language="", uuid=None, play=False, tts_type=0, is_cu
         raise DubbingSrtError(f'No this TTS Channel:{tts_type=}')
 
     return _cls(**kwargs).run()  # type:ignore
+
+
+# 根据模型渠道判断是否需要显示模型下拉列表，若需要则返回 list
+def get_ttsmodel_list(*,tts_type=0):
+    if tts_type not in SHOW_MODEL_LIST:return None,None
+    model_list,current_model=None,None
+    from videotrans.configure import constants
+    # 根据 win 值获取 configure.constants 中 `{win}_TTS_MODELS` 指定的模型名
+    # 根据 win 值获取 params 中指定的默认模型 params.get(`{win}_tts_model`)
+    _winname=(ID_NAME_DICT.get(tts_type).win or "").upper()
+    if tts_type==AUDIOCPP_TTS:
+        model_list = list(get_audiocpp_rolelist().keys())
+        current_model = params.get("audiocpp_model")
+    elif _winname and hasattr(constants,f'{_winname}_TTS_MODELS'):
+        model_list = getattr(constants,f'{_winname}_TTS_MODELS',"").split(',')
+        current_model = params.get(f"{_winname.lower()}_tts_model")
+
+    # 上次使用的模型
+    _last_tts_model_name=params.get('tts_model_name')
+    if _last_tts_model_name and model_list and _last_tts_model_name in model_list:
+        current_model=_last_tts_model_name
+    return model_list,current_model if current_model and model_list and current_model in model_list else None

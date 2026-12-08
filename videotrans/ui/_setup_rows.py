@@ -1,9 +1,9 @@
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt, QMargins
-from PySide6.QtWidgets import QSizePolicy, QComboBox
+from PySide6.QtWidgets import QSizePolicy
 
 from videotrans.configure.config import tr, settings
-from videotrans.util.help_role import get_audiocpp_rolelist
+
 
 _channel_com = 200
 
@@ -182,7 +182,7 @@ def _create_tts_row(ui, parent):
     ui.tts_model.setMinimumSize(QtCore.QSize(_channel_com, 30))
     ui.tts_model.setObjectName("tts_model")
     ui.tts_model.setVisible(False)
-    ui.tts_model.addItems(list(get_audiocpp_rolelist().keys()) )
+
 
     ui.label_4 = QtWidgets.QPushButton(parent)
     ui.label_4.setObjectName("label_4")

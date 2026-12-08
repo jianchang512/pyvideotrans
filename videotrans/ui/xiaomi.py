@@ -135,7 +135,7 @@ class Ui_xiaomi(QDialog):
         
         self.xiaomi_max_token.setText(str(params.get("xiaomi_max_token",'18192')))
 
-        self.ttsmodel.setCurrentText(params.get("xiaomi_ttsmodel",''))
+        self.ttsmodel.setCurrentText(params.get("xiaomi_tts_model",''))
 
     def retranslateUi(self):
         self.xiaomi_template.setPlaceholderText("prompt")

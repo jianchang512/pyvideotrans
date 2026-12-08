@@ -63,7 +63,7 @@ def openwin():
 
     def _update():
         params['fishaudio_key'] = winobj.fishaudio_key.text().strip()
-        params['fishaudio_model'] = winobj.fishaudio_model.currentText().strip()
+        params['fishaudio_tts_model'] = winobj.fishaudio_model.currentText().strip()
         params.save()
         wk=_UpdateRole(parent=winobj,api_key=params['fishaudio_key'])
         wk.uito.connect(feed)
@@ -72,7 +72,7 @@ def openwin():
 
     def test():
         params['fishaudio_key'] = winobj.fishaudio_key.text().strip()
-        params['fishaudio_model'] = winobj.fishaudio_model.currentText().strip()
+        params['fishaudio_tts_model'] = winobj.fishaudio_model.currentText().strip()
         params.save()
         try:
             from videotrans import tts
@@ -96,13 +96,13 @@ def openwin():
 
     def save():
         params['fishaudio_key'] = winobj.fishaudio_key.text().strip()
-        params['fishaudio_model'] = winobj.fishaudio_model.currentText().strip()
+        params['fishaudio_tts_model'] = winobj.fishaudio_model.currentText().strip()
         params.save()
         set_process(text='', type="refreshtts")
         winobj.close()
 
     winobj.fishaudio_key.setText(str(params.get('fishaudio_key','')))
-    winobj.fishaudio_model.setCurrentText(params.get('fishaudio_model',''))
+    winobj.fishaudio_model.setCurrentText(params.get('fishaudio_tts_model',''))
     winobj.set.clicked.connect(save)
     winobj.test.clicked.connect(test)
     winobj.update_btn.clicked.connect(_update)

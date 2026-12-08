@@ -81,9 +81,20 @@ class WinActionConfigMixin:
         _rs=tts.is_input_api(tts_type=type)
         if isinstance(_rs,str):
             return show_error(_rs)
-        self.main.tts_model.setVisible(type==tts.AUDIOCPP_TTS)
+
+        tts_model_list,default_tts_model= tts.get_ttsmodel_list(tts_type=type)
+        if tts_model_list:
+            self.main.tts_model.setVisible(True)
+            self.main.tts_model.clear()
+            self.main.tts_model.addItems(tts_model_list)
+            if default_tts_model:
+                self.main.tts_model.setCurrentText(default_tts_model)
+        else:
+            self.main.tts_model.setVisible(False)
 
     def set_tts_language_tips(self,model_name):
+        from videotrans import tts
+        if self.main.tts_type.currentIndex() != tts.AUDIOCPP_TTS: return
         support_languages=get_audiocpp_rolelist(model_name).get('support_languages')
         if support_languages:
             self.main.show_tips.setText( f"{model_name} {tr('Only support')} "+(",".join([tr(code) for code in support_languages])))

@@ -17,7 +17,7 @@ def openwin():
         params["xiaomi_model"] = winobj.model.currentText()
         params["xiaomi_max_token"] = winobj.xiaomi_max_token.text()
         params["xiaomi_reasoning_effort"] = winobj.reasoning_effort.currentText()
-        params["xiaomi_ttsmodel"] = winobj.ttsmodel.currentText()
+        params["xiaomi_tts_model"] = winobj.ttsmodel.currentText()
         params.save()
         winobj.test.setText(tr("Testing..."))
         task = TestSrtTrans(parent=winobj, translator_type=translator.XIAOMI_INDEX)
@@ -29,7 +29,7 @@ def openwin():
         params["xiaomi_model"] = winobj.model.currentText()
         params["xiaomi_max_token"] = winobj.xiaomi_max_token.text()
         params["xiaomi_reasoning_effort"] = winobj.reasoning_effort.currentText()
-        params["xiaomi_ttsmodel"] = winobj.ttsmodel.currentText()
+        params["xiaomi_tts_model"] = winobj.ttsmodel.currentText()
         params.save()
         winobj.close()
 

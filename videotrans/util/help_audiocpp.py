@@ -296,7 +296,7 @@ def download_audiocpp_check(callback=None):
     if p.exists():return
 
     # Darwin 允许使用 环境变量中的 audio.cpp 作为后备
-    if _os in ['Darwin','Linux'] and shutil.which("audiocpp_cli") and shutil.which("audiocpp_server"):
+    if shutil.which("audiocpp_cli") and shutil.which("audiocpp_server"):
         logger.debug(f'{_os} 上存在环境中的 audiocpp_cli,直接使用')
         return
     if _os == 'Darwin':
@@ -374,8 +374,8 @@ def get_audiobin(name="server"):
     if _os=='Windows':
         audio_bin=f'{audio_bin}.exe'
     if Path(audio_bin).exists(): return audio_bin
-    # Darwin 允许使用 环境中 audiocpp
-    if _os=='Darwin' and shutil.which('audiocpp_cli') and shutil.which('audiocpp_server'):
+    # 允许使用 环境中 audiocpp
+    if shutil.which('audiocpp_cli') and shutil.which('audiocpp_server'):
         return f'audiocpp_{name}'
     raise FileNotFoundError(f'No File: {audio_bin}')
 

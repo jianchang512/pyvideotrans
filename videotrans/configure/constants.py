@@ -172,10 +172,10 @@ INFISTAR_MODELS = "gpt-5.4-mini,deepseek-v4-flash,gpt-5.4,claude-sonnet-5,gemini
 # ---------TTS 语音合成模型=====================================================
 GEMINI_TTS_MODELS = "gemini-3.8-flash-tts"
 BAILIAN_TTS_MODELS = 'qwen3-tts-flash,qwen3-tts-instruct-flash,qwen-tts-latest,qwen-tts'
-OPENAI_TTS_MODELS = "tts-1,tts-1-hd,gpt-4o-mini-tts"
+OPENAITTS_TTS_MODELS = "tts-1,tts-1-hd,gpt-4o-mini-tts"
 OPENROUTER_TTS_MODELS = "qwen/qwen-audio-3.0-tts-flash,qwen/qwen-audio-3.0-tts-plus,microsoft/mai-voice-2-flash,x-ai/grok-voice-tts-1.0,google/gemini-3.8-flash-tts,google/gemini-3.8-flash-lite-tts,deepgram/flux-tts:free,canopylabs/orpheus-3b-0.1-ft,hexgrad/kokoro-82m,mistralai/voxtral-mini-tts-2603"
 SILICONFLOW_TTS_MODELS = "fnlp/MOSS-TTSD-v0.5,FunAudioLLM/CosyVoice2-0.5B"
-MINIMAX_TTS_MODELS = "speech-2.8-hd,speech-2.8-turbo,speech-2.6-hd,speech-2.6-turbo,speech-02-hd,speech-02-turbo"
+MINIMAXI_TTS_MODELS = "speech-2.8-hd,speech-2.8-turbo,speech-2.6-hd,speech-2.6-turbo,speech-02-hd,speech-02-turbo"
 ELEVENLABS_TTS_MODELS = "eleven_v4,eleven_v3,eleven_multilingual_v2"
 XIAOMI_TTS_MODELS = 'mimo-v2.5-tts'
 FISHAUDIO_TTS_MODELS = 's3-pro,s3-pro-free,s2.1-pro,s2-pro,s2.1-pro-free,drama-3'
@@ -305,7 +305,6 @@ AUDIO_CPP_MELBAND = "/audio-cpp/audio.cpp-gguf/resolve/main/Mel-Band-RoFormer-GG
 AUDIO_CPP_BS = "/audio-cpp/audio.cpp-gguf/resolve/main/BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf?download=true"
 ZIPENHANCER_HF = "/mortimerme/repocollect/resolve/main/zipenhancer.safetensors?download=true"
 
-HYMT2_GGUF_HF = "/tencent/Hy-MT2-1.8B-GGUF/resolve/main/Hy-MT2-1.8B-Q8_0.gguf?download=true"
 
 # llama  无内层目录，直接解压到 llama_cpp
 # llama mac arm64 .gz
@@ -343,28 +342,13 @@ LLAMA_MODEL_MAP = {
     }
 }
 
+RUBBERBAN_WIN="/mortimerme/repocollect/resolve/main/rubberband-win.zip?download=true"
+
 # ----------Rubberband 库安装提示------------------
 INSTALL_RUBBERBAND_TIPS = """Windows: For Windows systems, please download the file, extract it, and place it in the ffmpeg folder in the current directory. Use a better audio acceleration algorithm\nhttps://breakfastquay.com/files/releases/rubberband-4.0.0-gpl-executable-windows.zip
 Darwin: `brew install rubberband`  and  `uv add pyrubberband` Use a better audio acceleration algorithm
 Linux: `sudo apt install rubberband-cli libsndfile1-dev` and `uv add pyrubberband`  Use a better audio acceleration algorithm"""
 
-CONTEXT_INFO_PROMPT = """
-# GLOBAL CONTEXT REFERENCE (STRICTLY READ-ONLY)
-
-Below inside `<GLOBAL_REFERENCE_CONTEXT>` is the **complete, full-length original transcript** of the entire video.
-
-### CRITICAL RULES FOR USING THIS REFERENCE:
-1. **READ-ONLY BACKGROUND CONTEXT ONLY**:
-   - This full script is provided EXCLUSIVELY to help you understand the broader story, resolve ambiguous pronouns (e.g., who "he/she/it" refers to), infer speaker tone, and see complete sentences that may have been cut off at chunk boundaries.
-2. **DO NOT TRANSLATE OR REPRODUCE THIS REFERENCE**:
-   - **STRICT PROHIBITION**: Do NOT translate, quote, summarize, or reproduce any part of `<GLOBAL_REFERENCE_CONTEXT>`.
-   - Outputting any block from outside the `<INPUT>` section is a critical system failure.
-3. **YOUR EXCLUSIVE TRANSLATION TARGET IS `<INPUT>`**:
-   - You must ONLY translate and output the subset of subtitle blocks provided inside `<INPUT>`.
-   - Your final output count, index numbers, and timestamps must match `<INPUT>` and `<INPUT>` ALONE.
-
-
-"""
 
 # ass 硬字幕样式
 DEFAULT_STYLE = {

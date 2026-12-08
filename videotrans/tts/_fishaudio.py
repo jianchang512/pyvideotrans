@@ -52,7 +52,7 @@ class FishAudioApiTTS(BaseTTS):
             "early_stop_threshold": 1,
         }
         headers = {
-            "model": params.get('fishaudio_model'),
+            "model": params.get('fishaudio_tts_model'),
             "Authorization": f"Bearer {params.get('fishaudio_key','')}",
             "Content-Type": "application/json"
         }

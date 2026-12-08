@@ -161,9 +161,12 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
             if _role in _rolelist:
                 self.voice_role.setCurrentText(_role)
 
-        if _tts_type==tts.AUDIOCPP_TTS:
-            self.tts_model.setCurrentText(params.get("audiocpp_model"))
-            self.tts_model.show()
+        tts_model_list,default_tts_model= tts.get_ttsmodel_list(tts_type=_tts_type)
+        if tts_model_list:
+            self.tts_model.setVisible(True)
+            self.tts_model.addItems(tts_model_list)
+            if default_tts_model:
+                self.tts_model.setCurrentText(default_tts_model)
 
         translate_model_list,default_model= get_model_list(translate_type=_translate_type)
         if translate_model_list:

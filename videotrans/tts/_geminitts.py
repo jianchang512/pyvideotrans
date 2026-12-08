@@ -29,7 +29,7 @@ class GEMINITTS(BaseTTS):
         if vail_file(data_item['filename']):return
         role = data_item['role']
         try:
-            self.generate_tts_segment(data_item['text'], role, params.get('gemini_ttsmodel',''),
+            self.generate_tts_segment(data_item['text'], role, params.get('gemini_tts_model',''),
                                       data_item['filename'] + '.wav')
         except APIError as e:
             raise StopTask(e.message)
