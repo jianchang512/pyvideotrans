@@ -93,6 +93,15 @@ def test_request_sends_only_the_infer_key(api):
     assert json.loads(request.content)['model'] == 'infer/gpt-6.2-sol:low-cost'
 
 
+def test_task_model_choice_is_kept(api):
+    requests, responses = api
+    responses.append((200, completion('<TRANSLATED_TEXT>[0] Hello</TRANSLATED_TEXT>')))
+    worker = Infer(translate_type=translator.INFER_INDEX, is_test=True, model_name='infer/claude-sonnet-5-5:low-cost',
+                   source_code='Chinese', target_code='English', common_target_code='en')
+    assert worker._item_task('[0] 你好') == '[0] Hello'
+    assert json.loads(requests[0].content)['model'] == 'infer/claude-sonnet-5-5:low-cost'
+
+
 @pytest.mark.parametrize('stored_key', ['', '   ', None])
 def test_missing_key_stops_before_any_request(api, monkeypatch, stored_key):
     monkeypatch.setattr(params, 'infer_key', stored_key)

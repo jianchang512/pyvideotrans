@@ -10,7 +10,8 @@ class Infer(OpenAICampat):
     def __post_init__(self):
         self.ainame = 'infer'
         self.max_tokens = int(params.get('infer_max_token', 16384))
-        self.model_name = params.get('infer_model', 'infer/gpt-6.2-sol:low-cost')
+        # Keep the model chosen for this task; fall back to the channel setting.
+        self.model_name = (self.model_name or '').strip() or params.get('infer_model', 'infer/gpt-6.2-sol:low-cost')
         self.api_url = 'https://infer.flow7.org/v1'
         # Never None: the OpenAI SDK would then fall back to OPENAI_API_KEY and send it to Infer.
         self.api_key = str(params.get('infer_key') or '').strip()
