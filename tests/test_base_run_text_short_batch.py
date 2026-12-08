@@ -1,0 +1,101 @@
+from videotrans.task.taskcfg import SrtItem
+from videotrans.translator._base import BaseTrans
+
+
+def _make_srt_item(text, line):
+    return SrtItem(
+        text=text,
+        line=line,
+        start_time=(line - 1) * 1000,
+        end_time=line * 1000,
+        startraw="00:00:00,000",
+        endraw="00:00:01,000",
+        time="00:00:00,000 --> 00:00:01,000",
+    )
+
+
+class StubTrans(BaseTrans):
+    def _item_task(self, data, prev_text=None, next_text=None):
+        return self.results.pop(0)
+
+    def _get_cache(self, it):
+        return self.cached_results.pop(0)
+
+    def _set_cache(self, it, result):
+        pass
+
+    def _exit(self):
+        return False
+
+    def signal(self, **kwargs):
+        pass
+
+
+def _run_text(batch_sizes, results, cached_results=None):
+    source_lines = [
+        f"source {line}"
+        for line in range(1, sum(batch_sizes) + 1)
+    ]
+    text_list = [
+        _make_srt_item(text, line)
+        for line, text in enumerate(source_lines, start=1)
+    ]
+    translator = StubTrans(
+        text_list=text_list,
+        source_code="en",
+        target_code="fr",
+    )
+    translator.wait_sec = 0
+    translator.results = list(results)
+    translator.cached_results = list(
+        cached_results if cached_results is not None else [None] * len(batch_sizes)
+    )
+    batches = []
+    offset = 0
+    for size in batch_sizes:
+        batches.append(source_lines[offset:offset + size])
+        offset += size
+
+    translated = translator._run_text(batches)
+    return [item["text"] for item in translated]
+
+
+def test_short_first_batch_keeps_later_batches_aligned():
+    assert _run_text([2, 2], ["un", "trois\nquatre"]) == [
+        "un",
+        "",
+        "trois",
+        "quatre",
+    ]
+
+
+def test_short_last_batch_pads_its_missing_line():
+    assert _run_text([2, 2], ["un\ndeux", "trois"]) == [
+        "un",
+        "deux",
+        "trois",
+        "",
+    ]
+
+
+def test_equal_line_counts_are_unchanged():
+    assert _run_text([2, 1], ["un\ndeux", "trois"]) == [
+        "un",
+        "deux",
+        "trois",
+    ]
+
+
+def test_extra_lines_are_merged_into_the_last_line():
+    assert _run_text([2], ["un\ndeux\nsuite"]) == [
+        "un",
+        "deux suite",
+    ]
+
+
+def test_short_cached_batch_keeps_later_batch_aligned():
+    assert _run_text(
+        [2, 2],
+        ["trois\nquatre"],
+        cached_results=["un", None],
+    ) == ["un", "", "trois", "quatre"]
