@@ -39,6 +39,7 @@ MENU_CFG_AGG=[
     ("morse", 'Morse', None),
     ("opendesigngo", 'OpenDesign Go', None),
     ("impactrelay", 'Impact Relay', None),
+    ("infer", 'Infer', None),
 ]
 MENU_CFG_TRANS = [
     ("deepseek", 'DeepSeek', None),

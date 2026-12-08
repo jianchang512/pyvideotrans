@@ -1053,6 +1053,7 @@
   "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)": "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)",
   "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models": "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models",
   "Speech in English, Spanish, Catalan, Galician, Basque, Portuguese, French, Italian, German, Dutch, Polish, Romanian and Russian. Voices F1-F5 are female, M1-M5 male": "Speech in English, Spanish, Catalan, Galician, Basque, Portuguese, French, Italian, German, Dutch, Polish, Romanian and Russian. Voices F1-F5 are female, M1-M5 male",
+  "OpenAI-compatible gateway for GPT, Claude and Grok models, with discounted routes and Official API routes": "OpenAI-compatible gateway for GPT, Claude and Grok models, with discounted routes and Official API routes",
   "Get API Key": "Get API Key",
 
 
