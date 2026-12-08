@@ -493,6 +493,7 @@ def build_vtv_params(args: argparse.Namespace) -> dict:
            if k not in ('target_language_code', 'is_cuda')},
         "is_cuda": args.cuda if args.cuda and torch.cuda.is_available() else False,
         "translate_type": args.translate_type,
+        "translate_model_name": args.translate_model_name,
         "video_autorate": args.video_autorate,
         "is_separate": args.is_separate,
         "recogn2pass": args.recogn2pass,
