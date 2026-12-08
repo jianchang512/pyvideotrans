@@ -18,6 +18,14 @@ RETIRED_GEMINI_TTS_MODELS = (
 RETIRED_OPENROUTER_TTS_MODELS = {
     "google/gemini-3.1-flash-tts-preview": "google/gemini-3.8-flash-tts",
 }
+RENAMED_TTS_PARAM_KEYS = {
+    "bailian_ttsmodel": "bailian_tts_model",
+    "fishaudio_model": "fishaudio_tts_model",
+    "gemini_ttsmodel": "gemini_tts_model",
+    "openaitts_model": "openaitts_tts_model",
+    "xiaomi_ttsmodel": "xiaomi_tts_model",
+    "elevenlabstts_model": "elevenlabs_tts_model",
+}
 
 
 @dataclass
@@ -45,6 +53,15 @@ class AppParams:
         if Path(self._json_path).exists():
             try:
                 loaded = json.loads(Path(self._json_path).read_text(encoding='utf-8',errors="ignore"))
+                migrated = False
+                # 迁移旧版 TTS 模型参数名，同时保留用户已保存的新参数
+                for old_key, new_key in RENAMED_TTS_PARAM_KEYS.items():
+                    if old_key in loaded:
+                        if new_key not in loaded:
+                            loaded[new_key] = loaded.pop(old_key)
+                        else:
+                            loaded.pop(old_key)
+                        migrated = True
                 if loaded.get('gemini_tts_model') in RETIRED_GEMINI_TTS_MODELS:
                     loaded['gemini_tts_model'] = default['gemini_tts_model']
                 # 将已下线的 OpenRouter TTS 模型迁移到其替代模型
@@ -54,6 +71,9 @@ class AppParams:
                 # 单独更新 f5tts_role
                 loaded['f5tts_role'] = self._add_default_roles(loaded.get('f5tts_role', ''), default['f5tts_role'])
                 default.update(loaded)
+                if migrated:
+                    self._apply_dict(default)
+                    self._save_to_disk()
             except (OSError, json.JSONDecodeError):
                 pass
         else:

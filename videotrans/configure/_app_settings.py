@@ -18,6 +18,10 @@ from videotrans.configure.constants import (
 
 )
 
+RENAMED_TTS_SETTING_KEYS = {
+    "openaitts_model": "openaitts_tts_model",
+}
+
 
 @dataclass
 class AppSettings:
@@ -58,6 +62,20 @@ class AppSettings:
         except json.JSONDecodeError:
             self._apply_dict(default)
             return default
+
+        # 迁移旧版 TTS 模型列表参数名，同时保留用户已保存的新参数
+        for old_key, new_key in RENAMED_TTS_SETTING_KEYS.items():
+            if old_key in temp_json:
+                old_value = temp_json.pop(old_key)
+                if new_key not in temp_json:
+                    temp_json[new_key] = old_value
+                else:
+                    new_models = str(temp_json[new_key]).split(',')
+                    old_models = str(old_value).split(',')
+                    for model in old_models:
+                        if model not in new_models:
+                            new_models.append(model)
+                    temp_json[new_key] = ",".join(new_models)
 
         merged_settings = {}
 

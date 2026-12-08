@@ -113,7 +113,7 @@ def test_settings_test_queues_replacement_voice(monkeypatch):
     listen = MagicMock()
 
     monkeypatch.setitem(params, "elevenlabstts_key", "original-key")
-    monkeypatch.setitem(params, "elevenlabstts_model", "original-model")
+    monkeypatch.setitem(params, "elevenlabs_tts_model", "original-model")
     monkeypatch.setattr(AppParams, "save", lambda self, data=None: None)
     monkeypatch.setattr(winform, "get_cls", lambda name: lambda: win)
     monkeypatch.setattr(ListenVoice, "ListenVoice", listen)
@@ -149,7 +149,7 @@ def test_settings_test_reports_empty_voice_catalog(monkeypatch):
         return real_open(path, *args, **kwargs)
 
     monkeypatch.setitem(params, "elevenlabstts_key", "original-key")
-    monkeypatch.setitem(params, "elevenlabstts_model", "original-model")
+    monkeypatch.setitem(params, "elevenlabs_tts_model", "original-model")
     monkeypatch.setattr(AppParams, "save", lambda self, data=None: None)
     monkeypatch.setattr(winform, "get_cls", lambda name: lambda: win)
     monkeypatch.setattr(ListenVoice, "ListenVoice", listen)
