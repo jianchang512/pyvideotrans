@@ -20,15 +20,15 @@ LINES = [
 # reads when it dubs (videotrans/tts/_openaitts.py, _elevenlabs.py, ...); Audio.cpp reads
 # it only when the task passes no model (_audiocpp.py)
 SAVED_MODEL = {
-    tts.OPENAI_TTS: "openaitts_model",
-    tts.ELEVENLABS_TTS: "elevenlabstts_model",
+    tts.OPENAI_TTS: "openaitts_tts_model",
+    tts.ELEVENLABS_TTS: "elevenlabs_tts_model",
     tts.MINIMAXI_TTS: "minimaxi_tts_model",
-    tts.GEMINI_TTS: "gemini_ttsmodel",
+    tts.GEMINI_TTS: "gemini_tts_model",
     tts.OPENROUTER_API: "openrouter_tts_model",
     tts.SILICONFLOW_API: "siliconflow_tts_model",
-    tts.BAILIAN_TTS: "bailian_ttsmodel",
-    tts.XIAOMI_TTS: "xiaomi_ttsmodel",
-    tts.FISHAUDIOAPI_TTS: "fishaudio_model",
+    tts.BAILIAN_TTS: "bailian_tts_model",
+    tts.XIAOMI_TTS: "xiaomi_tts_model",
+    tts.FISHAUDIOAPI_TTS: "fishaudio_tts_model",
     tts.AUDIOCPP_TTS: "audiocpp_model",
 }
 
@@ -184,14 +184,14 @@ def test_video_is_dubbed_again_after_choosing_another_model_in_the_channel_setti
 def test_rerun_with_the_subtitles_of_the_run_before_uses_another_saved_model(
     monkeypatch, tmp_path, tts_calls
 ):
-    monkeypatch.setattr(params, "openaitts_model", "tts-1")
+    monkeypatch.setattr(params, "openaitts_tts_model", "tts-1")
     assert (
         _dub(tmp_path, tts.OPENAI_TTS, "alloy", clear_output=False)
         == [b"tts-1: alloy"] * 2
     )
     # this run reads the target subtitles that dubbing() saved, in which line 1 has
     # lost its "." at the end and line 2 is unchanged
-    monkeypatch.setattr(params, "openaitts_model", "gpt-4o-mini-tts")
+    monkeypatch.setattr(params, "openaitts_tts_model", "gpt-4o-mini-tts")
     assert (
         _dub(tmp_path, tts.OPENAI_TTS, "alloy", clear_output=False)
         == [b"gpt-4o-mini-tts: alloy"] * 2
@@ -200,7 +200,7 @@ def test_rerun_with_the_subtitles_of_the_run_before_uses_another_saved_model(
 
 
 def test_same_saved_model_still_uses_the_cache(monkeypatch, tmp_path, tts_calls):
-    monkeypatch.setattr(params, "openaitts_model", "tts-1")
+    monkeypatch.setattr(params, "openaitts_tts_model", "tts-1")
     assert _dub(tmp_path, tts.OPENAI_TTS, "alloy") == [b"tts-1: alloy"] * 2
     assert _dub(tmp_path, tts.OPENAI_TTS, "alloy") == [b"tts-1: alloy"] * 2
     assert tts_calls == [("tts-1", [1, 2]), ("tts-1", [])]
@@ -230,9 +230,9 @@ def test_task_model_does_not_replace_the_saved_model_of_other_channels(
     monkeypatch, tmp_path, tts_calls
 ):
     # cli.py --tts_model_name passes a model to the task, which only Audio.cpp uses
-    monkeypatch.setattr(params, "openaitts_model", "tts-1")
+    monkeypatch.setattr(params, "openaitts_tts_model", "tts-1")
     assert _dub(tmp_path, tts.OPENAI_TTS, "alloy", "foo") == [b"tts-1: alloy"] * 2
-    monkeypatch.setattr(params, "openaitts_model", "gpt-4o-mini-tts")
+    monkeypatch.setattr(params, "openaitts_tts_model", "gpt-4o-mini-tts")
     assert (
         _dub(tmp_path, tts.OPENAI_TTS, "alloy", "foo")
         == [b"gpt-4o-mini-tts: alloy"] * 2
