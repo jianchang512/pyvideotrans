@@ -148,7 +148,7 @@ class CPPRecogn(BaseRecogn):
                     "end": segment["offsets"]["to"]/1000,
                     "words": []
                 }
-                for it in segment.get("words",segment['tokens']):
+                for it in segment["words"] if "words" in segment else segment["tokens"]:
                     if it['text'].startswith("[") and it['text'].endswith(']'):
                         continue
                     tmp['words'].append({"word":it['text'],"start":it['offsets']['from']/1000,"end":it['offsets']['to']/1000})
