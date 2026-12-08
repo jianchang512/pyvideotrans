@@ -81,7 +81,7 @@ def _app(monkeypatch, tmp_path):
     cache.mkdir()
     monkeypatch.setattr(_stage_dubbing, "DUBBING_CACHE", cache.as_posix())
     # the instructions are for gpt-4o-mini-tts
-    monkeypatch.setattr(params, "openaitts_model", "gpt-4o-mini-tts")
+    monkeypatch.setattr(params, "openaitts_tts_model", "gpt-4o-mini-tts")
     for key, value in DEFAULTS.items():
         monkeypatch.setattr(params, key, value)
 
