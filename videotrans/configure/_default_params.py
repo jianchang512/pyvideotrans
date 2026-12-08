@@ -426,7 +426,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -447,6 +447,13 @@ _default["impactrelay"] = {
     "impactrelay_key": "",
     "impactrelay_model": IMPACTRELAY_MODELS.split(',')[0],
     "impactrelay_max_token": 16384,
+}
+
+_default["topxai"] = {
+    # api.topxai.xyz
+    "topxai_key": "",
+    "topxai_model": TOPXAI_MODELS.split(',')[0],
+    "topxai_max_token": 16384,
 }
 
 
