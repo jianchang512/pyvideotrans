@@ -9,7 +9,7 @@ from pathlib import Path
 from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.config import tr, settings, logger,  app_cfg
 from videotrans.configure.constants import CRISPASR_URL_HF, CRISPASR_LINUX_URL_HF, CRISPASR_MODEL_URL_HF, \
-    CRISPASR_VULKAN_URL_HF, CRISPASR_DARWIN_URL_HF
+    CRISPASR_VULKAN_URL_HF, CRISPASR_DARWIN_URL_HF,CRISPASR_MODEL_MAP
 from videotrans.configure.excepts import SpeechToTextError, FallbackError
 from videotrans.process._stt_utils import _resegment
 from videotrans.recognition._base import BaseRecogn
@@ -20,18 +20,7 @@ from videotrans.util.help_misc import make_executable
 _os=platform.system()
 
 
-# crispasr 虽支持模型众多，但不同模型支持参数不同、行为不同，例如是否支持模型原生字级时间戳输出、是否支持长音频输入等差异过大，简单起见仅支持 whisper变体及 cohere-transcribe-2.0-nano
-_MODEL_MAP={
-    "cohere-transcribe-2.0-nano":{
-        "url":"/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf?download=true",
-        "file":"cohere-transcribe-2-nano-q8_0.gguf"
-    },
-    "cohere-transcribe-2.0":{
-        "url":"/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q4_k.gguf?download=true",
-        "file":"cohere-transcribe-2-q4_k.gguf"
-    }
 
-}
 
 @dataclass(repr=False)
 class CPPRecogn(BaseRecogn):
@@ -56,7 +45,7 @@ class CPPRecogn(BaseRecogn):
 
         if not Path(f'{ROOT_DIR}/models/{self.model_name}').is_file():
             from videotrans.util import help_down
-            url=CRISPASR_MODEL_URL_HF.replace('{}',self.model_name) if self.model_name not in _MODEL_MAP else _MODEL_MAP.get(self.model_name).get("url")
+            url=CRISPASR_MODEL_URL_HF.replace('{}',self.model_name) if self.model_name not in CRISPASR_MODEL_MAP else CRISPASR_MODEL_MAP.get(self.model_name).get("url")
             help_down.down_file_from_hf(
                 f"{ROOT_DIR}/models",
                 [url],
@@ -80,7 +69,7 @@ class CPPRecogn(BaseRecogn):
         if txt_file and Path(txt_file).exists():
             cmd.extend(Path(txt_file).read_text(encoding='utf-8').strip().split(' '))
 
-        _model_name=f'{ROOT_DIR}/models/{self.model_name if self.model_name not in _MODEL_MAP else _MODEL_MAP.get(self.model_name).get("file")}'
+        _model_name=f'{ROOT_DIR}/models/{self.model_name if self.model_name not in CRISPASR_MODEL_MAP else CRISPASR_MODEL_MAP.get(self.model_name).get("file")}'
 
         cmd.extend(['-m',  _model_name ,'-of', _sub])
         logger.debug(f'crispasr: {cmd=}')

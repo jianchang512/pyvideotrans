@@ -44,6 +44,18 @@ MINIMAX_ASR_MODELS = "asr-1.0"
 XIAOMO_ASR_MODELS = "mimo-v2.5-asr"
 ZHIPUAI_ASR_MODELS = "glm-asr-2512"
 
+# crispasr 虽支持模型众多，但不同模型支持参数不同、行为不同，例如是否支持模型原生字级时间戳输出、是否支持长音频输入等差异过大，简单起见仅支持 whisper变体及 cohere-transcribe-2.0-nano
+CRISPASR_MODEL_MAP={
+    "cohere-transcribe-2.0-nano":{
+        "url":"/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf?download=true",
+        "file":"cohere-transcribe-2-nano-q8_0.gguf"
+    },
+    "cohere-transcribe-2.0":{
+        "url":"/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q8_0.gguf?download=true",
+        "file":"cohere-transcribe-2-q8_0.gguf"
+    }
+
+}
 AUDIOCPP_ASR_MODELS = {
     "fun_asr_nano": {
         "url": "/FunAudioLLM/Fun-ASR-Nano-2512-GGUF/resolve/main/fun-asr-nano-2512-q8_0.gguf?download=true",  # 下载地址
