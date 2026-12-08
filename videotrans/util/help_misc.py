@@ -477,10 +477,7 @@ def is_connect_hf()->bool:
     try:
         import requests
         logger.debug(f'{app_cfg.proxy=}')
-        if app_cfg.proxy:
-            requests.head('https://huggingface.co', timeout=5,proxies={"http":app_cfg.proxy,"https":app_cfg.proxy})
-        else:
-            requests.head('https://huggingface.co', timeout=5)
+        requests.head('https://huggingface.co', timeout=5,proxies={"http":app_cfg.proxy,"https":app_cfg.proxy} if app_cfg.proxy else None)
     except Exception as e:
         os.environ['HF_ENDPOINT'] = 'https://hf-mirror.com'
         logger.debug(f'无法连接 huggingface.co, 使用镜像替换: hf-mirror.com')

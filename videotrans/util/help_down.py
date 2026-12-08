@@ -50,12 +50,6 @@ def check_and_down_hf(model_id, repo_id, local_dir, callback=None, allow_list=No
     Path(local_dir).mkdir(exist_ok=True, parents=True)
     global _original_http_get
     from .help_misc import is_connect_hf
-    is_connect_hf()
-    # if model_id and model_id in FASTER_MODELS_DICT and not ishf:
-    #     logger.debug(f'从 modelscope.cn 下载模型 {model_id=}')
-    #     return check_and_down_ms(FASTER_MODELS_DICT[
-    #                                  model_id] if model_id != 'distil-large-v3.5' else 'iBoostAI/distil-whisper-distil-large-v3.5-ct2',
-    #                              callback=callback, local_dir=local_dir)
 
     import huggingface_hub.file_download as hf_fd
     if not _original_http_get:
@@ -130,7 +124,7 @@ def check_and_down_hf(model_id, repo_id, local_dir, callback=None, allow_list=No
                 local_files_only=True
             )
         except LocalEntryNotFoundError:
-
+            is_connect_hf()
             # 线程锁，避免同时多个下载或其他线程也在下载
             if callback:
                 callback(' wait get download lock...')
