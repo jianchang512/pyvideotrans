@@ -16,6 +16,7 @@ from videotrans.task._base import BaseTask
 from videotrans.task.taskcfg import TaskCfgSTT
 from videotrans.translator import LLM_CONCERT_DICT
 from videotrans.util.gpus import whisper_device
+from videotrans.util.help_misc import is_ac1_16k_wav
 
 """
 对应 语音转录 面板
@@ -86,6 +87,9 @@ class SpeechToText(BaseTask):
             f'{tr("vad_type_title")}: {settings.get("vad_type")}',
         ])
 
+        if self.cfg.enable_diariz:
+            _msg.extend(f"说话人识别模型: {settings.get('speaker_type', 'built')}")
+
         if self.cfg.recogn_type==0:
             _msg.append(f'{tr("cuda_com_type_title")}:{settings.get("cuda_com_type")}')
             _msg.append(f'{tr("beam_size_title")}:{settings.get("beam_size")}')
@@ -104,8 +108,12 @@ class SpeechToText(BaseTask):
         if self._exit(): return
         Path(self.cfg.target_dir).mkdir(parents=True, exist_ok=True)
         Path(self.cfg.cache_folder).mkdir(parents=True, exist_ok=True)
-        from videotrans.util.help_ffmpeg import conver_to_16k
-        conver_to_16k(self.cfg.name, self.cfg.shibie_audio)
+        if is_ac1_16k_wav(self.cfg.name):
+            logger.debug(f'输入是 标准16k/ac1/pcm_s16le 的wav文件，直接可转录')
+            shutil.copy2(self.cfg.name,self.cfg.shibie_audio)
+        else:
+            from videotrans.util.help_ffmpeg import conver_to_16k
+            conver_to_16k(self.cfg.name, self.cfg.shibie_audio)
 
     def recogn(self):
         while 1:

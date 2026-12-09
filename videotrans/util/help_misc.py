@@ -645,3 +645,39 @@ def make_executable(path: str) -> bool:
         # 兜底：绝不让异常传播（例如 PathLike 的 __fspath__ 抛奇怪异常）
         logger.exception("为 %s 添加可执行权限时发生未预期错误", path)
         return False
+
+
+
+
+
+
+def is_ac1_16k_wav(file_path: str) -> bool:
+    """
+    判断音频文件是否满足以下全部条件：
+      1. 扩展名为 .wav（大小写不敏感）
+      2. 单声道
+      3. 采样率 16000 Hz
+      4. 编码为 pcm_s16le（soundfile 中对应 subtype == 'PCM_16'）
+
+    只读取文件头元数据，不加载完整音频，适合大文件。
+
+    :param file_path: 音频文件的绝对路径
+    :return: 全部满足返回 True，否则返回 False
+    """
+    # 1. 扩展名判断（大小写不敏感）
+    if os.path.splitext(file_path)[1].lower() != ".wav":
+        return False
+
+    # 2. 读取头部元信息并判断其余条件
+    try:
+        import soundfile as sf
+        info = sf.info(file_path)
+    except Exception:
+        # 文件不存在、损坏、非音频等异常情况，一律视为不满足
+        return False
+
+    return (
+        info.channels == 1
+        and info.samplerate == 16000
+        and info.subtype == "PCM_16"
+    )

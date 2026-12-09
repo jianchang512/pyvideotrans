@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import List, Union
 from videotrans.configure.config import tr, app_cfg, logger, ROOT_DIR, settings
 from videotrans.configure.base import BaseCon
-from videotrans.configure.constants import BUILTINT_URL_HF
+from videotrans.configure.constants import BUILTINT_URL_HF, NEMOTRON_3_DIARIZATION_URL
 from videotrans.task.taskcfg import TaskCfgBase, SrtItem
 from videotrans.translator import LLM_CONCERT_DICT
 from videotrans.translator._runner import get_model_transobj
@@ -168,7 +168,6 @@ class BaseTask(BaseCon):
             logger.error(f'当前选择 pyannote 说话人分离模型，但未设置 huggingface.co 的token: {self.cfg.detect_language}')
             return
         from videotrans.util.help_down import down_file_from_hf, check_and_down_ms
-        ishf=is_connect_hf()
         try:
             self.precent += 3
             title = tr('Speaker classification') + f':{speaker_type}'
@@ -189,6 +188,17 @@ class BaseTask(BaseCon):
                 del kw['is_cuda']
                 kw['num_speakers'] = -1 if self.max_speakers < 1 else self.max_speakers
                 kw['language'] = self.cfg.detect_language
+            elif speaker_type == 'nemotron-3-diarization':
+                from videotrans.util.help_audiocpp import activate_audiocpp_server
+                from videotrans.configure import config
+                down_file_from_hf(
+                    f'{ROOT_DIR}/models',
+                    [NEMOTRON_3_DIARIZATION_URL],
+                    self._process_callback
+                )
+                activate_audiocpp_server(self)
+                kw['audiocpp_api_endpoint']=config.AUDIO_SERVER_CFG.api_endpoint
+                from videotrans.process.prepare_audio import nemo3diar_speakers as _run_speakers
             elif speaker_type == 'ali_CAM':
                 check_and_down_ms(model_id='iic/speech_campplus_speaker-diarization_common',
                     local_dir=f"{ROOT_DIR}/models/speech_campplus_speaker-diarization_common",

@@ -145,7 +145,15 @@ class Audio_Server:
             "lazy_load": True,
             "idle_unload_ms": 120000,
             "max_loaded_models": 1,
-            "models": [],
+            "models": [
+                {
+                  "id": "nemotron-3-diar",
+                  "family": "nemotron_3_diar",
+                  "path": f"{ROOT_DIR}/models/nemotron-3-diarization-q8_0.gguf",
+                  "task": "diar",
+                  "mode": "offline"
+                }
+            ],
         }
         self._device=f'{cfg["backend"]}:{cfg["device"]}'
         logger.debug(f'[Audio.cpp server]:{cfg=}')

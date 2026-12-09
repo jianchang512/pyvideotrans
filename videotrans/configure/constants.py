@@ -282,6 +282,10 @@ BUILTINT_URL_HF = [
     "/mortimerme/repocollect/resolve/main/onnx/3dspeaker_speech_eres2net_large_sv_zh-cn_3dspeaker_16k.onnx?download=true"
 ]
 
+#  nemotron-3-diarization 说话人分离模型下载
+#  https://huggingface.co/audio-cpp/Nemotron-3-Diarization-GGUF/resolve/main/nemotron-3-diarization-q8_0.gguf?download=true
+NEMOTRON_3_DIARIZATION_URL='/audio-cpp/Nemotron-3-Diarization-GGUF/resolve/main/nemotron-3-diarization-q8_0.gguf?download=true'
+
 # 内置标点恢复模型下载地址
 PUNC_RESTORE_HF = [
     "/mortimerme/repocollect/resolve/main/puntc/model.onnx?download=true",
