@@ -48,7 +48,7 @@ class SpeechToText(BaseTask):
         # 临时文件夹
         self.cfg.cache_folder = config.TEMP_DIR + f'/{self.uuid}'
         # 处理为 16k 的wav单通道音频，供模型识别用
-        self.cfg.shibie_audio = self.cfg.cache_folder + f'/{self.cfg.noextname}-{time.time()}.wav'
+        self.cfg.shibie_audio = self.cfg.cache_folder + f'/{time.time()}.wav'
         self.signal(text=tr("Speech Recognition to Word Processing"))
         logger.debug(f'{self}')
 

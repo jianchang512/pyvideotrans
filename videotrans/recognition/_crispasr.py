@@ -67,7 +67,7 @@ class CPPRecogn(BaseRecogn):
             self.audio_file,
             "-ojf",
             "-nth",str(float(settings.get('no_speech_threshold', 0.6))),
-            "-np",
+            "-np","-pp"
         ]
         if device.startswith("cpu"):
             cmd.append("--no-gpu")
