@@ -9,10 +9,11 @@ from pathlib import Path
 from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.config import tr, settings, logger,  app_cfg
 from videotrans.configure.constants import CRISPASR_URL_HF, CRISPASR_LINUX_URL_HF, CRISPASR_MODEL_URL_HF, \
-    CRISPASR_VULKAN_URL_HF, CRISPASR_DARWIN_URL_HF,CRISPASR_MODEL_MAP
+    CRISPASR_VULKAN_URL_HF, CRISPASR_DARWIN_URL_HF, CRISPASR_MODEL_MAP, CRISPASR_VAD
 from videotrans.configure.excepts import SpeechToTextError, FallbackError
 from videotrans.process._stt_utils import _resegment
 from videotrans.recognition._base import BaseRecogn
+from videotrans.util import help_down
 from videotrans.util.gpus import whisper_device
 from videotrans.util.help_down import down_zip
 from videotrans.util.help_misc import make_executable
@@ -43,14 +44,21 @@ class CPPRecogn(BaseRecogn):
             else:
                 self._download_cli(device)
 
-        if not Path(f'{ROOT_DIR}/models/{self.model_name}').is_file():
-            from videotrans.util import help_down
+        _model_name=f'{ROOT_DIR}/models/{self.model_name if self.model_name not in CRISPASR_MODEL_MAP else CRISPASR_MODEL_MAP.get(self.model_name).get("file")}'
+        if not Path(_model_name).is_file():
             url=CRISPASR_MODEL_URL_HF.replace('{}',self.model_name) if self.model_name not in CRISPASR_MODEL_MAP else CRISPASR_MODEL_MAP.get(self.model_name).get("url")
             help_down.down_file_from_hf(
-                f"{ROOT_DIR}/models",
+                str(Path(_model_name).parent),
                 [url],
-                self._process_callback)
-
+                self._process_callback
+            )
+        # 个别模型可能需要vad，不到1MB，预先下载
+        if not Path(f'{ROOT_DIR}/models/ggml-silero-v6.3.0.bin').is_file():
+            help_down.down_file_from_hf(
+                f'{ROOT_DIR}/models',
+                [CRISPASR_VAD],
+                self._process_callback
+            )
         txt_file = ROOT_DIR + '/pyvideotrans_cpp.txt'
         cmd = [
             cpp_path,
@@ -68,8 +76,6 @@ class CPPRecogn(BaseRecogn):
 
         if txt_file and Path(txt_file).exists():
             cmd.extend(Path(txt_file).read_text(encoding='utf-8').strip().split(' '))
-
-        _model_name=f'{ROOT_DIR}/models/{self.model_name if self.model_name not in CRISPASR_MODEL_MAP else CRISPASR_MODEL_MAP.get(self.model_name).get("file")}'
 
         cmd.extend(['-m',  _model_name ,'-of', _sub])
         logger.debug(f'crispasr: {cmd=}')
@@ -148,17 +154,24 @@ class CPPRecogn(BaseRecogn):
                     "end": segment["offsets"]["to"]/1000,
                     "words": []
                 }
-                for it in segment.get("words",segment['tokens']):
+                _words=segment.get("words",segment.get('tokens'))
+                if not _words:
+                    continue
+                for it in _words:
                     if it['text'].startswith("[") and it['text'].endswith(']'):
                         continue
                     tmp['words'].append({"word":it['text'],"start":it['offsets']['from']/1000,"end":it['offsets']['to']/1000})
                 texts.append(tmp)
-
+            if not texts:
+                raise RuntimeError(f'result is empty: {self.detect_language=},{self.model_name=}')
             min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
             # 最长片段不得大于25s,并且不得小于 _min_speech
             max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
             if max_speech<=min_speech:
                 max_speech=min_speech+1000
-            return _resegment(texts, _lang if _lang !='auto' else d.get('result',{}).get('language','auto'), max_speech, min_speech, logs_file=None)
+
+            if _lang == 'auto':
+                _lang=d.get('result', {}).get('language', d.get("crispasr",{}).get("language","auto"))
+            return _resegment(texts, _lang, max_speech, min_speech, logs_file=None)
         except Exception as e:
             raise SpeechToTextError(str(e))

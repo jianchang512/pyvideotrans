@@ -32,7 +32,6 @@ QWEN_ASR_LOCAL_MODELS = '1.7B,0.6B'
 ELEVENLABS_ASR_MODELS = 'scribe_v2'
 DEEPGRAM_ASR_MODELS = "nova-3,nova-2,whisper-large"
 GEMINI_ASR_MODELS = "gemini-3.5-transcribe"
-CRISPASR_MODELS = "cohere-transcribe-2.0-nano,cohere-transcribe-2.0,ggml-tiny.bin,ggml-base.bin,ggml-small.bin,ggml-medium.bin,ggml-large-v1.bin,ggml-large-v2.bin,ggml-large-v3.bin,ggml-large-v3-turbo.bin"
 QWEN_ASR_MODELS = 'qwen3-asr-flash,qwen-audio-3.0-asr-flash,fun-asr-flash-2026-06-15'
 OPENAIRECOGNAPI_MODELS = "whisper-1,gpt-transcribe,gpt-4o-transcribe,gpt-4o-mini-transcribe,gpt-4o-transcribe-diarize"
 OPENROUTER_ASR_MODELS = "microsoft/mai-transcribe-2,microsoft/mai-transcribe-1.5,nvidia/nemotron-3.5-asr-streaming-multilingual-0.6b,nvidia/parakeet-tdt-0.6b-v3,mistralai/voxtral-small-24b-2507-stt,mistralai/voxtral-mini-3b-2507,mistralai/voxtral-mini-transcribe,qwen/qwen3-asr-1.7b,qwen/qwen3-asr-0.6b,qwen/qwen3-asr-flash-2026-02-10,openai/gpt-4o-mini-transcribe,openai/gpt-transcribe,openai/whisper-large-v3-turbo,openai/whisper-large-v3,openai/gpt-4o-transcribe,openai/whisper-1,fish-audio/transcribe-1,x-ai/grok-stt-1.0,deepgram/nova-3,meta/muse-voice-transcribe-1.0,"
@@ -44,18 +43,32 @@ MINIMAX_ASR_MODELS = "asr-1.0"
 XIAOMO_ASR_MODELS = "mimo-v2.5-asr"
 ZHIPUAI_ASR_MODELS = "glm-asr-2512"
 
-# crispasr 虽支持模型众多，但不同模型支持参数不同、行为不同，例如是否支持模型原生字级时间戳输出、是否支持长音频输入等差异过大，简单起见仅支持 whisper变体及 cohere-transcribe-2.0-nano
+# crispasr 虽支持模型众多，但不同模型支持参数不同、行为不同，例如是否支持模型原生字级时间戳输出、是否支持长音频输入等差异过大，简单起见仅支持 whisper变体及如下：均为原生支持字级时间戳模型，识别后据此重新断句
 CRISPASR_MODEL_MAP={
     "cohere-transcribe-2.0-nano":{
         "url":"/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf?download=true",
-        "file":"cohere-transcribe-2-nano-q8_0.gguf"
+        "file":"cstr/cohere-transcribe-2-nano-q8_0.gguf"
     },
     "cohere-transcribe-2.0":{
         "url":"/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q8_0.gguf?download=true",
-        "file":"cohere-transcribe-2-q8_0.gguf"
+        "file":"cstr/cohere-transcribe-2-q8_0.gguf"
+    },
+    "parakeet-tdt-0.6b-v3":{
+        "url":"/cstr/parakeet-tdt-0.6b-v3-GGUF/resolve/main/parakeet-tdt-0.6b-v3-q8_0.gguf?download=true",
+        "file":"cstr/parakeet-tdt-0.6b-v3-q8_0.gguf"
+    },
+    "parakeet-tdt-Japanese":{
+        "url":"/cstr/parakeet-tdt-0.6b-ja-GGUF/resolve/main/parakeet-tdt-0.6b-ja-q8_0.gguf?download=true",
+        "file":"cstr/parakeet-tdt-0.6b-ja-q8_0.gguf"
+    },
+    "reazonspeech-nemo-v2-Japanese":{
+        "url":"/cstr/reazonspeech-nemo-v2-GGUF/resolve/main/reazonspeech-nemo-v2-q8_0.gguf?download=true",
+        "file":"cstr/reazonspeech-nemo-v2-q8_0.gguf"
     }
-
 }
+
+CRISPASR_MODELS = f"{','.join(list(CRISPASR_MODEL_MAP.keys()))},ggml-tiny.bin,ggml-base.bin,ggml-small.bin,ggml-medium.bin,ggml-large-v1.bin,ggml-large-v2.bin,ggml-large-v3.bin,ggml-large-v3-turbo.bin"
+
 AUDIOCPP_ASR_MODELS = {
     "fun_asr_nano": {
         "url": "/FunAudioLLM/Fun-ASR-Nano-2512-GGUF/resolve/main/fun-asr-nano-2512-q8_0.gguf?download=true",  # 下载地址
@@ -300,6 +313,7 @@ REALTIME_URL_HF = '/mortimerme/repocollect/resolve/main/realtimestt.zip?download
 
 # whisper.cpp 模型下载地址
 CRISPASR_MODEL_URL_HF = '/ggerganov/whisper.cpp/resolve/main/{}?download=true'
+CRISPASR_VAD="/cstr/silero-vad-GGUF/resolve/baa429e63d02402131ff3ed4369e9b40d4981627/ggml-silero-v6.3.0.bin?download=true"
 
 # spacy_ontonotes.zip
 SPACY_URL_HF = '/mortimerme/repocollect/resolve/main/spacy_ontonotes.zip?download=true'

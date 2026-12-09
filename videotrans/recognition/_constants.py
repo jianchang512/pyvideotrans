@@ -82,7 +82,7 @@ ID_NAME_DICT = {
     OPENAI_WHISPER: ChannelProvider(f"openai-whisper({tr('Built-in')})",
                                     imp="._whisper"),
     AUDIOCPP_API: ChannelProvider(f"Audio.cpp({tr('Built-in')})", imp="._audiocpp"),
-    CRISPASR: ChannelProvider(f"CrispASR(whisper.cpp)({tr('Built-in')})",
+    CRISPASR: ChannelProvider(f"CrispASR({tr('Built-in')})",
                                  imp="._crispasr"),
     QWENASR: ChannelProvider(f"Qwen-ASR({tr('Built-in')})",
                              imp="._qwenasrlocal"),
