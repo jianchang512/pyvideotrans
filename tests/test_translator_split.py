@@ -240,6 +240,15 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[IMPACTRELAY_INDEX].win == "impactrelay"
         assert ID_NAME_DICT[IMPACTRELAY_INDEX].imp == "._impactrelay"
 
+    def test_topxai_index(self):
+        from videotrans.translator import TOPXAI_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert TOPXAI_INDEX == 48
+        assert TOPXAI_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[TOPXAI_INDEX].name == "TopxAI"
+        assert ID_NAME_DICT[TOPXAI_INDEX].key_name == "topxai_key"
+        assert ID_NAME_DICT[TOPXAI_INDEX].win == "topxai"
+        assert ID_NAME_DICT[TOPXAI_INDEX].imp == "._topxai"
+
         
     def test_infistar_index(self):
         from videotrans.translator import INFISTAR_INDEX, AI_TRANS_CHANNELS
