@@ -123,15 +123,15 @@ class BaseTrans(BaseCon):
                 result = result or ''
                 self._set_cache(it, result)
 
-            sep_res = result.split("\n")
+            sep_res = result.strip().split("\n")
             logger.debug(f'原始行数:{len(it)=},翻译后行数:{len(sep_res)=}')
             for x, result_item in enumerate(sep_res):
                 text=re.sub(r'^\s*?\[\s*?\d{1,3}\s*?]\s?','',result_item.strip())
                 if x < len(it):
                     target_list.append(text)
                     self.signal(text=text + "\n", type='subtitle')
-                else:
-                    target_list[-1]+=' '+re.sub(r'^\s*?\[\s*?\d{1,3}\s*?]\s?','',text)
+                elif text:
+                    target_list[-1]+=' '+text
                     logger.warning(f'译文行数多于原始行数，将多出的并入最后一行: {text=}')
 
             # 行数不匹配填充空行
