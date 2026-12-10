@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import List,  Union
 
 import requests
+from videotrans.util._secure_request import secure_request
 from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
 from videotrans.configure.config import params,settings,logger
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, SpeechToTextError
@@ -50,7 +51,7 @@ class SiliconflowASR(BaseRecogn):
             }
             response=None
             try:
-                response = requests.post(url, headers=headers, files=files, verify=False)
+                response = secure_request('POST', 'siliconflow_recogn', url, headers=headers, files=files)
                 return response.json()
             except Exception as e:
                 _err=str(e)

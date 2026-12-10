@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import List,  Union
 
 import requests
+from videotrans.util._secure_request import secure_request
 from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
 from videotrans.configure.config import params,settings,logger
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, SpeechToTextError
@@ -52,7 +53,7 @@ class OpenRouterASR(BaseRecogn):
             payload["language"]=self.detect_language.split('-')[0]
         headers = {"Authorization": f"Bearer {self.api_key}","Content-Type": "application/json"}
         try:
-            response = requests.post(url, json=payload, headers=headers,verify=False)
+            response = secure_request('POST', 'openrouter_recogn', url, json=payload, headers=headers)
             return response.json()
         except Exception as e:
             return {"error":{"message":str(e)}}
