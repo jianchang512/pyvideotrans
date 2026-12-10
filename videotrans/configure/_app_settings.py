@@ -62,6 +62,10 @@ class AppSettings:
         except json.JSONDecodeError:
             self._apply_dict(default)
             return default
+        # cfg.json 必须是键值对象，其他合法 JSON 类型按空配置处理
+        if not isinstance(temp_json, dict):
+            self._apply_dict(default)
+            return default
 
         # 迁移旧版 TTS 模型列表参数名，同时保留用户已保存的新参数
         for old_key, new_key in RENAMED_TTS_SETTING_KEYS.items():
