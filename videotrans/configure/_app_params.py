@@ -53,6 +53,9 @@ class AppParams:
         if Path(self._json_path).exists():
             try:
                 loaded = json.loads(Path(self._json_path).read_text(encoding='utf-8',errors="ignore"))
+                # params.json 必须是键值对象，其他合法 JSON 类型按空配置处理
+                if not isinstance(loaded, dict):
+                    loaded = {}
                 migrated = False
                 # 迁移旧版 TTS 模型参数名，同时保留用户已保存的新参数
                 for old_key, new_key in RENAMED_TTS_PARAM_KEYS.items():
