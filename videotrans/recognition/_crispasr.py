@@ -69,6 +69,10 @@ class CPPRecogn(BaseRecogn):
             "-nth",str(float(settings.get('no_speech_threshold', 0.6))),
             "-np","-pp"
         ]
+        # 热词
+        hotwords=settings.get('hotwords')
+        if hotwords:
+            cmd.extend(["--hotwords" if not self.model_name.startswith("ggml-") else "--prompt",hotwords])
         if device.startswith("cpu"):
             cmd.append("--no-gpu")
 
@@ -102,13 +106,8 @@ class CPPRecogn(BaseRecogn):
             for line in process.stdout:
                 log_file.write(line)
                 log_file.flush()
-
                 all_logs.append(line)
-                # whisper.cpp 输出进度格式 "whisper_full_with_state: progress =  50%"
-                match = re.search(r'progress\s*=\s*(\d+)%', line)
-                if match:
-                    percent = match.group(1)
-                    self.signal(text=f"{tr('Transcription in progress, please wait')}: {percent}%")
+                self.signal(text=f"{tr('Transcription in progress, please wait')}: {line[:60]}")
 
         #等待进程结束并获取状态码
         return_code = process.wait()
