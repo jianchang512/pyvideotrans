@@ -473,6 +473,7 @@ def get_tts_type(type_index=None):
 def is_connect_hf()->bool:
     # 强制使用 huggingface.co
     if Path(f'{ROOT_DIR}/huggingface.txt').exists():
+        os.environ['HF_ENDPOINT'] = 'https://huggingface.co'
         return True
     try:
         import requests
