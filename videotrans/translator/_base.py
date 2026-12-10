@@ -120,6 +120,7 @@ class BaseTrans(BaseCon):
                     next_text="\n".join(split_source_text[i+1][:3])
 
                 result =  self._item_task("\n".join( [ f'[{j}] {t}' for j,t in enumerate(it)] ),prev_text=prev_text,next_text=next_text )
+                result = result or ''
                 self._set_cache(it, result)
 
             sep_res = result.split("\n")
@@ -149,6 +150,13 @@ class BaseTrans(BaseCon):
             for i in range(_target_len,_text_len):
                 self.text_list[i]['text']=''
                 logger.warning(f'第{i}条字幕缺失译文，置为空')
+        _empty_line = 0
+        for item in self.text_list:
+            if not item['text'].strip():
+                _empty_line += 1
+        if self.text_list and _empty_line >= len(self.text_list):
+            from videotrans.configure.excepts import TranslateSrtError
+            raise TranslateSrtError(tr("Translate result is empty") + f'\n{self=}')
         return self.text_list
 
 
