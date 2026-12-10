@@ -1045,6 +1045,7 @@
   "Private OpenAI-compatible API for open-weight models (DeepSeek, GLM, Qwen, Kimi, Gemma), zero data retention on every model": "相容 OpenAI 的私密推論 API，提供 DeepSeek、GLM、Qwen、Kimi、Gemma 等開放權重模型，所有模型皆零資料留存",
   "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)": "相容 OpenAI 的多模型推論 API（支援 DeepSeek、Claude、GPT、GLM、Kimi、MiniMax 等模型）",
   "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models": "相容 OpenAI 的閘道，一把金鑰即可呼叫 GPT、Claude、Gemini、Grok 和免費開源模型",
+  "Speech in English, Spanish, Catalan, Galician, Basque, Portuguese, French, Italian, German, Dutch, Polish, Romanian and Russian. Voices F1-F5 are female, M1-M5 male": "支援英語、西班牙語、加泰隆尼亞語、加利西亞語、巴斯克語、葡萄牙語、法語、義大利語、德語、荷蘭語、波蘭語、羅馬尼亞語和俄語配音。角色 F1-F5 為女聲，M1-M5 為男聲",
   "Get API Key": "獲取 API Key",
   "common_head": "通用設定",
   "video_head": "影片輸出控制",

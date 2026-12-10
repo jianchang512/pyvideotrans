@@ -68,6 +68,8 @@ OPENROUTER_API = 38
 DEEPGRAM_TTS = 39
 FISHAUDIOAPI_TTS=40
 CLONE_VOICE_TTS = 41
+# 在线API
+LOKUTOR_TTS = 42
 
 # 支持界面中切换不同TTS模型
 
@@ -303,6 +305,10 @@ ID_NAME_DICT = {
                                      imp="._clone",
                                      key_name="clone_api",
                                      win="clone"),
+    LOKUTOR_TTS: ChannelProvider("Lokutor",
+                                 imp="._lokutor",
+                                 key_name="lokutor_key",
+                                 win="lokutor"),
 }
 
 # 强制保持按照每个常量值大小排序

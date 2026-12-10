@@ -449,6 +449,11 @@ _default["impactrelay"] = {
     "impactrelay_max_token": 16384,
 }
 
+_default["lokutor"] = {
+    # lokutor.com tts
+    "lokutor_key": "",
+}
+
 
 # todo: 根据 name 返回配置dict???
 # 返回默认值
