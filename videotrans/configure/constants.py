@@ -210,6 +210,8 @@ SILICONFLOW_ROLES = "alex,benjamin,charles,david,anna,bella,claire,diana"
 CHATTTS_ROLES = "11,12,16,2222,4444,6653,7869,9999,5,13,14,1111,3333,4099,5099,5555,8888,6666,7777"
 OPENAITTS_ROLES = "alloy,ash,ballad,coral,echo,fable,onyx,nova,sage,shimmer,verse"
 XAITTS_ROLES = 'eve,ara,rex,sal,leo'
+# GET https://api.lokutor.com/v1/audio/voices (2026-12-10): F1-F5 female, M1-M5 male
+LOKUTOR_ROLES = 'F1,F2,F3,F4,F5,M1,M2,M3,M4,M5'
 MITTS_ROLES = 'mimo_default,default_zh,冰糖,茉莉,苏打,白桦,Mia,Milo,Dean,Chloe,default_en'
 GEMINITTS_ROLES = "Zephyr,Puck,Charon,Kore,Fenrir,Leda,Orus,Aoede,Callirrhoe,Autonoe,Enceladus,Iapetus,Umbriel,Algieba,Despina,Erinome,Algenib,Rasalgethi,Laomedeia,Achernar,Alnilam,Schedar,Gacrux,Pulcherrima,Achird,Zubenelgenubi,Vindemiatrix,Sadachbia,Sadaltager,Sulafat"
 
