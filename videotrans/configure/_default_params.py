@@ -426,7 +426,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, ATLARA_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -447,6 +447,13 @@ _default["impactrelay"] = {
     "impactrelay_key": "",
     "impactrelay_model": IMPACTRELAY_MODELS.split(',')[0],
     "impactrelay_max_token": 16384,
+}
+
+_default["atlara"] = {
+    # atlara.ai
+    "atlara_key": "",
+    "atlara_model": ATLARA_MODELS.split(',')[0],
+    "atlara_max_token": 16384,
 }
 
 _default["lokutor"] = {
