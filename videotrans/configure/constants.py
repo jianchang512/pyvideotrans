@@ -95,6 +95,14 @@ AUDIOCPP_ASR_MODELS = {
         "audio_chunk_mode": "none",
         "allow_language_tag": True,
     },
+    "cohere_asr2": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf?download=true",
+        "file": "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf",
+        "languages": ["ar", "zh", "nl", "en", "fr", "de", "el", "it", "ja", "ko", "pl", "pt", "es","vi"],
+        "audio_chunk_mode": "none",
+        "allow_language_tag": True,
+        "max_tokens": 1024
+    },
 
     "moss_transcribe_diarize": {
         "url": "/audio-cpp/audio.cpp-gguf/resolve/main/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf?download=true",

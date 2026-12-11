@@ -216,8 +216,8 @@ This project mainly relies on the following open-source projects (partial):
 * [Confucius4-TTS](https://github.com/netease-youdao/Confucius4-TTS)
 * [OmniVoice](https://github.com/k2-fsa/omnivoice)
 * [CosyVoice](https://github.com/FunAudioLLM/CosyVoice)
-* [Gradio](https://www.gradio.app/) (WebUI)
-
+* [Audio.cpp](https://github.com/0xShug0/audio.cpp)
+* [CrispASR](https://github.com/CrispStrobe/CrispASR)
 ---
 
 *Created by [jianchang512](https://github.com/jianchang512)*
