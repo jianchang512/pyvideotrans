@@ -260,13 +260,25 @@ class AssembleMixin:
                         logger.debug(f'cmd=\n{cmd0 + cmd1 + subtitle_filter + cmd2 + enc_qua + cmd3}')
                         runffmpeg(cmd0 + cmd1 + subtitle_filter + cmd2 + enc_qua + cmd3,
                                         cmd_dir=self.cfg.cache_folder, force_cpu=True)
+
         except Exception as e:
             raise VideoTransError(tr('Error in embedding the final step of the subtitle dubbing')+str(e)) from e
 
         if Path(tmp_target_mp4).exists():
             self.cfg.targetdir_mp4=self.cfg.targetdir_mp4[:-4]+_video_output_ext
             try:
-                shutil.move(tmp_target_mp4, os.path.normpath(self.cfg.targetdir_mp4))
+                # Windows上超长路径会报错 最多允许259(260)个字符，其中文件名字不允许超过 254(255)
+                continue_move=True
+                # f"{self.cfg.target_dir}/{self.cfg.noextname}.mp4"
+                if platform.system()=='Windows' and ( len(self.cfg.targetdir_mp4)>258 or len(self.cfg.noextname)>253 ):
+                    try:
+                        shutil.move(tmp_target_mp4, os.path.normpath(f'{self.cfg.target_dir}/translated{_video_output_ext}'))
+                        continue_move=False
+                    except OSError:
+                        logger.warning(f'复制翻译结果到输出文件夹时，路径超长，尝试缩短视频名为[translated{_video_output_ext}]后仍失败:{self.cfg.targetdir_mp4=}')
+
+                if continue_move:
+                    shutil.move(tmp_target_mp4, os.path.normpath(self.cfg.targetdir_mp4))
             except Exception as e:
                 logger.exception(e,exc_info=True)
                 try:
