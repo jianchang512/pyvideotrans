@@ -432,6 +432,9 @@ def role_menu(tts_type, langcode=None) -> List:
     if tts_type == tts.XAI_TTS:
         return ['No'] + constants.XAITTS_ROLES.split(',')
 
+    if tts_type == tts.LOKUTOR_TTS:
+        return ['No'] + constants.LOKUTOR_ROLES.split(',')
+
     if tts_type == tts.XIAOMI_TTS:
         return ['No'] + constants.MITTS_ROLES.split(',')
 
