@@ -65,6 +65,7 @@ ATMOROUTER_INDEX = 44
 MORSE_INDEX = 45
 OPENDESIGNGO_INDEX = 46
 IMPACTRELAY_INDEX = 47
+AIRUB_INDEX = 48
 
 # AI 翻译渠道
 AI_TRANS_CHANNELS = [
@@ -105,6 +106,7 @@ AI_TRANS_CHANNELS = [
     MORSE_INDEX,
     OPENDESIGNGO_INDEX,
     IMPACTRELAY_INDEX,
+    AIRUB_INDEX,
 ]
 
 SHOW_MODEL_LIST=AI_TRANS_CHANNELS
@@ -304,6 +306,10 @@ ID_NAME_DICT = {
                                        key_name="impactrelay_key",
                                        win="impactrelay",
                                        imp="._impactrelay"),
+    AIRUB_INDEX: ChannelProvider("airub",
+                                 key_name="airub_key",
+                                 win="airub",
+                                 imp="._airub"),
 }
 
 # 菜单--工具/选项--高级选项-通用设置--LLM纠错所用渠道的显示数据
