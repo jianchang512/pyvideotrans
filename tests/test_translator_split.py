@@ -240,6 +240,15 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[IMPACTRELAY_INDEX].win == "impactrelay"
         assert ID_NAME_DICT[IMPACTRELAY_INDEX].imp == "._impactrelay"
 
+    def test_infer_index(self):
+        from videotrans.translator import INFER_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert INFER_INDEX == 48
+        assert INFER_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[INFER_INDEX].name == "Infer"
+        assert ID_NAME_DICT[INFER_INDEX].key_name == "infer_key"
+        assert ID_NAME_DICT[INFER_INDEX].win == "infer"
+        assert ID_NAME_DICT[INFER_INDEX].imp == "._infer"
+
         
     def test_infistar_index(self):
         from videotrans.translator import INFISTAR_INDEX, AI_TRANS_CHANNELS

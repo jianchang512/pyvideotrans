@@ -426,7 +426,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, INFER_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -452,6 +452,13 @@ _default["impactrelay"] = {
 _default["lokutor"] = {
     # lokutor.com tts
     "lokutor_key": "",
+}
+
+_default["infer"] = {
+    # infer.flow7.org
+    "infer_key": "",
+    "infer_model": INFER_MODELS.split(',')[0],
+    "infer_max_token": 16384,
 }
 
 
