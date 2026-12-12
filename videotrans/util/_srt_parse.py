@@ -66,7 +66,8 @@ def ms_to_time_string(*, ms: Union[int, float] = 0, seconds: Union[int, None] = 
         td = timedelta(milliseconds=ms)
     else:
         td = timedelta(seconds=seconds)
-    hours, remainder = divmod(td.seconds, 3600)
+    total_seconds = td.days * 86400 + td.seconds if td.days >= 0 else td.seconds
+    hours, remainder = divmod(total_seconds, 3600)
     minutes, seconds = divmod(remainder, 60)
     milliseconds = td.microseconds // 1000
     return f"{hours:02}:{minutes:02}:{seconds:02}{sepflag}{milliseconds:03}"
