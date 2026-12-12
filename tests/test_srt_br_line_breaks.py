@@ -17,6 +17,8 @@ from videotrans.util.help_srt import get_subtitle_from_srt
         ('Hello<br class="x">world', "Hello\nworld"),
         ("Hello<brx>world", "Helloworld"),
         ("Hello<br-other>world", "Helloworld"),
+        ("Hello</br>world", "Hello\nworld"),
+        ("你好\u3000<br>\u3000世界", "你好\n世界"),
         ("Hello<br\t/>world", "Hello\nworld"),
     ],
 )
