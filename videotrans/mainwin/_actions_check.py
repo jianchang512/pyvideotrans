@@ -124,11 +124,12 @@ class WinActionCheckMixin:
         for it in self.queue_mp4:
             _itlen = len(it)
             _namelen = len(Path(it).name)
-            if _itlen+_namelen+12 > 259:
+            _total=_itlen+_namelen+12
+            if _total > 259 or _namelen>253:
                 reply = QMessageBox.question(
                     self.main,
                     tr("The filename is too long"),
-                    tr("Filename length check", _namelen, _itlen) + f"\n\n{it}",
+                    tr("Filename length check", _namelen, _itlen,_total) + f"\n\n{it}",
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No
                 )

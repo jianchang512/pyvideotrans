@@ -725,7 +725,7 @@
   "clone_dubb_tips1": "When using voice clone: Set min speech duration >=3000ms and max speech duration >5s in Tools/Options -> Advanced -> ASR Settings. ",
   "clone_dubb_tips2": "Check Separate Vocal/BGM .",
   "The filename is too long": "File path or name exceeds character limit!",
-  "Filename length check": "Total file path length is long and may exceed OS limits during processing.\nFilename length: {} chars, Full path: {} chars.\n\nRecommendation: Shorten file/folder names or move file closer to drive root.\n\nClick Yes to ignore and continue, Click No to pause and modify path.",
+  "Filename length check": "The filename's total length is too long and may exceed Windows system limits during subsequent processing, causing errors. \nCurrent filename: {} characters, full path: {} characters, translated and saved to the default output: {} characters. \n\nTo avoid subsequent errors, it is recommended to: shorten filenames, shorten folder names, move files to a shorter, outermost folder, and manually specify the output destination. Click Yes to ignore this warning and continue; click No to pause and modify later.",
   "embed_bgm": "Re-embed BGM",
   "Set reference audio": "Set Reference Audio",
   "Creating progress bar, please wait": "Creating progress bar... Please wait.",

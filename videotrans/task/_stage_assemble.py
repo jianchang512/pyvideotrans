@@ -50,10 +50,20 @@ class AssembleMixin:
 
         if not Path(self.cfg.targetdir_mp4).exists():
             return self.set_end(False)
-        
+
+        def _newname(name):
+            new_name=name
+            while True:
+                if not (Path(self.cfg.target_dir).parent / new_name).exists():
+                    return new_name
+                new_name=f'(1){new_name}'
+
         if self.cfg.only_out_mp4:
-            dst=Path(self.cfg.target_dir).parent / Path(self.cfg.targetdir_mp4).name
+            dst  =Path(self.cfg.target_dir).parent
+            name = Path(self.cfg.targetdir_mp4).name
             try:
+                if (dst / name).exists():
+                    dst=dst / _newname(str(name))
                 shutil.move(self.cfg.targetdir_mp4, os.path.normpath(dst))
             except OSError as e:
                 shutil.copy2(self.cfg.targetdir_mp4, os.path.normpath(dst))
@@ -272,10 +282,12 @@ class AssembleMixin:
                 # f"{self.cfg.target_dir}/{self.cfg.noextname}.mp4"
                 if platform.system()=='Windows' and ( len(self.cfg.targetdir_mp4)>258 or len(self.cfg.noextname)>253 ):
                     try:
+                        logger.warning(f'翻译结果绝对路径过长，[{len(self.cfg.targetdir_mp4)=}]，尝试先缩短视频名为[translated{_video_output_ext}] 后再移动，避免出错')
                         shutil.move(tmp_target_mp4, os.path.normpath(f'{self.cfg.target_dir}/translated{_video_output_ext}'))
+                        self.cfg.targetdir_mp4=os.path.normpath(f'{self.cfg.target_dir}/translated{_video_output_ext}')
                         continue_move=False
                     except OSError:
-                        logger.warning(f'复制翻译结果到输出文件夹时，路径超长，尝试缩短视频名为[translated{_video_output_ext}]后仍失败:{self.cfg.targetdir_mp4=}')
+                        logger.warning(f'缩短视频名后移动仍失败:{self.cfg.targetdir_mp4=}')
 
                 if continue_move:
                     shutil.move(tmp_target_mp4, os.path.normpath(self.cfg.targetdir_mp4))
