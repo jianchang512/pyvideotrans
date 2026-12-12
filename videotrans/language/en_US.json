@@ -1236,6 +1236,10 @@
   "AI aggregation platform": "AI LLM Router (&A)",
     "Vulkan acceleration failed. Please try deleting all files into that folder before re-executing": "Vulkan acceleration failed. Please try deleting all files in the [{}/whisper-cpp] folder, \ndownloading https://huggingface.co{} and extracting it into that folder before re-executing",
   "This channel is added and maintained by": "This channel is added and maintained by [{}]. If you have any concerns about fees or security, please directly consult the channel provider. Click the link above to view the usage documentation and obtain an SK",
+  "This channel sends subtitles, context and glossary entries to bf16.ai. The bf16/auto models select a model automatically. Usage may incur charges.": "This channel sends subtitles, context and glossary entries to bf16.ai. The bf16/auto models select a model automatically. Usage may incur charges.",
+  "Save and test": "Save and test",
+  "The translation is incomplete or changed the subtitle numbers or timestamps. Try a smaller batch.": "The translation is incomplete or changed the subtitle numbers or timestamps. Try a smaller batch.",
+  "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.": "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.",
   "No ElevenLabs voices are available to test": "No ElevenLabs voices are available to test"
 
 }

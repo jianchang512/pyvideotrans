@@ -1235,6 +1235,10 @@
   "AI aggregation platform": "聚合平台设置(&A)",
   "Vulkan acceleration failed. Please try deleting all files into that folder before re-executing": "使用Vulkan加速失败，请尝试删掉[{}/whisper-cpp]文件夹内所有文件，\n下载 https://huggingface.co{} 解压到该文件夹内重新执行",
   "This channel is added and maintained by": "该渠道由[{}]添加维护，若有费用、安全疑虑请直接咨询该渠道方。点击上方链接查看使用文档及获取SK",
+  "This channel sends subtitles, context and glossary entries to bf16.ai. The bf16/auto models select a model automatically. Usage may incur charges.": "使用此渠道会将字幕、上下文和术语表发送至 bf16.ai。bf16/auto 系列会自动选择模型。调用可能产生费用。",
+  "Save and test": "保存并测试",
+  "The translation is incomplete or changed the subtitle numbers or timestamps. Try a smaller batch.": "译文不完整，或字幕序号、时间戳有变化。请尝试减少每批翻译的条数。",
+  "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.": "请先取消设置 OPENAI_CUSTOM_HEADERS，以免向 bf16.ai 发送其他服务的请求头。",
   "No ElevenLabs voices are available to test": "没有可供测试的 ElevenLabs 声音"
 
 }

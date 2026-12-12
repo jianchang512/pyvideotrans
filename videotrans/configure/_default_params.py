@@ -6,6 +6,7 @@ from typing import Dict, Any
 
 from videotrans.configure.constants import (
     GEMINI_TTS_MODELS,
+    BF16_MODELS,
     XIAOMI_TTS_MODELS, ELEVENLABS_TTS_MODELS,
     MINIMAXI_TTS_MODELS,
     SILICONFLOW_TTS_MODELS, OPENROUTER_TTS_MODELS, OPENAIRECOGNAPI_MODELS,
@@ -54,6 +55,10 @@ _default = {
         "bailian_model": BAILIAN_MODELS.split(',')[0],
         "bailian_tts_model": "qwen3-tts-flash",
         "bailian_reasoning_effort":"none"
+    },
+    "bf16": {
+        "bf16_key": "",
+        "bf16_model": BF16_MODELS.split(',')[0],
     },
     "chatgpt": {
         # openai chatgpt
