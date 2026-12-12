@@ -52,6 +52,9 @@ class AssembleMixin:
             return self.set_end(False)
         
         if self.cfg.only_out_mp4:
+            # 超长路径回退文件保留在任务目录，避免批量任务覆盖
+            if Path(self.cfg.targetdir_mp4).stem != self.cfg.noextname:
+                return self.set_end(True)
             dst=Path(self.cfg.target_dir).parent / Path(self.cfg.targetdir_mp4).name
             try:
                 shutil.move(self.cfg.targetdir_mp4, os.path.normpath(dst))
@@ -272,7 +275,9 @@ class AssembleMixin:
                 # f"{self.cfg.target_dir}/{self.cfg.noextname}.mp4"
                 if platform.system()=='Windows' and ( len(self.cfg.targetdir_mp4)>258 or len(self.cfg.noextname)>253 ):
                     try:
-                        shutil.move(tmp_target_mp4, os.path.normpath(f'{self.cfg.target_dir}/translated{_video_output_ext}'))
+                        translated_path=os.path.normpath(f'{self.cfg.target_dir}/translated{_video_output_ext}')
+                        shutil.move(tmp_target_mp4, translated_path)
+                        self.cfg.targetdir_mp4=translated_path
                         continue_move=False
                     except OSError:
                         logger.warning(f'复制翻译结果到输出文件夹时，路径超长，尝试缩短视频名为[translated{_video_output_ext}]后仍失败:{self.cfg.targetdir_mp4=}')
