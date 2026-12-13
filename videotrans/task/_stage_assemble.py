@@ -74,9 +74,9 @@ class AssembleMixin:
             except OSError as e:
                 shutil.copy2(self.cfg.targetdir_mp4, os.path.normpath(dst))
                 logger.exception(f'仅输出mp4时清理临时文件移动视频位置出错，跳过 {e}', exc_info=True)
-            
-            if dst.exists():
-                shutil.rmtree(self.cfg.target_dir, ignore_errors=True)
+            else:
+                if dst.exists():
+                    shutil.rmtree(self.cfg.target_dir, ignore_errors=True)
         
         self.set_end(True)
 
