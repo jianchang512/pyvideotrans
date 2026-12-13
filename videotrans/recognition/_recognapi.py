@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import List, Union
 
 import requests
+from videotrans.util._secure_request import secure_request
 from videotrans.configure.excepts import StopRetry, SpeechToTextError
 from videotrans.configure.config import tr, params, app_cfg, logger, settings
 from videotrans.recognition._base import BaseRecogn
@@ -59,7 +60,7 @@ class APIRecogn(BaseRecogn):
         self.signal(
             text=tr("Recognition may take a while, please be patient"))
 
-        res = requests.post(f"{self.api_url}", data={"language": self.detect_language}, files=files, timeout=1200,verify=False)
+        res = secure_request('POST', 'recognapi_recogn', f"{self.api_url}", data={"language": self.detect_language}, files=files, timeout=1200)
         res.raise_for_status()
         content_type = res.headers.get('Content-Type','')
         if 'application/json' not in content_type:

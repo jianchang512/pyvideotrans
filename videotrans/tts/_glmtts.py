@@ -2,6 +2,7 @@ import json
 import logging
 from typing import Union, List, Dict
 import requests
+from videotrans.util._secure_request import secure_request
 from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wait_fixed, before_log, after_log
 
 from videotrans.configure.excepts import StopTask, NO_RETRY_EXCEPT
@@ -36,10 +37,10 @@ class GLMTTS(BaseTTS):
             "watermark_enabled":False
         }
 
-        response = requests.post(url, headers={
+        response = secure_request('POST', 'glmtts_tts', url, headers={
             'Authorization': f'Bearer {params.get("zhipuai_key","")}',
             'Content-Type': 'application/json'
-        }, data=json.dumps(payload), verify=False)
+        }, data=json.dumps(payload))
         if response.status_code in [401,403,404,434]:
             raise StopTask(response.text)
         content_type = response.headers.get('Content-Type')

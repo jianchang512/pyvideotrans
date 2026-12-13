@@ -2,6 +2,7 @@
 import logging
 from typing import Union, Dict, List
 import requests
+from videotrans.util._secure_request import secure_request
 from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
 from videotrans.configure.config import settings, params,  logger
 from videotrans.configure.excepts import NO_RETRY_EXCEPT
@@ -37,7 +38,7 @@ class OpenrouterTTS(BaseTTS):
             "Content-Type": "application/json"
         }
 
-        response = requests.post(url, json=payload, headers=headers,verify=False)
+        response = secure_request('POST', 'openrouter_tts', url, json=payload, headers=headers)
         response.raise_for_status()
         with open(data_item['filename'] + ".mp3", 'wb') as f:
             f.write(response.content)

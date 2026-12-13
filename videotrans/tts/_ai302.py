@@ -2,6 +2,7 @@ import json
 import logging
 from typing import Union, Dict, List
 import requests
+from videotrans.util._secure_request import secure_request
 from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
 from videotrans.configure.config import settings, params,  logger, ROOT_DIR
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopTask
@@ -58,10 +59,10 @@ class AI302(BaseTTS):
             payload['voice'] = get_azure_rolelist(self.language.split('-')[0],data_item['role'])
             payload['provider'] = 'azure'
 
-        response = requests.post('https://api.302.ai/302/v2/audio/tts', headers={
+        response = secure_request('POST', 'ai302_tts', 'https://api.302.ai/302/v2/audio/tts', headers={
             'Authorization': f'Bearer {params.get("ai302_key","")}',
             'Content-Type': 'application/json'
-        }, data=json.dumps(payload), verify=False)
+        }, data=json.dumps(payload))
         if response.status_code in [401,403,402,404]:
             raise StopTask(response.text)
         response.raise_for_status()
