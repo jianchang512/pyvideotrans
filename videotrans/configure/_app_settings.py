@@ -177,7 +177,6 @@ class AppSettings:
             "del_end_punc": True,
             "force_lib": False,
             "hw_decode": False,
-            "bit8": False,# 针对 qwen3-tts和glmasr使用8位量化处理？
             "preset": "slow",
             "ffmpeg_cmd": "",
             "aisendsrt": True,
@@ -189,6 +188,7 @@ class AppSettings:
             "batch_nums": 0,
             "uvr_models": "spleeter",
             "noise_model": "dpdfnet2.onnx",
+            "verify_ssl":False,
 
             "max_audio_speed_rate": 50,
             "max_video_pts_rate": 10,

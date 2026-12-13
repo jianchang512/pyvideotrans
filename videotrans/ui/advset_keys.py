@@ -61,7 +61,7 @@ notices = {
                'uvr_models', 
                'noise_model',
                'batch_nums', 'show_more_settings', 'process_max',
-               'process_max_gpu', 'device_name', 'bit8'],
+               'process_max_gpu', 'device_name',"verify_ssl"],
     'video': ['crf', 'preset', 'video_codec', 'out_video_ext', 'fps_mode', 'force_lib', 'hw_decode', 'ffmpeg_cmd'],
     'whisper': [
         'llm_chunk_size', 'llm_ai_type','llm_resegment',

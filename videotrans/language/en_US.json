@@ -1067,7 +1067,6 @@
     "process_max_gpu_title": "Max Concurrent GPU Tasks [Restart Required]",
     "device_name_title": "Force Compute Device for Heavy Tasks",
     "cjk_len_title": "Max Line Length (CJK Characters)",
-    "bit8_title": "Enable 8-bit Quantization for Qwen3-TTS",
     "other_len_title": "Max Line Length (Non-CJK)",
     "max_audio_speed_rate_title": "Max Audio Speedup Multiplier",
     "max_video_pts_rate_title": "Max Video Slowdown Multiplier",
@@ -1162,7 +1161,6 @@
     "process_max_notice": "Maximum concurrent CPU tasks. Higher values increase speed but consume more RAM; should not exceed total CPU cores.\n(Restart required to apply changes)",
     "process_max_gpu_notice": "Maximum concurrent GPU tasks. Recommended setting is 1 unless you have high-capacity VRAM.\n(Restart required to apply changes)",
     "device_name_notice": "Force heavy tasks to run on a designated device. Do not modify unless you understand the configuration requirements.",
-    "bit8_notice": "Apply 8-bit quantization to Qwen3-TTS to reduce VRAM consumption.",
     "crf_notice": "Constant Rate Factor (CRF) controls compression quality. 0 = lossless (very large file size); 51 = worst quality (smallest file size).",
     "preset_notice": "Balances encoding speed and compression ratio (ultrafast, superfast, veryfast, faster, fast, medium, slow, slower, veryslow). Slower presets produce smaller files at equal quality.",
     "video_codec_notice": "Select libx264 or libx265. H.264 offers broader compatibility; H.265 provides higher compression efficiency and clarity.",
@@ -1236,6 +1234,9 @@
   "AI aggregation platform": "AI LLM Router (&A)",
     "Vulkan acceleration failed. Please try deleting all files into that folder before re-executing": "Vulkan acceleration failed. Please try deleting all files in the [{}/whisper-cpp] folder, \ndownloading https://huggingface.co{} and extracting it into that folder before re-executing",
   "This channel is added and maintained by": "This channel is added and maintained by [{}]. If you have any concerns about fees or security, please directly consult the channel provider. Click the link above to view the usage documentation and obtain an SK",
-  "No ElevenLabs voices are available to test": "No ElevenLabs voices are available to test"
+  "No ElevenLabs voices are available to test": "No ElevenLabs voices are available to test",
+  "verify_ssl_title": "Requests request to verify the SSL certificate",
+  "verify_ssl_notice": "Requests requests to verify the SSL certificate. Verification is disabled by default; selecting this option improves security."
+
 
 }

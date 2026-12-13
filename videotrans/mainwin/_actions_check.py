@@ -125,7 +125,7 @@ class WinActionCheckMixin:
             _itlen = len(it)
             _namelen = len(Path(it).name)
             _total=_itlen+_namelen+12
-            if _total > 259 or _namelen>253:
+            if _total >= 254:
                 reply = QMessageBox.question(
                     self.main,
                     tr("The filename is too long"),

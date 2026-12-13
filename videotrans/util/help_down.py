@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil, os
 import zipfile
 
-from videotrans.configure.config import tr, logger, app_cfg
+from videotrans.configure.config import tr, logger, app_cfg, settings
 from urllib.parse import urlparse
 import threading
 import tqdm
@@ -232,7 +232,7 @@ def down_file_from_hf(local_dir, urls=None, callback=None) -> bool:
 
                 if 'modelscope.cn' in url:
                     proxy = None
-                with session.get(url, headers=headers, stream=True, timeout=(15, 30), verify=False,
+                with session.get(url, headers=headers, stream=True, timeout=(15, 30), verify=settings.get("verify_ssl",False),
                                  proxies=proxy) as response:
                     # 如果不是 200 (OK) 也不是 206 则抛出异常触发重试
                     if response.status_code not in (200, 206):
@@ -321,7 +321,7 @@ def down_zip(local_dir, zip_url, callback=None) -> bool:
                     headers['Range'] = f'bytes={downloaded_size}-'
 
             with session.get(zip_url, headers=headers, stream=True, timeout=(15, 30), proxies=proxy,
-                             verify=False) as response:
+                             verify=settings.get("verify_ssl",False)) as response:
                 if response.status_code not in (200, 206):
                     response.raise_for_status()
 

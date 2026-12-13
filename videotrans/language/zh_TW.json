@@ -1058,7 +1058,6 @@
   "process_max_gpu_title": "GPU同時任務數[重新啟動生效]",
   "device_name_title": "強制指定重型任務執行裝置",
   "cjk_len_title": "中日韓字幕單行字元數",
-  "bit8_title": "為qwen3-tts使用8位量化",
   "other_len_title": "其他語言字幕單行字元數",
   "max_audio_speed_rate_title": "音訊加速最大倍數",
   "max_video_pts_rate_title": "影片慢放最大倍數",
@@ -1151,7 +1150,6 @@
   "process_max_notice": "最大CPU同時任務數，越大越快但可能爆記憶體，最大不應超過cpu核心數\n(修改儲存後重新啟動生效)",
   "process_max_gpu_notice": "GPU任務同時執行數量，除非顯示卡記憶體超大，否則請設為1\n(修改儲存後重新啟動生效)",
   "device_name_notice": "強制指定重型任務執行裝置，不要亂動，除非你知道自己在做什麼",
-  "bit8_notice": "針對qwen3-tts使用8位量化，以減少顯示卡記憶體佔用",
   "crf_notice": "影片轉碼時損失控制，0=無損但影片會超級大，51=品質差檔案小",
   "preset_notice": "主要調節編碼速度和品質的平衡，有 ultrafast、superfast、veryfast、faster、fast、medium、slow、slower、veryslow 選項，編碼速度從快到慢、壓縮率從低到高、影片尺寸從大到小。 ",
   "video_codec_notice": "採用 libx264 編碼或 libx265 編碼，264相容性更好，265壓縮比更大清晰度更高",
@@ -1303,5 +1301,8 @@
   "AI aggregation platform": "聚合平台设置(&A)",
   "Vulkan acceleration failed. Please try deleting all files into that folder before re-executing": "使用Vulkan加速失敗，請嘗試刪掉[{}/whisper-cpp]資料夾內所有檔案，\n下載 https://huggingface.co{} 解壓縮到該資料夾內重新執行",
   "This channel is added and maintained by": "該渠道由[{}]新增維護，若有費用、安全疑慮請直接諮詢該渠道方。點擊上方連結查看使用文件及獲取SK",
-  "No ElevenLabs voices are available to test": "沒有可供測試的 ElevenLabs 聲音"
+  "No ElevenLabs voices are available to test": "沒有可供測試的 ElevenLabs 聲音",
+  "verify_ssl_title": "requests请求校验ssl证书",
+  "verify_ssl_notice": "requests請求校驗ssl證書，預設不校驗，選取可提高安全性"
+
 }

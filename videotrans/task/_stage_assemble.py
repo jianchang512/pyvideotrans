@@ -277,10 +277,10 @@ class AssembleMixin:
         if Path(tmp_target_mp4).exists():
             self.cfg.targetdir_mp4=self.cfg.targetdir_mp4[:-4]+_video_output_ext
             try:
-                # Windows上超长路径会报错 最多允许259(260)个字符，其中文件名字不允许超过 254(255)
+                # Windows上超长路径会报错 最多允许259(260)个字符，其中文件名字不允许超过 254(255), 留些冗余
                 continue_move=True
                 # f"{self.cfg.target_dir}/{self.cfg.noextname}.mp4"
-                if platform.system()=='Windows' and ( len(self.cfg.targetdir_mp4)>258 or len(self.cfg.noextname)>253 ):
+                if platform.system()=='Windows' and  len(self.cfg.targetdir_mp4)>=254:
                     try:
                         logger.warning(f'翻译结果绝对路径过长，[{len(self.cfg.targetdir_mp4)=}]，尝试先缩短视频名为[translated{_video_output_ext}] 后再移动，避免出错')
                         shutil.move(tmp_target_mp4, os.path.normpath(f'{self.cfg.target_dir}/translated{_video_output_ext}'))
