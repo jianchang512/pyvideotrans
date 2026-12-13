@@ -770,7 +770,7 @@ LANG_CODE = {
     # 中东 中亚
     "ar": [
         "ar",
-        "are",
+        "ara",
         "ara",
         "AR",
         "ar",
