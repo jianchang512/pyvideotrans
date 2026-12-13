@@ -39,7 +39,7 @@ def is_srt_string(input_text: str) -> bool:
     text_lines = input_text.splitlines()
     if len(text_lines) < 3:
         return False
-    first_line_pattern = r'^\d{1,2}$'
+    first_line_pattern = r'^\d+$'
     second_line_pattern = r'^\s*?\d{1,2}:\d{1,2}:\d{1,2}(\W\d+)?\s*-->\s*\d{1,2}:\d{1,2}:\d{1,2}(\W\d+)?\s*$'
     if not re.match(first_line_pattern, text_lines[0].strip()) or not re.match(second_line_pattern,
                                                                                 text_lines[1].strip()):
@@ -66,7 +66,8 @@ def ms_to_time_string(*, ms: Union[int, float] = 0, seconds: Union[int, None] = 
         td = timedelta(milliseconds=ms)
     else:
         td = timedelta(seconds=seconds)
-    hours, remainder = divmod(td.seconds, 3600)
+    total_seconds = td.days * 86400 + td.seconds if td.days >= 0 else td.seconds
+    hours, remainder = divmod(total_seconds, 3600)
     minutes, seconds = divmod(remainder, 60)
     milliseconds = td.microseconds // 1000
     return f"{hours:02}:{minutes:02}:{seconds:02}{sepflag}{milliseconds:03}"
@@ -148,6 +149,7 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
                     i += 1
 
             text = ('\n'.join(text_lines)).strip()
+            text = re.sub(r'[^\S\n]*</?br(?=[\s/>])[^>]*>[^\S\n]*', '\n', text, flags=re.IGNORECASE)
             text = re.sub(r'</?[a-zA-Z]+\b[^>]*>', '', text.replace("\r", '').strip(), flags=re.I | re.S)
             text = re.sub(r'\n{2,}', '\n', text, flags=re.I | re.S).strip()
             _srtitem = SrtItem(

@@ -424,6 +424,17 @@ def _extral_zip(zip_path,local_dir):
     local_dir = Path(local_dir)
     FLAT_PREFIXES = ("llama", "crispasr", "audio")
 
+    def _merge_item(item: Path, dest: Path):
+        if item.is_dir():
+            dest.mkdir(parents=True, exist_ok=True)
+            for child in item.iterdir():
+                _merge_item(child, dest / child.name)
+            item.rmdir()
+            return
+        if dest.exists():
+            dest.unlink()
+        shutil.move(str(item), str(dest))
+
     def _is_single_prefixed_dir(root: Path) -> Path | None:
         """如果 root 下只有唯一一个条目，且它是目录，且名字以指定前缀开头，返回该目录；否则返回 None。"""
         entries = list(root.iterdir())
@@ -445,12 +456,12 @@ def _extral_zip(zip_path,local_dir):
             # 平铺：把唯一子目录里的所有内容移到 local_dir
             local_dir.mkdir(parents=True, exist_ok=True)
             for item in single_dir.iterdir():
-                shutil.move(str(item), str(local_dir / item.name))
+                _merge_item(item, local_dir / item.name)
         else:
             # 不符合条件，直接把临时目录里的内容整体搬过去
             local_dir.mkdir(parents=True, exist_ok=True)
             for item in tmp_path.iterdir():
-                shutil.move(str(item), str(local_dir / item.name))
+                _merge_item(item, local_dir / item.name)
 
 
 # 从 modelscope.cn 下载完整模型
