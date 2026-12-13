@@ -4151,7 +4151,7 @@ wheels = [
 
 [[package]]
 name = "pyvideotrans"
-version = "4.20"
+version = "4.21"
 source = { virtual = "." }
 dependencies = [
     { name = "absl-py" },
