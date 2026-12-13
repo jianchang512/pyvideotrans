@@ -82,7 +82,9 @@ def get_video_info(mp4_file, *, video_fps=False, video_scale=False, video_time=F
         "color": "yuv420p"
     }
     try:
-        _duration = out['streams'][0].get('duration')
+        # 时长取自视频流（封面图除外），无视频流时取第一个流，避免音频流在前时得到音频时长
+        _duration_stream = next((s for s in out['streams'] if s.get('codec_type') == 'video' and not s.get('disposition', {}).get('attached_pic')), out['streams'][0])
+        _duration = _duration_stream.get('duration')
         if not _duration:
             result['time'] = int(float(out['format']['duration']) * 1000)            
         elif re.match(r'^\d+(\.\d+)?$', _duration):
