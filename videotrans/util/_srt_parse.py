@@ -91,7 +91,7 @@ def format_time(s_time="", separate=',') -> str:
         ms = t[1].strip()
     else:
         ms = 0
-    hou = f'{int(hou):02}'[-2:]
+    hou = f'{int(hou):02}'
     min = f'{int(min):02}'[-2:]
     sec = f'{int(sec):02}'
     ms = f'{int(str(ms).ljust(3, "0")[:3]):03}'
