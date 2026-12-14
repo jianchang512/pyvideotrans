@@ -95,7 +95,7 @@ AUDIOCPP_ASR_MODELS = {
         "audio_chunk_mode": "none",
         "allow_language_tag": True,
     },
-    "cohere_asr2": {
+    "cohere_asr2:nano": {
         "url": "/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf?download=true",
         "file": "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf",
         "languages": ["ar", "zh", "nl", "en", "fr", "de", "el", "it", "ja", "ko", "pl", "pt", "es","vi"],
@@ -103,6 +103,22 @@ AUDIOCPP_ASR_MODELS = {
         "allow_language_tag": True,
         "max_tokens": 1024
     },
+    "cohere_asr2": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf?download=true",
+        "file": "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
+        "languages": ["ar", "zh", "nl", "en", "fr", "de", "el", "it", "ja", "ko", "pl", "pt", "es","vi"],
+        "audio_chunk_mode": "none",
+        "allow_language_tag": True,
+        "max_tokens": 1024
+    },
+    "confucius4_r2t2": {
+        "url": "/davidxifeng/Confucius4-R2T2-gguf/resolve/main/r2t2-q8_0.gguf?download=true",
+        "file": "Confucius4-R2T2-GGUF/r2t2-q8_0.gguf",
+        "languages": ["zh", "en", "ja", "ko", "de", "fr", "th","id", "vi", "es", "pt", "it", "ru", "ms"],
+        "audio_chunk_mode": "none",
+        "allow_language_tag": True
+    },
+
 
     "moss_transcribe_diarize": {
         "url": "/audio-cpp/audio.cpp-gguf/resolve/main/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf?download=true",
@@ -150,6 +166,7 @@ AUDIOCPP_ASR_MODELS = {
         "max_tokens": 1024
     }
 }
+AUDIOCPP_RETURN_TIMESTAMP=['cohere_asr2','cohere_asr2:nano','nemotron_asr','parakeet_tdt']
 
 # ---------文本模型 字幕翻译模型 =====================================
 GEMINI_MODELS = "gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-pro-latest,gemini-flash-latest"
@@ -341,6 +358,7 @@ AUDIO_CPP_LINUX_VULKAN_HF = "/mortimerme/repocollect/resolve/main/audio-bin-ubun
 AUDIO_CPP_WIN_VULKAN_HF = "/mortimerme/repocollect/resolve/main/audio-bin-windows-x64-vulkan-portable.zip?download=true"
 # win cuda12.4 .zip
 AUDIO_CPP_WIN_HF = "/mortimerme/repocollect/resolve/main/audio-bin-windows-x64-cuda12.4.zip?download=true"
+AUDIOCPP_VAD_URL="/mortimerme/repocollect/resolve/main/silero_vad_16k.safetensors?download=true"
 
 AUDIO_CPP_MELBAND = "/audio-cpp/audio.cpp-gguf/resolve/main/Mel-Band-RoFormer-GGUF/mel-band-roformer-q8_0.gguf?download=true"
 AUDIO_CPP_BS = "/audio-cpp/audio.cpp-gguf/resolve/main/BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf?download=true"

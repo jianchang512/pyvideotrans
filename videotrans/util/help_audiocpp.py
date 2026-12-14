@@ -21,7 +21,7 @@ import requests
 from videotrans import logger
 from videotrans.configure import config
 from videotrans.configure._paths import ROOT_DIR
-from videotrans.configure.constants import AUDIOCPP_ASR_MODELS
+from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_RETURN_TIMESTAMP
 from videotrans.util.help_misc import make_executable
 from videotrans.util.help_role import get_audiocpp_rolelist
 
@@ -160,6 +160,9 @@ class Audio_Server:
 
         data = get_audiocpp_rolelist() | AUDIOCPP_ASR_MODELS
         for name, it in data.items():
+            # 带原生字级时间戳的通过cli执行
+            if name in AUDIOCPP_RETURN_TIMESTAMP:
+                continue
             model = {
                 "id": name,
                 "family": name,
