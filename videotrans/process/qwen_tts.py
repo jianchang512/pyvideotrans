@@ -20,13 +20,6 @@ def qwen3tts_fun(
         **kw
 ) -> Tuple[bool, Union[str, None]]:
     quant=None
-    import torch
-    if kw.get('bit8'):
-        import copyreg
-        copyreg.pickle(type({}.keys()), lambda k: (list, (list(k),)))
-        copyreg.pickle(type({}.items()), lambda it: (list, (list(it),)))
-        from transformers4576 import BitsAndBytesConfig
-        quant = BitsAndBytesConfig(load_in_8bit=True)  if torch.cuda.is_available() else None
     from videotrans.util.help_role import get_qwenttslocal_rolelist
     import soundfile as sf
     from qwen_tts import Qwen3TTSModel

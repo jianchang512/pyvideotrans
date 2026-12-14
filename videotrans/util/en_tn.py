@@ -317,6 +317,8 @@ class EnglishNormalizer:
 
     # 此方法用于规范化文本中的数字，如将数字转换为单词，移除逗号等操作。
     def normalize_numbers(self, text: str) -> str:
+        # 将文本开头或空白、左括号、赋值符、引号后的数字负号替换为英文 minus
+        text = re.sub(r"(?<![^\s(\[{=\"'])-(?=[0-9])", "minus ", text)
         # 在通用逗号移除前替换欧元金额，以保留小数逗号
         text = re.sub(EURO_RE, self._expand_euros, text)
         # 使用正则表达式替换匹配的数字和逗号，调用 self._remove_commas 方法

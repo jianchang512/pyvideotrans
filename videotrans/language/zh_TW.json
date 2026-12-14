@@ -725,7 +725,7 @@
   "clone_dubb_tips1": "使用clone角色語音仿音時，推薦選單-工具-進階選項-語音辨識參數區域，最短語音持續毫秒大於等於3000，最長語音時間長度秒大於5. ",
   "clone_dubb_tips2": "同時選取分離人聲背景聲.",
   "The filename is too long": "檔名或路徑可能太長了！",
-  "Filename length check": "檔名的“總長度”較長，在後續複雜處理時可能超過系統限制而出錯。\n當前檔名：{} 個字, 路徑加檔案共：{} 個字\n\n為避免後續出錯，建議：改短檔名，縮短資料夾的名字，將檔案移動到更外層更簡短的資料夾中。\n\n點選 Yes 忽略該警告繼續執行， 點選 No 暫停後去修改",
+  "Filename length check": "「檔案名稱的「總長度」較長，後續處理時可能超過Windows系統限製而出錯。\n當前檔案名稱：{} 個字, 完整路徑：{} 個字，翻譯後儲存到預設輸出後: {} 個字\n\n為避免後續出錯，建議：改短檔案名稱、縮短資料夾的名字、將檔案移轉至更外層為更簡短的資料夾中。暫停後去修改",
   "embed_bgm": "重新嵌入背景聲",
   "Set reference audio": "設定參考音訊",
   "Creating progress bar, please wait": "正在建立進度條，請稍等...",
@@ -1058,7 +1058,6 @@
   "process_max_gpu_title": "GPU同時任務數[重新啟動生效]",
   "device_name_title": "強制指定重型任務執行裝置",
   "cjk_len_title": "中日韓字幕單行字元數",
-  "bit8_title": "為qwen3-tts使用8位量化",
   "other_len_title": "其他語言字幕單行字元數",
   "max_audio_speed_rate_title": "音訊加速最大倍數",
   "max_video_pts_rate_title": "影片慢放最大倍數",
@@ -1151,7 +1150,6 @@
   "process_max_notice": "最大CPU同時任務數，越大越快但可能爆記憶體，最大不應超過cpu核心數\n(修改儲存後重新啟動生效)",
   "process_max_gpu_notice": "GPU任務同時執行數量，除非顯示卡記憶體超大，否則請設為1\n(修改儲存後重新啟動生效)",
   "device_name_notice": "強制指定重型任務執行裝置，不要亂動，除非你知道自己在做什麼",
-  "bit8_notice": "針對qwen3-tts使用8位量化，以減少顯示卡記憶體佔用",
   "crf_notice": "影片轉碼時損失控制，0=無損但影片會超級大，51=品質差檔案小",
   "preset_notice": "主要調節編碼速度和品質的平衡，有 ultrafast、superfast、veryfast、faster、fast、medium、slow、slower、veryslow 選項，編碼速度從快到慢、壓縮率從低到高、影片尺寸從大到小。 ",
   "video_codec_notice": "採用 libx264 編碼或 libx265 編碼，264相容性更好，265壓縮比更大清晰度更高",
@@ -1307,5 +1305,8 @@
   "Save and test": "儲存並測試",
   "The translation is incomplete or changed the subtitle numbers or timestamps. Try a smaller batch.": "譯文不完整，或字幕序號、時間戳有變化。請嘗試減少每批翻譯的條數。",
   "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.": "請先取消設定 OPENAI_CUSTOM_HEADERS，以免向 bf16.ai 傳送其他服務的請求標頭。",
-  "No ElevenLabs voices are available to test": "沒有可供測試的 ElevenLabs 聲音"
+  "No ElevenLabs voices are available to test": "沒有可供測試的 ElevenLabs 聲音",
+  "verify_ssl_title": "requests请求校验ssl证书",
+  "verify_ssl_notice": "requests請求校驗ssl證書，預設不校驗，選取可提高安全性"
+
 }

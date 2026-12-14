@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil, os
 import zipfile
 
-from videotrans.configure.config import tr, logger, app_cfg
+from videotrans.configure.config import tr, logger, app_cfg, settings
 from urllib.parse import urlparse
 import threading
 import tqdm
@@ -232,7 +232,7 @@ def down_file_from_hf(local_dir, urls=None, callback=None) -> bool:
 
                 if 'modelscope.cn' in url:
                     proxy = None
-                with session.get(url, headers=headers, stream=True, timeout=(15, 30), verify=False,
+                with session.get(url, headers=headers, stream=True, timeout=(15, 30), verify=settings.get("verify_ssl",False),
                                  proxies=proxy) as response:
                     # 如果不是 200 (OK) 也不是 206 则抛出异常触发重试
                     if response.status_code not in (200, 206):
@@ -321,7 +321,7 @@ def down_zip(local_dir, zip_url, callback=None) -> bool:
                     headers['Range'] = f'bytes={downloaded_size}-'
 
             with session.get(zip_url, headers=headers, stream=True, timeout=(15, 30), proxies=proxy,
-                             verify=False) as response:
+                             verify=settings.get("verify_ssl",False)) as response:
                 if response.status_code not in (200, 206):
                     response.raise_for_status()
 
@@ -424,6 +424,17 @@ def _extral_zip(zip_path,local_dir):
     local_dir = Path(local_dir)
     FLAT_PREFIXES = ("llama", "crispasr", "audio")
 
+    def _merge_item(item: Path, dest: Path):
+        if item.is_dir():
+            dest.mkdir(parents=True, exist_ok=True)
+            for child in item.iterdir():
+                _merge_item(child, dest / child.name)
+            item.rmdir()
+            return
+        if dest.exists():
+            dest.unlink()
+        shutil.move(str(item), str(dest))
+
     def _is_single_prefixed_dir(root: Path) -> Path | None:
         """如果 root 下只有唯一一个条目，且它是目录，且名字以指定前缀开头，返回该目录；否则返回 None。"""
         entries = list(root.iterdir())
@@ -445,12 +456,12 @@ def _extral_zip(zip_path,local_dir):
             # 平铺：把唯一子目录里的所有内容移到 local_dir
             local_dir.mkdir(parents=True, exist_ok=True)
             for item in single_dir.iterdir():
-                shutil.move(str(item), str(local_dir / item.name))
+                _merge_item(item, local_dir / item.name)
         else:
             # 不符合条件，直接把临时目录里的内容整体搬过去
             local_dir.mkdir(parents=True, exist_ok=True)
             for item in tmp_path.iterdir():
-                shutil.move(str(item), str(local_dir / item.name))
+                _merge_item(item, local_dir / item.name)
 
 
 # 从 modelscope.cn 下载完整模型

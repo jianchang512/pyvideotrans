@@ -19,12 +19,7 @@ def higgs_fun(
     quant=None
     import torch
     import torchaudio
-    from transformers import AutoModelForCausalLM, AutoTokenizer,BitsAndBytesConfig
-    if kw.get('bit8'):
-        import copyreg
-        copyreg.pickle(type({}.keys()), lambda k: (list, (list(k),)))
-        copyreg.pickle(type({}.items()), lambda it: (list, (list(it),)))
-        quant = BitsAndBytesConfig(load_in_8bit=True)  if torch.cuda.is_available() else None
+    from transformers import AutoModelForCausalLM, AutoTokenizer
     from videotrans.util.help_role import get_f5tts_role
     from videotrans.util.help_misc import vail_file
 

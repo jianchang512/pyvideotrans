@@ -110,14 +110,6 @@ def _assign_speakers(
     return final
 
 
-def _map_speakers(diarizations):
-    speaker_list = sorted(list(set(d['speaker'] for d in diarizations)))
-    spk_map = {spk: f'spk{i}' for i, spk in enumerate(speaker_list)}
-    for d in diarizations:
-        d['speaker'] = spk_map.get(d['speaker'], 'spk0')
-    logger.debug(f'原始说话人排序后：{speaker_list=}')
-    logger.debug(f'映射为新说话人标识：{spk_map=}')
-    return diarizations
 
 """
 raw_output=[{'start': seconds:float, 'end': seconds:float, 'speaker': spk\d+},...]
@@ -169,23 +161,21 @@ def nemo3diar_speakers(*, input_file, subtitles_file: str, speak_file: str, **kw
             return False,response.text
         result=[]
         for chunk in response.iter_lines(decode_unicode=True):
-            print(f'{chunk=}')
             if "batch.transcription.result" in chunk:
                 data = json.loads(chunk.split(": ")[-1])["speaker_turns"]
-                print(f'{data=}')
                 for it in data:
                     result.append({
                         "start":it["start_sample"]/16000,
                         "end":it["end_sample"]/16000,
                         "speaker":it["speaker_id"].replace("speaker_","spk")
                     })
-        logger.debug(f'说话人分离原始返回结果:{result=}')
+
         if not result:
             return False, "0 speakers"
         diarizations = _normalize_diarizations(result)
         diar_list = [[d['times'], d['speaker']] for d in diarizations]
         output = _assign_speakers(subtitles, diar_list)
-        logger.debug(f'说话人分离成功结束,识别出 {len(set(output))} 个说话人,耗时:{int(time.time() - _st)}s')
+        logger.debug(f'说话人分离并匹配字幕成功结束, {len(output)} 个有效说话人{output=},耗时:{int(time.time() - _st)}s')
         if output:
             Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
             return True, None
@@ -219,7 +209,7 @@ def cam_speakers(*, input_file, subtitles_file: str, speak_file: str, num_speake
         )
         diar_list = [[d['times'], d['speaker']] for d in diarizations]
         output = _assign_speakers(subtitles, diar_list)
-        logger.debug(f'说话人分离成功结束,识别出 {len(set(output))} 个说话人,耗时:{int(time.time() - _st)}s')
+        logger.debug(f'说话人分离并匹配字幕成功结束， {len(output)} 个有效说话人{output=},耗时:{int(time.time() - _st)}s')
         if output:
             Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
             return True, None
@@ -298,7 +288,7 @@ def pyannote_speakers(*, input_file, subtitles_file: str, speak_file: str, num_s
             return False, "Unkonw error"
         diar_list = [[d['times'], d['speaker']] for d in diarizations]
         output = _assign_speakers(subtitles, diar_list)
-        logger.debug(f'说话人分离成功结束,识别出个 {len(set(output))} 说话人,耗时:{int(time.time() - _st)}s')
+        logger.debug(f'说话人分离并匹配字幕成功结束， {len(output)} 个有效说话人{output=},耗时:{int(time.time() - _st)}s')
         if output:
             Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
             return True, None
@@ -388,7 +378,7 @@ def built_speakers(*, input_file, subtitles_file: str, speak_file: str, num_spea
             return False, 'Unknow error'
         diar_list = [[d['times'], d['speaker']] for d in diarizations]
         output = _assign_speakers(subtitles, diar_list)
-        logger.debug(f'说话人分离成功结束,识别出个 {len(set(output))} 说话人,耗时：{int(time.time() - _st)}s')
+        logger.debug(f'说话人分离并匹配字幕成功结束， {len(output)} 个有效说话人{output=},耗时：{int(time.time() - _st)}s')
         if output:
             Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
             return True, None

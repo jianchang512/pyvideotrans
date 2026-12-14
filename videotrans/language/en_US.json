@@ -725,7 +725,7 @@
   "clone_dubb_tips1": "When using voice clone: Set min speech duration >=3000ms and max speech duration >5s in Tools/Options -> Advanced -> ASR Settings. ",
   "clone_dubb_tips2": "Check Separate Vocal/BGM .",
   "The filename is too long": "File path or name exceeds character limit!",
-  "Filename length check": "Total file path length is long and may exceed OS limits during processing.\nFilename length: {} chars, Full path: {} chars.\n\nRecommendation: Shorten file/folder names or move file closer to drive root.\n\nClick Yes to ignore and continue, Click No to pause and modify path.",
+  "Filename length check": "The filename's total length is too long and may exceed Windows system limits during subsequent processing, causing errors. \nCurrent filename: {} characters, full path: {} characters, translated and saved to the default output: {} characters. \n\nTo avoid subsequent errors, it is recommended to: shorten filenames, shorten folder names, move files to a shorter, outermost folder, and manually specify the output destination. Click Yes to ignore this warning and continue; click No to pause and modify later.",
   "embed_bgm": "Re-embed BGM",
   "Set reference audio": "Set Reference Audio",
   "Creating progress bar, please wait": "Creating progress bar... Please wait.",
@@ -1067,7 +1067,6 @@
     "process_max_gpu_title": "Max Concurrent GPU Tasks [Restart Required]",
     "device_name_title": "Force Compute Device for Heavy Tasks",
     "cjk_len_title": "Max Line Length (CJK Characters)",
-    "bit8_title": "Enable 8-bit Quantization for Qwen3-TTS",
     "other_len_title": "Max Line Length (Non-CJK)",
     "max_audio_speed_rate_title": "Max Audio Speedup Multiplier",
     "max_video_pts_rate_title": "Max Video Slowdown Multiplier",
@@ -1162,7 +1161,6 @@
     "process_max_notice": "Maximum concurrent CPU tasks. Higher values increase speed but consume more RAM; should not exceed total CPU cores.\n(Restart required to apply changes)",
     "process_max_gpu_notice": "Maximum concurrent GPU tasks. Recommended setting is 1 unless you have high-capacity VRAM.\n(Restart required to apply changes)",
     "device_name_notice": "Force heavy tasks to run on a designated device. Do not modify unless you understand the configuration requirements.",
-    "bit8_notice": "Apply 8-bit quantization to Qwen3-TTS to reduce VRAM consumption.",
     "crf_notice": "Constant Rate Factor (CRF) controls compression quality. 0 = lossless (very large file size); 51 = worst quality (smallest file size).",
     "preset_notice": "Balances encoding speed and compression ratio (ultrafast, superfast, veryfast, faster, fast, medium, slow, slower, veryslow). Slower presets produce smaller files at equal quality.",
     "video_codec_notice": "Select libx264 or libx265. H.264 offers broader compatibility; H.265 provides higher compression efficiency and clarity.",
@@ -1240,6 +1238,9 @@
   "Save and test": "Save and test",
   "The translation is incomplete or changed the subtitle numbers or timestamps. Try a smaller batch.": "The translation is incomplete or changed the subtitle numbers or timestamps. Try a smaller batch.",
   "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.": "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.",
-  "No ElevenLabs voices are available to test": "No ElevenLabs voices are available to test"
+  "No ElevenLabs voices are available to test": "No ElevenLabs voices are available to test",
+  "verify_ssl_title": "Requests request to verify the SSL certificate",
+  "verify_ssl_notice": "Requests requests to verify the SSL certificate. Verification is disabled by default; selecting this option improves security."
+
 
 }

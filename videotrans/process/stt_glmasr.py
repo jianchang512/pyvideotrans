@@ -14,13 +14,7 @@ def glmasr_asr(
         **kw
 ):
     quant=None
-    import torch
-    from transformers import AutoProcessor, GlmAsrForConditionalGeneration,BitsAndBytesConfig
-    if kw.get('bit8'):
-        import copyreg
-        copyreg.pickle(type({}.keys()), lambda k: (list, (list(k),)))
-        copyreg.pickle(type({}.items()), lambda it: (list, (list(it),)))
-        quant = BitsAndBytesConfig(load_in_8bit=True)  if torch.cuda.is_available() else None
+    from transformers import AutoProcessor, GlmAsrForConditionalGeneration
     from videotrans.process._stt_utils import _write_log
 
     processor = AutoProcessor.from_pretrained(local_dir)
