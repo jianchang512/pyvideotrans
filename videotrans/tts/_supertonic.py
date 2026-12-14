@@ -55,6 +55,9 @@ class SupertonicTTS(BaseTTS):
                     if vail_file(item['filename']):
                         ok+=1
                         continue
+                    if not item.get('text', '').strip():
+                        ok += 1
+                        continue
                     role=item.get('role','F1')
                     style = load_voice_style([f"{self.local_dir}/voice_styles/{role}.json"], verbose=False)
                     wav, duration = text_to_speech(

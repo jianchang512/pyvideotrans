@@ -80,6 +80,9 @@ class AudiocppTTS(BaseTTS):
                 if vail_file(item['filename']):
                     ok += 1
                     continue
+                if not item.get('text', '').strip():
+                    ok += 1
+                    continue
                 ref_wav, ref_text = self.get_ref_wav(item)
 
                 try:
