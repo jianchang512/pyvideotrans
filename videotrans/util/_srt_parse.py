@@ -17,7 +17,7 @@ def process_text_to_srt_str(input_text: str) -> str:
     text_str_list = []
     for line in text_lines:
         if len(line) > 50:
-            split_lines = re.split(r'(?<=[,.，。])', line)
+            split_lines = re.split(r'(?<=[,.!?;，。！？；])(?![,.!?;，。！？；])', line)
             text_str_list.extend([l.strip() for l in split_lines if l.strip()])
         else:
             text_str_list.append(line)
