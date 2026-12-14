@@ -24,6 +24,12 @@ def _verbose_json_model(name: str) -> bool:
     return (name or '').strip().lower() == 'whisper-1'
 
 
+def _language_kwargs(detect_language):
+    if detect_language and detect_language.lower() != 'auto':
+        return {'language': detect_language.split('-')[0]}
+    return {}
+
+
 @dataclass(repr=False)
 class OpenaiAPIRecogn(BaseRecogn):
 
@@ -70,7 +76,7 @@ class OpenaiAPIRecogn(BaseRecogn):
                     file=(os.path.basename(self.audio_file), file.read()),
                     model=self.model_name,
                     prompt=params.get('openairecognapi_prompt', ''),
-                    language=self.detect_language.split('-')[0],
+                    **_language_kwargs(self.detect_language),
                     response_format="verbose_json",
                     #chunking_strategy='auto',
                     timestamp_granularities=["segment"]
@@ -109,7 +115,7 @@ class OpenaiAPIRecogn(BaseRecogn):
                     model=self.model_name,
                     prompt=params.get('openairecognapi_prompt', ''),
                     # timeout=7200,
-                    language=self.detect_language.split('-')[0],
+                    **_language_kwargs(self.detect_language),
                     response_format="json"
                 )
                 if not hasattr(transcript, 'text') or not transcript.text or not transcript.text.strip():
@@ -131,7 +137,7 @@ class OpenaiAPIRecogn(BaseRecogn):
             transcript = client.audio.transcriptions.create(
                 file=(os.path.basename(self.audio_file), file.read()),
                 model=self.model_name,
-                language=self.detect_language.split('-')[0],
+                **_language_kwargs(self.detect_language),
                 chunking_strategy="auto",
                 response_format="diarized_json"
             )
