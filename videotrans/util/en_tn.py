@@ -358,6 +358,8 @@ class EnglishNormalizer:
         text = re.sub(POUND_RE, self._expand_pounds, text)
         # 在 ASCII 转换移除欧元符号前扩展欧元金额
         text = re.sub(EURO_RE, self._expand_euros, text)
+        # 先保留数学负号，避免 ASCII 转换丢失负号或拼接两侧的数字
+        text = text.replace("\u2212", "-")
         # 将文本转换为 ASCII 码表示形式
         text = self.convert_to_ascii(text)
         # 将文本转换为小写形式

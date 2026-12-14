@@ -7,6 +7,9 @@ from videotrans.util.en_tn import EnglishNormalizer
     "text, expected",
     [
         ("-5", "minus five"),
+        ("−5", "minus five"),
+        ("It was −3.5 degrees.", "it was minus three point five degrees."),
+        ("x=−2", "x=minus two"),
         ("-3.5", "minus three point five"),
         (
             "The temperature is -3.5 degrees.",
@@ -26,6 +29,7 @@ def test_unary_minus_is_spoken(text, expected):
     "text",
     [
         "1-5",
+        "1−5",
         "10-20",
         "2026-12-12",
         "COVID-19",
