@@ -481,7 +481,7 @@ LANG_CODE = {
         "PT-BR",  # deepl
         "pt",  # 腾讯
         "pt",  # ott
-        "pt",  # 微软
+        "pt-br",  # 微软
         "Portuguese (Brazilian)",  # AI
         "pt",  # 阿里
         "pt",  # qwen-mt
