@@ -111,7 +111,7 @@ LANGUAGE_FIRERED3 = {
     "ar": "Arabic",
     "yue": "Cantonese",
     "zh": "Chinese",
-    "cz": "Czech",
+    "cs": "Czech",
     "nl": "Dutch",
     "en": "English",
     "fr": "French",
