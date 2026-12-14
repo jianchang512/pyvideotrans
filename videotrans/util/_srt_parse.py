@@ -151,6 +151,7 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
             text = ('\n'.join(text_lines)).strip()
             text = re.sub(r'[^\S\n]*</?br(?=[\s/>])[^>]*>[^\S\n]*', '\n', text, flags=re.IGNORECASE)
             text = re.sub(r'</?[a-zA-Z]+\b[^>]*>', '', text.replace("\r", '').strip(), flags=re.I | re.S)
+            text = re.sub(r'<(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}>', '', text)
             text = re.sub(r'\n{2,}', '\n', text, flags=re.I | re.S).strip()
             _srtitem = SrtItem(
                 line=len(srt_list) + 1,
