@@ -172,8 +172,8 @@ STANDARDCOMPUTE_MODELS = "StandardCompute,deepseek/deepseek-v4.1-flash,deepseek/
 UBERLLM_MODELS = "deepseek/deepseek-v4.1-flash,deepseek/deepseek-v4-pro,qwen/qwen3.5-flash,openai/gpt-5.4-mini,openai/gpt-5.5,anthropic/claude-haiku-4.5,anthropic/claude-sonnet-4.6,google/gemini-3.8-flash"
 # Vendor-prefixed ids from https://router.requesty.ai/v1/models (2026-11-15), without google/gemini-2.5-flash (shut down 2026-12-01).
 REQUESTY_MODELS = "openai/gpt-5.4-mini,openai/gpt-5.4,anthropic/claude-haiku-4-5,anthropic/claude-sonnet-5,google/gemini-3.5-flash,deepseek/deepseek-chat"
-# Vendor-prefixed ids from https://api.trustedrouter.com/v1/models (2026-11-15); "trustedrouter/auto" is the routed model.
-TRUSTEDROUTER_MODELS = "deepseek/deepseek-v4-flash,trustedrouter/auto,deepseek/deepseek-v4-pro,qwen/qwen3.5-flash,openai/gpt-5.4-mini,anthropic/claude-haiku-4.5,anthropic/claude-sonnet-4.5,google/gemini-3.8-flash"
+# Vendor-prefixed ids from https://api.trustedrouter.com/v1/models (2026-11-15); "trustedrouter/auto" is the routed model; anthropic/claude-sonnet-4.5 replaced by anthropic/claude-sonnet-5.5 (retired 2026-11-30, checked 2026-12-13).
+TRUSTEDROUTER_MODELS = "deepseek/deepseek-v4-flash,trustedrouter/auto,deepseek/deepseek-v4-pro,qwen/qwen3.5-flash,openai/gpt-5.4-mini,anthropic/claude-haiku-4.5,anthropic/claude-sonnet-5.5,google/gemini-3.8-flash"
 # OpenLLM chain aliases; provider models are listed by GET /v1/models as "<provider>/<model>" (https://docs.openllm.sh).
 OPENLLM_MODELS = "lite,plus,ultra"
 # Unprefixed ids from https://aigrow.gg/v1/models (2026-11-21), which lists every model with its price and needs no key.
