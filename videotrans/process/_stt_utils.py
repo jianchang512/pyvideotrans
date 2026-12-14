@@ -313,7 +313,7 @@ def _resegment(texts, language='en', max_speech_ms=6000, min_speech_ms=3000, log
     # 最后剩余
     if current_chunk:
         # 距离前面空隙需要小于2s，否则必须断句独立一句，无论长短
-        _prev_diff= final_segments[-1]['end'] - chunk_start_ms if final_segments else 0
+        _prev_diff= chunk_start_ms - final_segments[-1]['end'] if final_segments else 0
         if final_segments and _prev_diff<2000  and prev_word_end_ms-chunk_start_ms< min_speech_ms:
             final_segments[-1]['text']+= (" " if use_space else '')+build_text(current_chunk)
             final_segments[-1]['end']=prev_word_end_ms
@@ -342,7 +342,7 @@ def _resegment(texts, language='en', max_speech_ms=6000, min_speech_ms=3000, log
             _merged.append(seg)
             continue
         # 距离前面间隙大于2s，强制断句
-        if _merged[-1]['end'] - seg['start']>=2000:
+        if seg['start'] - _merged[-1]['end']>=2000:
             _merged.append(seg)
             print(f'距离前面间隙大于2s，无视其他规则，强制断句:{seg=}')
             continue
