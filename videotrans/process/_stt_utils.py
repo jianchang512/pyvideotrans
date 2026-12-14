@@ -264,8 +264,12 @@ def _resegment(texts, language='en', max_speech_ms=6000, min_speech_ms=3000, log
             pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
             current_duration = prev_word_end_ms - chunk_start_ms if prev_word_end_ms else 0
 
+            # 如果距离前面间隙大于2s，可能已更换了说话人或停顿过久，也必须切断
+            if  pause_ms >= 2000:
+                should_split = True
+                print(f'距离前面间隙大于2s[{pause_ms=}]，无视其他规则，强制断句:{current_chunk=}')
             # 间隙大于0
-            if pause_ms > 0 and len(current_chunk) >= _min_words and current_duration >= min_speech_ms:
+            elif pause_ms > 0 and len(current_chunk) >= _min_words and current_duration >= min_speech_ms:
                 # 遇到强标点结束
                 if has_punc(prev_word_text, end_punc):
                     should_split = True
@@ -285,8 +289,8 @@ def _resegment(texts, language='en', max_speech_ms=6000, min_speech_ms=3000, log
             # 仍未找到断句，再次弱化判断，可能 pause_ms 是0，但存在标点，也切
             if not should_split and current_duration >= min_speech_ms and has_punc(prev_word_text, end_punc | _comma_punc):
                 should_split = True
-            # 上个结尾是小数或数字，当前开头是数字，不断句
-            if should_split and _continues_number(prev_word_text, w_text):
+            # 上个结尾是小数或数字，当前开头是数字，不断句,必须间隙小于 1500ms，否则也仍然继续断句
+            if should_split and pause_ms<2000 and  _continues_number(prev_word_text, w_text):
                 should_split=False
         if should_split:
             # 结算当前子句
@@ -308,10 +312,14 @@ def _resegment(texts, language='en', max_speech_ms=6000, min_speech_ms=3000, log
 
     # 最后剩余
     if current_chunk:
-        if final_segments and prev_word_end_ms-chunk_start_ms< min_speech_ms:
+        # 距离前面空隙需要小于2s，否则必须断句独立一句，无论长短
+        _prev_diff= final_segments[-1]['end'] - chunk_start_ms if final_segments else 0
+        if final_segments and _prev_diff<2000  and prev_word_end_ms-chunk_start_ms< min_speech_ms:
             final_segments[-1]['text']+= (" " if use_space else '')+build_text(current_chunk)
             final_segments[-1]['end']=prev_word_end_ms
         else:
+            if _prev_diff>=2000:
+                print(f'距离前面间隙大于2s，无视其他规则，强制断句:{current_chunk=}')
             final_segments.append({
                 'text': build_text(current_chunk),
                 'start': chunk_start_ms,
@@ -333,6 +341,12 @@ def _resegment(texts, language='en', max_speech_ms=6000, min_speech_ms=3000, log
         if _last_duration >= max_speech_ms and idx < _len - 1:
             _merged.append(seg)
             continue
+        # 距离前面间隙大于2s，强制断句
+        if _merged[-1]['end'] - seg['start']>=2000:
+            _merged.append(seg)
+            print(f'距离前面间隙大于2s，无视其他规则，强制断句:{seg=}')
+            continue
+            
 
         # 其他情况合并进前面
         _merged[-1]['text'] += (' ' if use_space else '') + seg['text']
