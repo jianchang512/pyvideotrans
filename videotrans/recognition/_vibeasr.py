@@ -50,7 +50,8 @@ class VibeasrRecogn(BaseRecogn):
             "model_name": self.model_name,
             "local_dir":self.local_dir,
             "hotword":settings.get('hotwords'),
-            "detect_language":self.detect_language
+            "detect_language":self.detect_language,
+            "is_for_clone":self.is_for_clone
         }
         from videotrans.process.stt_vibeasr import videasr_fun
         jsdata = self._new_process(callback=videasr_fun, title=title,  kwargs=kwargs)

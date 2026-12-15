@@ -162,7 +162,8 @@ class SpeechToText(BaseTask):
             is_cuda=self.cfg.is_cuda,
             subtitle_type=0,
             max_speakers=self.max_speakers,
-            trk=self
+            trk=self,
+            is_for_clone=False
         )
         if not raw_subtitles or len(raw_subtitles) < 1:
             raise SpeechToTextError(self.cfg.basename + tr('recogn result is empty'))

@@ -79,7 +79,8 @@ class FasterAll(BaseRecogn):
             "temperature":settings.get('temperature'),
             "compression_ratio_threshold":float(settings.get('compression_ratio_threshold',2.4)),
             "max_speech_ms":_max_speech,
-            "min_speech_ms":_min_speech
+            "min_speech_ms":_min_speech,
+            "is_for_clone":self.is_for_clone
         }
         from videotrans.process.stt_openai import openai_whisper
         raws=self._new_process(callback=openai_whisper,title=title,kwargs=kwargs)
@@ -126,9 +127,11 @@ class FasterAll(BaseRecogn):
             "min_silence_duration_ms":max(int(settings.get('min_silence_duration_ms', 600)), 100),
             "uuid":self.uuid,
             "device_name":device,
-            "subtitle_srt":subtitle_srt
+            "subtitle_srt":subtitle_srt,
+            "is_for_clone":self.is_for_clone
         }
         if self.recogn2pass:
+            kwargs["is_for_clone"]=False
             # 2次识别， 生成简短的字幕
             kwargs['recogn2_max_speech'] = max(int(float(settings.get('max_speech_duration_s2', 1)) * 1000),500)
             kwargs['recogn2_min_speech'] = max(int(float(settings.get('min_speech_duration_ms2',200))),200)

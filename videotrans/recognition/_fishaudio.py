@@ -11,7 +11,7 @@ from pydub import AudioSegment
 
 from videotrans.configure.config import tr, params, settings, logger
 from videotrans.configure.excepts import SpeechToTextError
-from videotrans.process._stt_utils import _resegment
+from videotrans.process._stt_utils import resegment,resegment_for_clone
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util._ffmpeg_runner import runffmpeg
@@ -85,4 +85,5 @@ class FishAudioApiRecogn(BaseRecogn):
         max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
         if max_speech<=min_speech:
             max_speech=min_speech+1000
-        return _resegment(text_words, language, max_speech, min_speech, logs_file=None)
+        reseg_fun=resegment_for_clone if self.is_for_clone else resegment
+        return reseg_fun(text_words, language, max_speech, min_speech, logs_file=None)

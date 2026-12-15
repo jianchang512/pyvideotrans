@@ -87,6 +87,7 @@ class QwenasrlocalRecogn(BaseRecogn):
             "max_speech_ms":_max_speech,
             "device_name":device,
             "force_align":self.detect_language in align_language,
+            "is_for_clone":self.is_for_clone,
             "detect_language":self.detect_language.split('-')[0] if self.detect_language not in ['auto',"",None] else None
         }
         from videotrans.process.stt_qwen import qwen3asr_fun

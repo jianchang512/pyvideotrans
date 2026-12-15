@@ -109,7 +109,8 @@ def run(*,
         subtitle_type=0,
         max_speakers=-1,
         recogn2pass=False,
-        trk=None
+        trk=None,
+        is_for_clone=False #识别结果是否用于语音克隆，控制是否遵守最短语音时长
         ) -> Union[List[SrtItem], None]:
     """
 
@@ -139,7 +140,8 @@ def run(*,
         "subtitle_type": subtitle_type,
         "recogn_type": recogn_type,
         "max_speakers": max_speakers,
-        "recogn2pass": recogn2pass
+        "recogn2pass": recogn2pass,
+        "is_for_clone":is_for_clone
     }
     logger.debug(f'语音识别前参数:{kwargs}')
     from videotrans.recognition._base import BaseRecogn

@@ -52,7 +52,8 @@ class MossRecogn(BaseRecogn):
             "cache_folder": self.cache_folder,
             "hotword":settings.get('hotwords',''),
             "device_name":device,
-            "local_dir":self.local_dir
+            "local_dir":self.local_dir,
+            "is_for_clone":self.is_for_clone
         }
         from videotrans.process.stt_mossasr import mosstrans_asr
         jsdata = self._new_process(callback=mosstrans_asr, title=title,  kwargs=kwargs)

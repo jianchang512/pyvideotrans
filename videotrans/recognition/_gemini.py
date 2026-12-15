@@ -2,7 +2,7 @@ import logging
 import random
 
 import httpx,time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Union
 
@@ -12,12 +12,11 @@ from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_excepti
 
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopRetry, SpeechToTextError,StopTask
 from videotrans.configure.config import params, logger,  settings,tr
-from videotrans.configure.constants import GEMINI_ASR_MODELS
 from videotrans.process.vad import get_speech_timestamp_silero
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util._srt_parse import ms_to_time_string
-from videotrans.process._stt_utils import _resegment, no_space_langs
+from videotrans.process._stt_utils import resegment, no_space_langs,resegment_for_clone
 from pydub import AudioSegment
 
 
@@ -169,8 +168,8 @@ class GeminiRecogn(BaseRecogn):
         if texts[0]['words']:
             texts[0]['start'] = min(w['start'] for w in texts[0]['words'])
             texts[0]['end'] = max(w['end'] for w in texts[0]['words'])
-        srt_str_list = _resegment(texts, self.detect_language, _max_speech, _min_speech, f"{self.cache_folder}/gemini-stt.log")
-        return srt_str_list
+        reseg_fun=resegment_for_clone if self.is_for_clone else resegment
+        return reseg_fun(texts, self.detect_language, _max_speech, _min_speech, f"{self.cache_folder}/gemini-stt.log")
 
 
 
