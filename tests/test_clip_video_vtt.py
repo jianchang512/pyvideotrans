@@ -125,3 +125,22 @@ def test_gbk_vtt(monkeypatch, tmp_path, hours):
         (4000, 6200, "你好，最近怎么样？"),
         (7000, 9000, "很好，谢谢。"),
     ]
+
+
+def test_vtt_metadata_between_cues_is_not_shown_as_dialogue(monkeypatch, tmp_path):
+    vtt = tmp_path / "talk.vtt"
+    vtt.write_text(
+        "WEBVTT Conference\n\n"
+        "opening\n00:01.000 --> 00:03.500\nHello\nthere.\n\n"
+        "NOTE for the editor\nCheck speaker names.\n\n"
+        "speaker-two\n00:04.000 --> 00:06.200 align:start\nGood morning.\n\n"
+        "NOTE end of recording\n",
+        encoding="utf-8",
+    )
+
+    win = _select(monkeypatch, tmp_path, vtt)
+
+    assert _subtitles(win) == [
+        (1000, 3500, "Hello\nthere."),
+        (4000, 6200, "Good morning."),
+    ]
