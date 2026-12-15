@@ -106,7 +106,7 @@ class Ui_atlascloud(QDialog):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText(tr("Get API Key"))
-        help_btn.clicked.connect(lambda: open_url(url='https://atlascloud.ai'))
+        help_btn.clicked.connect(lambda: open_url(url='https://atlascloud.ai?utm_source=github&utm_medium=link&utm_campaign=pyvideotrans'))
 
         h4.addWidget(self.set)
         h4.addWidget(self.test)
