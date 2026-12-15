@@ -1,6 +1,7 @@
 
 from dataclasses import dataclass
 from videotrans.configure.config import params
+from videotrans.configure.constants import OPENROUTER_APP_HEADERS
 from videotrans.translator._openaicompat import OpenAICampat
 
 @dataclass(repr=False)
@@ -18,3 +19,5 @@ class OpenRouter(OpenAICampat):
 
         super().__post_init__()
 
+    def _create_completion(self, kwargs):
+        return super()._create_completion({**kwargs, "extra_headers": OPENROUTER_APP_HEADERS})
