@@ -585,9 +585,9 @@ def ensure_safe_media_file(file_path: Union[str, Path]) -> str:
     except (OSError, NotImplementedError, PermissionError):
         pass
 
-    # 2：exFAT 分区不支持硬链接，直接原地改名
+    # 2：exFAT 分区不支持硬链接，复制一份安全文件
     try:
-        os.replace(src_path, target_path)
+        shutil.copy2(src_path, target_path)
         return target_path.as_posix()
     except Exception as e:
         logger.error(f"创建安全文件名失败 {src_path} -> {target_path}: {e}")
