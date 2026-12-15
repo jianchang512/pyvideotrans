@@ -234,18 +234,20 @@ def resegment_for_clone(texts, language='en', max_speech_ms=6000, min_speech_ms=
 
         # 预测：如果把当前词加入，当前子句的时长会是多少？
         future_duration = w_end_ms - chunk_start_ms
+        pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
+        current_duration = prev_word_end_ms - chunk_start_ms if prev_word_end_ms else 0
 
         # --- 判定是否需要切断 ---
         should_split = False
 
+        # 如果距离前面间隙大于2s，可能已更换了说话人或停顿过久，也必须切断
+        if pause_ms >= 2000:
+            should_split = True
         # 强制切断：如果不切，加上这个词就会直接超时 (确保绝对 <= max_speech_ms)
-        if future_duration >= (max_speech_ms + _rc) and len(current_chunk) > 0:
+        elif future_duration >= (max_speech_ms + _rc) and len(current_chunk) > 0:
             should_split = True if not _has_punc(w_text, end_punc | _comma_punc) else False
         else:
             # 弹性切断：在不超时的前提下，寻找标点或明显的语音停顿
-            pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
-            current_duration = prev_word_end_ms - chunk_start_ms if prev_word_end_ms else 0
-
             if pause_ms > 0 and current_duration >= min_speech_ms:
                 # 遇到强标点结束
                 if _has_punc(prev_word_text, end_punc):
@@ -266,8 +268,8 @@ def resegment_for_clone(texts, language='en', max_speech_ms=6000, min_speech_ms=
             # 仍未找到断句，再次弱化判断，可能 pause_ms 是0，但存在标点，也切
             if not should_split and current_duration >= min_speech_ms and _has_punc(prev_word_text, end_punc | _comma_punc):
                 should_split = True
-            # 上个结尾是小数或数字，当前开头是数字，不断句
-            if should_split and  _continues_number(prev_word_text, w_text):
+            # 上个结尾是小数或数字，当前开头是数字，不断句,必须间隙小于 2000ms，否则也仍然继续断句
+            if should_split and pause_ms < 2000 and _continues_number(prev_word_text, w_text):
                 should_split=False
         if should_split:
             # 结算当前子句
@@ -289,7 +291,8 @@ def resegment_for_clone(texts, language='en', max_speech_ms=6000, min_speech_ms=
 
     # 最后剩余
     if current_chunk:
-        if final_segments and prev_word_end_ms-chunk_start_ms< min_speech_ms:
+        previous_gap = chunk_start_ms - final_segments[-1]['end'] if final_segments else 0
+        if final_segments and previous_gap < 2000 and prev_word_end_ms-chunk_start_ms< min_speech_ms:
             final_segments[-1]['text']+= (" " if use_space else '')+_build_text(current_chunk,use_space)
             final_segments[-1]['end']=prev_word_end_ms
         else:
@@ -309,6 +312,11 @@ def resegment_for_clone(texts, language='en', max_speech_ms=6000, min_speech_ms=
 
         # _merged的最后一个超长时，并且当前不是final_segments最后一个时，直接插入
         if _merged[-1]['end'] - _merged[-1]['start'] >= max_speech_ms and idx < _len - 1:
+            _merged.append(seg)
+            continue
+
+        # 距离前面间隙大于2s，强制断句
+        if seg['start'] - _merged[-1]['end'] >= 2000:
             _merged.append(seg)
             continue
 
