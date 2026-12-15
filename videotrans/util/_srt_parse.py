@@ -102,6 +102,7 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
     srt_list = []
     time_pattern = r'\s?(\d+):(\d+):(\d+)([,.]\d+)?\s*?-{1,2}>\s*?(\d+):(\d+):(\d+)([,.]\d+)?\n?'
     lines = srt_string.splitlines()
+    is_webvtt = bool(lines and re.match(r'^\ufeff?WEBVTT(?:[ \t]|$)', lines[0]))
     i = 0
 
     while i < len(lines):
@@ -130,6 +131,9 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
             text_lines = []
             while i < len(lines):
                 current_line = lines[i].strip()
+                # WebVTT 的空行结束当前字幕，后续 NOTE 块和下一条的标识符不属于正文。
+                if is_webvtt and not current_line:
+                    break
                 next_line = lines[i + 1].strip() if i + 1 < len(lines) else ""
 
                 if re.match(time_pattern, next_line):

@@ -176,7 +176,7 @@ class AudiocppRecogn(BaseRecogn):
                 all_logs.append(line)
                 res=re.search(r'index=(\d+)\s+count=(\d+)',line,flags=re.I)
                 if res and len(res.groups())>=2:
-                    self.signal(text=f"{tr('Transcription in progress, please wait')}: {res.group(1)/res.group(2)}")
+                    self.signal(text=f"{tr('Transcription in progress, please wait')}: {res.group(1)}/{res.group(2)}")
                 else:
                     self.signal(text=f"{tr('Transcription in progress, please wait')}: {line[20:80]}")
 
