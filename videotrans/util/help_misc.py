@@ -545,7 +545,10 @@ def check_and_clean_stem(stem: str) -> Tuple[bool, str]:
         else:
             cleaned_chars.append(char)
 
-    cleaned_stem = "".join(cleaned_chars).strip(" ._")
+    unstripped_stem = "".join(cleaned_chars)
+    cleaned_stem = unstripped_stem.strip(" ._")
+    if unstripped_stem != unstripped_stem.strip(" ."):
+        has_problem = True
 
     # 如果文件名被全部过滤完（比如原名叫 "🔥🔥🔥.mp4"）
     if not cleaned_stem:
