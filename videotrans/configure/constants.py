@@ -374,7 +374,7 @@ ZIPENHANCER_HF = "/mortimerme/repocollect/resolve/main/zipenhancer.safetensors?d
 
 # llama  无内层目录，直接解压到 llama_cpp
 # llama mac arm64 .gz
-LLAMA_MAC_ARM_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-macos-arm64.tar.gz?download=true"
+LLAMA_MAC_ARM = "/mortimerme/repocollect/resolve/main/llama-bin-macos-arm64.tar.gz?download=true"
 # ubuntu x64 vulkan .gz
 LLAMA_LINUX_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-ubuntu-vulkan.tar.gz?download=true"
 # win cuda12.4 .zip
