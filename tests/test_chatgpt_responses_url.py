@@ -154,6 +154,12 @@ def test_translation_goes_to_the_endpoint_of_the_saved_url(
             "https://api.example.com/v1/responses",
             "https://api.example.com/v1/responses",
         ),
+        ("https://gw.example.com/MyTeam/v1", "https://gw.example.com/MyTeam/v1"),
+        (
+            "https://gw.example.com/MyTeam/v1/chat/completions",
+            "https://gw.example.com/MyTeam/v1",
+        ),
+        ("https://gw.example.com/Proxy/OpenAI", "https://gw.example.com/Proxy/OpenAI"),
     ],
 )
 def test_process_openai_api(url, expected):
