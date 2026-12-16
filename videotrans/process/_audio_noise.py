@@ -115,7 +115,7 @@ def fix_punc(*, text_dict_file: str, **kw):
             raise ValueError(f"{model} does not exist")
         _st = time.time()
         logger.debug(f'开始标点恢复')
-        text_dict_obj = json.loads(Path(text_dict_file).read_text(encoding='utf-8'))
+        text_dict_obj = json.loads(Path(text_dict_file).read_text(encoding='utf-8',errors="ignore"))
 
         config = sherpa_onnx.OfflinePunctuationConfig(
             model=sherpa_onnx.OfflinePunctuationModelConfig(ct_transformer=model),

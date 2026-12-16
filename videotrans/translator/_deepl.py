@@ -2,13 +2,14 @@
 import logging
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import List, Union
 
 import deepl
 from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
 
-from videotrans.configure.config import params, logger, settings
-from videotrans.configure.excepts import NO_RETRY_EXCEPT, TranslateSrtError
+from videotrans.configure.config import params, logger, settings, TEMP_ROOT, tr
+from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopTask, TranslateSrtError
 from videotrans.translator._base import BaseTrans
 
 
@@ -20,7 +21,7 @@ class DeepL(BaseTrans):
         self.api_url = None if not params.get('deepl_api') else params.get('deepl_api','').rstrip('/')
 
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(2), before=before_log(logger, logging.INFO),after=after_log(logger, logging.INFO))
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
         text =data.strip()
 
@@ -35,14 +36,21 @@ class DeepL(BaseTrans):
             target_code = 'ZH-HANT'
         elif target_code == 'PT':
             target_code = 'PT-PT'
+        glossary = (params.get('deepl_gid') or '').strip() or None
         sourcecode = self.source_code.upper() if self.source_code else None
+        if sourcecode == 'AUTO':
+            # 自动检测: 不传 source_lang; 使用术语表时需要具体源语言, 取语音识别检测到的语言
+            detect_file = Path(f'{TEMP_ROOT}/detect_language_source_{self.uuid}.txt')
+            sourcecode = detect_file.read_text(encoding='utf-8').strip().upper() if glossary and detect_file.is_file() else None
         sourcecode = sourcecode.split('-')[0] if sourcecode  else None
+        if glossary and sourcecode is None:
+            raise StopTask(tr('Please select a source language to use the DeepL glossary'))
         try:
             result = deepltranslator.translate_text(
                 text,
                 source_lang=sourcecode ,
                 target_lang=target_code,
-                glossary=params.get('deepl_gid')
+                glossary=glossary
             )
             logger.debug(f'[DeepL]返回:{result=}')
             return result.text

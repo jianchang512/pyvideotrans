@@ -56,49 +56,55 @@ def openwin():
         def run(self):
             try:
                 target_dir=winobj.output_data.text()
+                failures = []
                 for i, v in enumerate(self.subtitlefiles):
-                    raw_path = Path(v)
-                    # 格式不变直接复制
-                    if raw_path.suffix.lower() == f'.{self.target_format}':
-                        target_file = os.path.normpath(target_dir + f'/{raw_path.name}')
-                        if not (os.path.exists(target_file) and os.path.samefile(v, target_file)):
-                            shutil.copy2(v, target_file)
+                    # 单个文件失败时继续处理后续文件
+                    try:
+                        raw_path = Path(v)
+                        # 格式不变直接复制
+                        if raw_path.suffix.lower() == f'.{self.target_format}':
+                            target_file = os.path.normpath(target_dir + f'/{raw_path.name}')
+                            if not (os.path.exists(target_file) and os.path.samefile(v, target_file)):
+                                shutil.copy2(v, target_file)
+                            continue
+                        if self.target_format == 'txt':
+                            if raw_path.name.lower().endswith('.srt'):
+                                srt_list = get_subtitle_from_srt(v, is_file=True)
+                            else:
+                                tmp_srt = config.TEMP_DIR + f'/{time.time()}.srt'
+                                runffmpeg([
+                                    "-y",
+                                    "-i",
+                                    os.path.normpath(ffmpeg_input(v)),
+                                    tmp_srt
+                                ])
+                                srt_list = get_subtitle_from_srt(tmp_srt, is_file=True)
+                            txt_list = []
+                            for srt in srt_list:
+                                txt_list.append(srt['text'])
+                            with open(os.path.normpath(target_dir + f"/{Path(v).stem}.{self.target_format}"), 'w', encoding='utf-8') as f:
+                                f.write("\n".join(txt_list))
+                            continue
+                        runffmpeg([
+                            "-y",
+                            "-i",
+                            os.path.normpath(ffmpeg_input(v)),
+                            os.path.normpath(target_dir + f"/{Path(v).stem}.{self.target_format}")
+                        ])
+                    except Exception as e:  # noqa: BLE001
+                        from videotrans.configure.excepts import get_msg_from_except
+                        failures.append(f"{Path(v).name}: {get_msg_from_except(e)}")
+                    finally:
                         jd = round((i + 1) * 100 / len(self.subtitlefiles), 2)
                         self.post(type='jd', text=f'{jd}%')
-                        continue
-                    if self.target_format == 'txt':
-                        if raw_path.name.lower().endswith('.srt'):
-                            srt_list = get_subtitle_from_srt(v, is_file=True)
-                        else:
-                            tmp_srt = config.TEMP_DIR + f'/{time.time()}.srt'
-                            runffmpeg([
-                                "-y",
-                                "-i",
-                                os.path.normpath(ffmpeg_input(v)),
-                                tmp_srt
-                            ])
-                            srt_list = get_subtitle_from_srt(tmp_srt, is_file=True)
-                        txt_list = []
-                        for srt in srt_list:
-                            txt_list.append(srt['text'])
-                        with open(os.path.normpath(target_dir + f"/{Path(v).stem}.{self.target_format}"), 'w', encoding='utf-8') as f:
-                            f.write("\n".join(txt_list))
-                        jd = round((i + 1) * 100 / len(self.subtitlefiles), 2)
-                        self.post(type='jd', text=f'{jd}%')
-                        continue
-                    runffmpeg([
-                        "-y",
-                        "-i",
-                        os.path.normpath(ffmpeg_input(v)),
-                        os.path.normpath(target_dir + f"/{Path(v).stem}.{self.target_format}")
-                    ])
-                    jd = round((i + 1) * 100 / len(self.subtitlefiles), 2)
-                    self.post(type='jd', text=f'{jd}%')
             except Exception as e:
                 from videotrans.configure.excepts import get_msg_from_except
                 self.post(type='error', text=get_msg_from_except(e))
             else:
-                self.post(type="ok", text='Ended')
+                if failures:
+                    self.post(type='error', text="\n".join(failures))
+                else:
+                    self.post(type="ok", text='Ended')
 
     def feed(d):
         if winobj.has_done:

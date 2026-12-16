@@ -2,13 +2,13 @@
 import logging
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Union
-from openai import OpenAI, LengthFinishReasonError,NotFoundError, AuthenticationError, PermissionDeniedError,BadRequestError,APIConnectionError,APIError
+from typing import List
+from openai import OpenAI, NotFoundError, AuthenticationError, PermissionDeniedError,BadRequestError,APIConnectionError,APIError
 from tenacity import before_log, retry_if_not_exception_type, wait_fixed, stop_after_attempt, after_log, retry
 
-from videotrans.configure.excepts import NO_RETRY_EXCEPT, TranslateSrtError, LLMSegmentError, StopTask
+from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopTask
 from videotrans.configure.config import logger, settings, ROOT_DIR, tr
 
 from videotrans.task.taskcfg import SrtItem
@@ -23,7 +23,6 @@ class OpenAICampat(BaseTrans):
     def __post_init__(self):
         super().__post_init__()
         self.temperature=float(settings.get('aitrans_temperature', 1.0))
-        self.prompt=self._set_context()
         try:
             self.max_tokens=int(self.max_tokens)
         except (ValueError,TypeError) as e:
@@ -48,7 +47,7 @@ class OpenAICampat(BaseTrans):
         return client.responses.create(**kwargs)
 
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(2), before=before_log(logger, logging.INFO),after=after_log(logger, logging.INFO))
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         """
 
         Args:
@@ -75,14 +74,15 @@ class OpenAICampat(BaseTrans):
                     'content': 'You are a top-tier Subtitle Translation Engine.'},
                 {
                     'role': 'user',
-                    'content': self.prompt.replace('{batch_input}', f'{data}')
+                    'content': self._get_prompt(data,prev_text,next_text)
                 },
             ]
             if self.ainame =='chatgpt' and self.api_url.endswith('/responses'):
                 kwargs["instructions"]=message[0]['content']
                 kwargs["input"]=message[1]['content']
                 kwargs["max_output_tokens"]=int(self.max_tokens)
-                kwargs["reasoning"]={"effort":self.reasoning_effort or "none"}
+                if self.reasoning_effort:
+                    kwargs["reasoning"]={"effort":self.reasoning_effort}
                 response = self._create_responses(kwargs)
                 result = response.output_text
             else:
@@ -97,17 +97,19 @@ class OpenAICampat(BaseTrans):
 
                 kwargs["messages"]=message
                 response = self._create_completion(kwargs)
-                result = response.choices[0].message.content.strip()
+                result = (response.choices[0].message.content or "").strip()
+            if not result:
+                raise StopTask(response)
             result = re.sub(r'<think>(.*?)</think>', '', result, flags=re.I | re.S)
-            match = re.search(r'<TRANSLATE_TEXT>(.*?)</TRANSLATE_TEXT>', result, flags=re.S | re.I)
+            match = re.search(r'<TRANSLATED_TEXT>(.*?)</TRANSLATED_TEXT>', result, flags=re.S | re.I)
             if match:
                 return match.group(1)
             return result.strip()
         except APIConnectionError as e:
             raise StopTask(f'[{self.ainame}] {tr("Unable to connect to API",self.api_url)}\n{e.message}') from e
         except (NotFoundError,AuthenticationError,PermissionDeniedError,BadRequestError) as e:
-            if 'messages' in kwargs:
-                del kwargs['messages']
+            for key in ('messages', 'instructions', 'input'):
+                kwargs.pop(key, None)
             _msg=(e.body.get('message') if e.body else e.message) or str(e)
             raise StopTask(f'{_msg}\n{self.api_url}\n{kwargs}\n{self.extra_body}') from e
         except APIError as e: 
@@ -124,7 +126,7 @@ class OpenAICampat(BaseTrans):
             prompts_template = Path(f'{ROOT_DIR}/videotrans/prompts/resegment/llm_re.txt').read_text(encoding='utf-8').replace('{max_speech_s}',str(settings.get('max_speech_duration_s',5)))
         else:
             prompts_template = Path(f'{ROOT_DIR}/videotrans/prompts/resegment/llm.txt').read_text(encoding='utf-8')
-        chunk_size = int(settings.get('llm_chunk_size', 20))
+        chunk_size = int(settings.get('llm_chunk_size',40))
 
         kwargs={
                 "model":self.model_name,
@@ -154,15 +156,17 @@ class OpenAICampat(BaseTrans):
                 }
             ]
             if self.ainame =='chatgpt' and self.api_url.endswith('/responses'):
-                response = self._create_responses({
+                response_kwargs={
                     "model":self.model_name,
                     "temperature":self.temperature,
                     "timeout":600,
                     "instructions":message[0]['content'],
                     "input":message[1]['content'],
-                    "max_output_tokens":int(self.max_tokens),
-                    "reasoning":{"effort":self.reasoning_effort or "none"}
-                })
+                    "max_output_tokens":int(self.max_tokens)
+                }
+                if self.reasoning_effort:
+                    response_kwargs["reasoning"]={"effort":self.reasoning_effort}
+                response = self._create_responses(response_kwargs)
                 result=response.output_text
             else:
                 kwargs["messages"]=message

@@ -1,3 +1,4 @@
+import re
 import time,os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -56,17 +57,15 @@ class BaseTrans(BaseCon):
         super().__post_init__()
         Path(TEMP_ROOT + f'/translate_cache').mkdir(parents=True, exist_ok=True)
         self.aisendsrt = settings.get('aisendsrt', False) and self.translate_type in translator.AI_TRANS_CHANNELS
-        if self.translate_type==translator.HYMT2_INDEX:
-            self.aisendsrt=False
-        self.trans_thread = int(settings.get('aitrans_thread', 20)) if self.aisendsrt else int(settings.get('trans_thread', 5))
 
     # 当是AI翻译渠道并且选中了`发送完整字幕`：data是  SRT格式字幕字符串
     # 当传统翻译渠道或未选`发送完整字幕`：data是 多行字幕文本字符串
-    def _item_task(self, data: str)->str:
+    def _item_task(self, data: str,prev_text=None,next_text=None)->str:
         raise NotImplementedError()
 
     # 实际操作 run  -> run_text|run_srt -> _item_task
     def run(self) -> List[SrtItem]:
+        self.trans_thread = int(settings.get('aitrans_thread', 20)) if self.aisendsrt else int(settings.get('trans_thread', 5))
         logger.debug(f'{self=}')
         try:
             if hasattr(self, '_download'):
@@ -114,31 +113,50 @@ class BaseTrans(BaseCon):
             self.signal(text=tr('starttrans') + f' {i} ')
             result = self._get_cache(it)
             if not result:
-                result = cleartext( self._item_task( ("\n".join(it)).strip() ) )
+                prev_text,next_text=None,None
+                if i>0:
+                    prev_text="\n".join(split_source_text[i-1][-3:])
+                if i<len(split_source_text)-1:
+                    next_text="\n".join(split_source_text[i+1][:3])
+
+                result =  self._item_task("\n".join( [ f'[{j}] {t}' for j,t in enumerate(it)] ),prev_text=prev_text,next_text=next_text )
+                result = result or ''
                 self._set_cache(it, result)
-            sep_res = result.split("\n")
+
+            sep_res = result.strip().split("\n")
+            logger.debug(f'原始行数:{len(it)=},翻译后行数:{len(sep_res)=}')
             for x, result_item in enumerate(sep_res):
+                text=re.sub(r'^\s*?\[\s*?\d{1,3}\s*?]\s?','',result_item.strip())
                 if x < len(it):
-                    target_list.append(result_item.strip())
-                    self.signal(text=result_item + "\n", type='subtitle')
+                    target_list.append(text)
+                    self.signal(text=text + "\n", type='subtitle')
+                elif text:
+                    target_list[-1]+=' '+text
+                    logger.warning(f'译文行数多于原始行数，将多出的并入最后一行: {text=}')
+
             # 行数不匹配填充空行
-            if len(sep_res) < len(it):
-                logger.debug(f'行数不匹配，原始：{len(it)}, 结果：{len(sep_res)}\n{it=}\n{sep_res=}')
-                tmp = ["" for x in range(len(it) - len(sep_res))]
+            _diff=len(it) - len(sep_res)
+            if _diff>0:
+                logger.debug(f'译文行数少于原文{_diff}行，补充空白行: \n{it=}\n{sep_res=}')
+                tmp = ["" for x in range(_diff)]
                 target_list += tmp
             time.sleep(self.wait_sec)
-        max_i = len(target_list)
-        logger.debug(f'原始行数:{len(self.text_list)},翻译后行数:{max_i}')
+        _target_len=len(target_list)
+        _text_len=len(self.text_list)
+        for i in range(_target_len):
+            if i < _text_len:
+                self.text_list[i]['text']=target_list[i]
+        if _text_len>_target_len:
+            for i in range(_target_len,_text_len):
+                self.text_list[i]['text']=''
+                logger.warning(f'第{i}条字幕缺失译文，置为空')
         _empty_line = 0
-        for i, it in enumerate(self.text_list):
-            text = target_list[i].strip() if i < max_i else ""
-            if not text:
+        for item in self.text_list:
+            if not item['text'].strip():
                 _empty_line += 1
-            self.text_list[i]['text'] = text
-
-        if _empty_line >= len(self.text_list):
+        if self.text_list and _empty_line >= len(self.text_list):
             from videotrans.configure.excepts import TranslateSrtError
-            raise TranslateSrtError(tr("Translate result is empty")+f'\n{self=}')
+            raise TranslateSrtError(tr("Translate result is empty") + f'\n{self=}')
         return self.text_list
 
 
@@ -160,9 +178,17 @@ class BaseTrans(BaseCon):
             # 组成合法的srt格式字符串
             srt_str = "\n\n".join(
                 [f"{srt_dict['line']}\n{srt_dict['time']}\n{srt_dict['text'].strip()}" for srt_dict in it])
+            prev_text,next_text=None,None
+            if i>0:
+                prev_text="\n\n".join(
+                [f"{srt_dict['line']}\n{srt_dict['time']}\n{srt_dict['text'].strip()}" for srt_dict in split_source_text[i-1][-3:]])
+            if i<len(split_source_text)-1:
+                next_text="\n\n".join(
+                [f"{srt_dict['line']}\n{srt_dict['time']}\n{srt_dict['text'].strip()}" for srt_dict in split_source_text[i+1][:3]])
+
             result = self._get_cache(srt_str)
             if not result:
-                result = self._item_task(srt_str.strip())
+                result = self._item_task(srt_str.strip(),prev_text,next_text)
                 if not result.strip():
                     raise TranslateSrtError(tr("Translate result is empty")+f'\n{self=}')
                 self._set_cache(srt_str, result)
@@ -199,24 +225,27 @@ class BaseTrans(BaseCon):
 
     def _get_key(self, it) -> str:
         it=serial(it)
-        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}-{settings.get("aitrans_context")}')
-    
-    def _set_context(self,target_code=None):
+        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}')
+
+    # 组装提示词 SRT
+    def _get_prompt(self,text:str=None,prev_text:str=None,next_text:str=None):
         if not self.text_list: return '' # LLM  error correction or LLM re-segment
-        lang_prompt=''
+        lang_prompt=context_info=last_prompt=''
         lang_prompt_file=f'{ROOT_DIR}/videotrans/prompts/language_prompts/{self.common_target_code}.txt'
         if Path(lang_prompt_file).exists():
+            # 本语言格式要求
             lang_prompt=Path(lang_prompt_file).read_text(encoding='utf-8')
-        prompt = get_prompt(ainame=self.ainame,aisendsrt=self.aisendsrt).replace('{lang}',target_code or self.target_code).replace('{lang_prompt}',lang_prompt)
-        # 极致精简
-        last_prompt=''
         if settings.get('ultimate_mini'):
+            # 极致精简
             last_prompt=Path(f'{ROOT_DIR}/videotrans/prompts/fragment/last_prompt.txt').read_text(encoding="utf-8")
-        prompt=prompt.replace('{last_prompt}',last_prompt)
-        if not settings.get('aitrans_context'):
-            return prompt.replace('{context_info}','')
-            
-        from videotrans.configure.constants import CONTEXT_INFO_PROMPT
-        
-        _info="\n\n".join([f"{t['line']}\n{t['time']}\n{t['text']}" for t in self.text_list])
-        return prompt.replace('{context_info}',f'{CONTEXT_INFO_PROMPT}\n<GLOBAL_REFERENCE_CONTEXT>{_info}</GLOBAL_REFERENCE_CONTEXT>\n\n')
+        if prev_text or next_text:
+            # 前后相邻字幕
+            context_info+='<CONTEXT>'
+            if prev_text:
+                context_info+=f'\nPREV: \n{prev_text}\n'
+            if next_text:
+                context_info+=f'\nNEXT: \n{next_text}\n'
+            context_info+='</CONTEXT>'
+        prompt=get_prompt(ainame=self.ainame,aisendsrt=self.aisendsrt).replace('{lang}',self.target_code).replace('{lang_prompt}',lang_prompt).replace('{last_prompt}',last_prompt).replace('{batch_input}', f'{text}').replace('{context_info}',context_info)
+        logger.debug(f'_get_prompt:{self.ainame=},{self.aisendsrt=},{self.target_code=},{lang_prompt=},{last_prompt=},{context_info=}')
+        return prompt

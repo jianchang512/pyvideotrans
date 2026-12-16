@@ -85,7 +85,7 @@ class SubtitleMixin:
         if self.cfg.subtitle_type != 3 or not Path(f'{ROOT_DIR}/videotrans/ass.json').exists():
             return _join_flag
         try:
-            assjson = json.loads(Path(f'{ROOT_DIR}/videotrans/ass.json').read_text(encoding='utf-8'))
+            assjson = json.loads(Path(f'{ROOT_DIR}/videotrans/ass.json').read_text(encoding='utf-8',errors="ignore"))
         except Exception:
             logger.warning(f'未自定义样式 ass.json ，忽略')
             return _join_flag

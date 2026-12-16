@@ -291,8 +291,6 @@ def openwin():
         winobj.shibie_model.setDisabled(default_type not in recognition.ALLOW_CHANGE_MODEL)
         winobj.loglabel.clicked.connect(show_detail_error)
         winobj.shibie_model.currentIndexChanged.connect(model_type_change)
-        # Postpone the execution to ensure the accelerator has completed its acquisition
-        # QTimer.singleShot(5,lambda :set_device_list(winobj,'stt_cuda'))
 
     _bind()
     return winobj

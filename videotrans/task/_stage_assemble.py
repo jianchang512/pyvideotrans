@@ -50,17 +50,33 @@ class AssembleMixin:
 
         if not Path(self.cfg.targetdir_mp4).exists():
             return self.set_end(False)
-        
+
+        def _newname(name):
+            new_name=name
+            while True:
+                if not (Path(self.cfg.target_dir).parent / new_name).exists():
+                    return new_name
+                new_name=f'(1){new_name}'
+
         if self.cfg.only_out_mp4:
-            dst=Path(self.cfg.target_dir).parent / Path(self.cfg.targetdir_mp4).name
+            # 需要移动到父级目录下
+            # 超长路径回退文件保留在任务目录，避免批量任务覆盖
+            #if Path(self.cfg.targetdir_mp4).stem != self.cfg.noextname:
+            #    return self.set_end(True)
+            
+            dst  =Path(self.cfg.target_dir).parent
+            name = Path(self.cfg.targetdir_mp4).name
+
             try:
+                if (dst / name).exists():
+                    dst=dst / _newname(str(name))
                 shutil.move(self.cfg.targetdir_mp4, os.path.normpath(dst))
             except OSError as e:
                 shutil.copy2(self.cfg.targetdir_mp4, os.path.normpath(dst))
                 logger.exception(f'仅输出mp4时清理临时文件移动视频位置出错，跳过 {e}', exc_info=True)
-            
-            if dst.exists():
-                shutil.rmtree(self.cfg.target_dir, ignore_errors=True)
+            else:
+                if dst.exists():
+                    shutil.rmtree(self.cfg.target_dir, ignore_errors=True)
         
         self.set_end(True)
 
@@ -260,13 +276,27 @@ class AssembleMixin:
                         logger.debug(f'cmd=\n{cmd0 + cmd1 + subtitle_filter + cmd2 + enc_qua + cmd3}')
                         runffmpeg(cmd0 + cmd1 + subtitle_filter + cmd2 + enc_qua + cmd3,
                                         cmd_dir=self.cfg.cache_folder, force_cpu=True)
+
         except Exception as e:
             raise VideoTransError(tr('Error in embedding the final step of the subtitle dubbing')+str(e)) from e
 
         if Path(tmp_target_mp4).exists():
             self.cfg.targetdir_mp4=self.cfg.targetdir_mp4[:-4]+_video_output_ext
             try:
-                shutil.move(tmp_target_mp4, os.path.normpath(self.cfg.targetdir_mp4))
+                # Windows上超长路径会报错 最多允许259(260)个字符，其中文件名字不允许超过 254(255), 留些冗余
+                continue_move=True
+                # f"{self.cfg.target_dir}/{self.cfg.noextname}.mp4"
+                if platform.system()=='Windows' and  len(self.cfg.targetdir_mp4)>=254:
+                    try:
+                        translated_path=os.path.normpath(f'{self.cfg.target_dir}/translated{_video_output_ext}')
+                        shutil.move(tmp_target_mp4, translated_path)
+                        self.cfg.targetdir_mp4=translated_path
+                        continue_move=False
+                    except OSError:
+                        logger.warning(f'缩短视频名后移动仍失败:{self.cfg.targetdir_mp4=}')
+
+                if continue_move:
+                    shutil.move(tmp_target_mp4, os.path.normpath(self.cfg.targetdir_mp4))
             except Exception as e:
                 logger.exception(e,exc_info=True)
                 try:

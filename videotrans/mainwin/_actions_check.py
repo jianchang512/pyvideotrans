@@ -1,11 +1,9 @@
 import platform
-import sys,re
-
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
 
-from videotrans import translator, recognition, tts
+
 from videotrans.configure.config import tr, params, settings, app_cfg,logger
 from videotrans.translator import LLM_CONCERT_DICT
 from videotrans.util.help_misc import ensure_safe_media_file, is_dir_not_empty, show_error
@@ -15,9 +13,19 @@ class WinActionCheckMixin:
 
     def set_translate_type(self, idx):
         try:
+            from videotrans import translator
             t = self.main.target_language.currentText()
             rs = translator.is_allow_translate(translate_type=idx, show_target=t,only_key=False if t not in ['-','No'] else True)
             self.main.show_tips.setText(rs if rs is not True else '')
+            translate_model_list,default_model= translator.get_model_list(translate_type=idx)
+            if translate_model_list:
+                self.main.translate_model_name.setVisible(True)
+                self.main.translate_model_name.clear()
+                self.main.translate_model_name.addItems(translate_model_list)
+                if default_model:
+                    self.main.translate_model_name.setCurrentText(default_model)
+            else:
+                self.main.translate_model_name.setVisible(False)
         except Exception as e:
             show_error(str(e))
 
@@ -36,6 +44,7 @@ class WinActionCheckMixin:
         return True
 
     def check_tts(self):
+        from videotrans import tts
         _rs=tts.is_input_api(tts_type=self.main.tts_type.currentIndex())
         if isinstance(_rs,str):
             return show_error(_rs)
@@ -49,6 +58,7 @@ class WinActionCheckMixin:
     def check_tts_lang(self):
         if self.main.voice_role.currentText() in ['No', '', ' ']:
             return True
+        from videotrans import translator, recognition, tts
         langcode = translator.get_code(show_text=self.main.target_language.currentText())
         if not langcode or langcode in ['-', 'No']:
             return True
@@ -66,6 +76,7 @@ class WinActionCheckMixin:
         return reply == QMessageBox.StandardButton.Yes
 
     def check_reccogn(self):
+        from videotrans import translator, recognition
         langcode = translator.get_audio_code(show_source=self.main.source_language.currentText())
         recogn_type = self.main.recogn_type.currentIndex()
         model_name = self.main.model_name.currentText()
@@ -113,11 +124,12 @@ class WinActionCheckMixin:
         for it in self.queue_mp4:
             _itlen = len(it)
             _namelen = len(Path(it).name)
-            if _itlen > 250:
+            _total=_itlen+_namelen+12
+            if _total >= 254:
                 reply = QMessageBox.question(
                     self.main,
                     tr("The filename is too long"),
-                    tr("Filename length check", _namelen, _itlen) + f"\n\n{it}",
+                    tr("Filename length check", _namelen, _itlen,_total) + f"\n\n{it}",
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No
                 )
@@ -128,7 +140,7 @@ class WinActionCheckMixin:
         return True
 
     def check_start(self):
-        from videotrans import recognition, translator
+        from videotrans import recognition, translator,tts
         if app_cfg.current_status == 'ing':
             self.update_status('stop')
             return
@@ -262,7 +274,11 @@ class WinActionCheckMixin:
                 pass
         if self.main.tts_type.currentIndex()==tts.AUDIOCPP_TTS:
             params["audiocpp_model"] = self.main.tts_model.currentText()
-            self.cfg['tts_model_name'] = self.main.tts_model.currentText()
+
+        self.cfg['tts_model_name'] = self.main.tts_model.currentText()
+        self.cfg['translate_model_name'] = self.main.translate_model_name.currentText()
+
+
 
         params.getset_params(self.cfg | {"select_file_type": self.main.select_file_type.isChecked()})
         params.save()

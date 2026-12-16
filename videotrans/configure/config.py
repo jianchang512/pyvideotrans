@@ -37,6 +37,7 @@ TEMP_DIR = f'{TEMP_ROOT}/None'
 ACCESS_DEVICES={"auto":"auto","CPU":"cpu"}
 # audio.cpp 启动对象
 AUDIO_SERVER_CFG=None
+LLAMA_SERVER_CFG=None
 CPU_NUMS=int(os.cpu_count() or 1)
 
 def get_select_device():

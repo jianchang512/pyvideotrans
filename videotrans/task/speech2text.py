@@ -16,6 +16,7 @@ from videotrans.task._base import BaseTask
 from videotrans.task.taskcfg import TaskCfgSTT
 from videotrans.translator import LLM_CONCERT_DICT
 from videotrans.util.gpus import whisper_device
+from videotrans.util.help_misc import is_ac1_16k_wav
 
 """
 对应 语音转录 面板
@@ -48,7 +49,7 @@ class SpeechToText(BaseTask):
         # 临时文件夹
         self.cfg.cache_folder = config.TEMP_DIR + f'/{self.uuid}'
         # 处理为 16k 的wav单通道音频，供模型识别用
-        self.cfg.shibie_audio = self.cfg.cache_folder + f'/{self.cfg.noextname}-{time.time()}.wav'
+        self.cfg.shibie_audio = self.cfg.cache_folder + f'/{time.time()}.wav'
         self.signal(text=tr("Speech Recognition to Word Processing"))
         logger.debug(f'{self}')
 
@@ -86,6 +87,9 @@ class SpeechToText(BaseTask):
             f'{tr("vad_type_title")}: {settings.get("vad_type")}',
         ])
 
+        if self.cfg.enable_diariz:
+            _msg.extend(f"说话人识别模型: {settings.get('speaker_type', 'built')}")
+
         if self.cfg.recogn_type==0:
             _msg.append(f'{tr("cuda_com_type_title")}:{settings.get("cuda_com_type")}')
             _msg.append(f'{tr("beam_size_title")}:{settings.get("beam_size")}')
@@ -104,8 +108,12 @@ class SpeechToText(BaseTask):
         if self._exit(): return
         Path(self.cfg.target_dir).mkdir(parents=True, exist_ok=True)
         Path(self.cfg.cache_folder).mkdir(parents=True, exist_ok=True)
-        from videotrans.util.help_ffmpeg import conver_to_16k
-        conver_to_16k(self.cfg.name, self.cfg.shibie_audio)
+        if is_ac1_16k_wav(self.cfg.name):
+            logger.debug(f'输入是 标准16k/ac1/pcm_s16le 的wav文件，直接可转录')
+            shutil.copy2(self.cfg.name,self.cfg.shibie_audio)
+        else:
+            from videotrans.util.help_ffmpeg import conver_to_16k
+            conver_to_16k(self.cfg.name, self.cfg.shibie_audio)
 
     def recogn(self):
         while 1:
@@ -154,7 +162,8 @@ class SpeechToText(BaseTask):
             is_cuda=self.cfg.is_cuda,
             subtitle_type=0,
             max_speakers=self.max_speakers,
-            trk=self
+            trk=self,
+            is_for_clone=False
         )
         if not raw_subtitles or len(raw_subtitles) < 1:
             raise SpeechToTextError(self.cfg.basename + tr('recogn result is empty'))
@@ -174,7 +183,7 @@ class SpeechToText(BaseTask):
                 kw['device_name']=whisper_device(is_cuda=self.cfg.is_cuda)
                 _rs = self._new_process(callback=fix_punc, title=tr("Restoring punct"), kwargs=kw)
                 if _rs:
-                    text_dict_obj = json.loads(Path(text_dict_file).read_text(encoding='utf-8'))
+                    text_dict_obj = json.loads(Path(text_dict_file).read_text(encoding='utf-8',errors="ignore"))
                     _lang = self.cfg.detect_language.split('-')[0]
                     for it in self.source_srt_list:
                         it['text'] = text_dict_obj.get(f'{it["line"]}', it['text'])
@@ -218,7 +227,7 @@ class SpeechToText(BaseTask):
 
         if self.cfg.enable_diariz and self.spk_insert and Path(
                 self.cfg.cache_folder + "/speaker.json").exists():
-            speakers = json.loads(Path(self.cfg.cache_folder + "/speaker.json").read_text(encoding='utf-8'))
+            speakers = json.loads(Path(self.cfg.cache_folder + "/speaker.json").read_text(encoding='utf-8',errors="ignore"))
             if speakers:
                 speakers_len = len(speakers)
                 for i, it in enumerate(self.source_srt_list):

@@ -454,6 +454,26 @@ class TestBuildSTSParams:
 
 
 class TestBuildVTVParams:
+    @pytest.mark.parametrize("flags, expected", [(['--video_autorate'], True), ([], False)])
+    def test_video_autorate(self, flags, expected):
+        parser = build_parser()
+        args = parser.parse_args([
+            '--task', 'vtv', '--name', 'test.mp4',
+            '--source_language_code', 'zh-cn', '--target_language_code', 'en',
+        ] + flags)
+        result = build_vtv_params(args)
+        assert result["video_autorate"] is expected
+
+    @pytest.mark.parametrize("flags, expected", [(['--translate_model_name', 'Hy-MT3-7B'], 'Hy-MT3-7B'), ([], None)])
+    def test_translate_model_name(self, flags, expected):
+        parser = build_parser()
+        args = parser.parse_args([
+            '--task', 'vtv', '--name', 'test.mp4',
+            '--source_language_code', 'zh-cn', '--target_language_code', 'en',
+        ] + flags)
+        result = build_vtv_params(args)
+        assert result["translate_model_name"] == expected
+
     def test_build_vtv_params(self):
         args = MagicMock(
             source_language_code='zh-cn', target_language_code='en',

@@ -20,13 +20,13 @@ def qwen3asr_fun(
         **kw
 ):
     import torch
-    from videotrans.process._stt_utils import _write_log, _resegment
+    from videotrans.process._stt_utils import _write_log, resegment,resegment_for_clone
     from transformers import AutoProcessor, AutoModelForMultimodalLM,AutoModelForTokenClassification
 
     try:
         device=kw.get("device_name")
         batch_size=2
-        srts = [item for item in json.loads(Path(cut_audio_list).read_text(encoding='utf-8'))]
+        srts = [item for item in json.loads(Path(cut_audio_list).read_text(encoding='utf-8',errors="ignore"))]
         if not force_align:
             processor = AutoProcessor.from_pretrained(local_dir)
             model = AutoModelForMultimodalLM.from_pretrained(local_dir, device_map=device)
@@ -119,7 +119,8 @@ def qwen3asr_fun(
                 texts[0]['end'] = float(timestamps[-1]['end_time']) + offset
         if not texts[0]['words']:
             return False,f'{tr("Text alignment failed")}'
-        srts = _resegment(texts, "zh" if language in ["Chinese", "Cantonese", "Japanese", "Korean"] else 'en', max_speech_ms, min_speech_ms, logs_file)
+        reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
+        srts = reseg_fun(texts, "zh" if language in ["Chinese", "Cantonese", "Japanese", "Korean"] else 'en', max_speech_ms, min_speech_ms, logs_file)
         return srts, None
     except BaseException as e:
         msg = traceback.format_exc()

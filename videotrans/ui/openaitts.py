@@ -117,8 +117,8 @@ class Ui_openaitts(QDialog):
         QtCore.QMetaObject.connectSlotsByName(form)
 
     def update_ui(self):
-        allmodels_str = settings.get('openaitts_model','')
-        allmodels = [x.strip() for x in str(settings.get('openaitts_model','')).split(',')]
+        allmodels_str = settings.get('openaitts_tts_model','')
+        allmodels = [x.strip() for x in str(settings.get('openaitts_tts_model','')).split(',')]
 
         self.openaitts_model.clear()
         self.openaitts_model.addItems(allmodels)
@@ -131,8 +131,8 @@ class Ui_openaitts(QDialog):
             self.openaitts_instructions.setText(str(params.get("openaitts_instructions", '')))
         if params.get("openaitts_api",''):
             self.openaitts_api.setText(str(params.get("openaitts_api",'')))
-        if params.get("openaitts_model",'') and params.get('openaitts_model','') in allmodels:
-            self.openaitts_model.setCurrentText(str(params.get("openaitts_model",'')))
+        if params.get("openaitts_tts_model",'') and params.get('openaitts_tts_model','') in allmodels:
+            self.openaitts_model.setCurrentText(str(params.get("openaitts_tts_model",'')))
     def retranslateUi(self, form):
         form.setWindowTitle("OpenAI API TTS")
         self.label_3.setText(tr('From  Text  Into  Speech')+tr("Model"))

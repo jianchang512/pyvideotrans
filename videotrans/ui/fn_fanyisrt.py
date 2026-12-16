@@ -55,13 +55,13 @@ class Ui_fn_fanyisrt(QtWidgets.QWidget,_Bottom_btn_layout):
         self.fanyi_translate_type.setMinimumSize(QtCore.QSize(200, 30))
         self.fanyi_translate_type.setObjectName("fanyi_translate_type")
 
-        self.fanyi_model_list = QtWidgets.QComboBox()
-        self.fanyi_model_list.setMinimumSize(QtCore.QSize(200, 30))
-        self.fanyi_model_list.setObjectName("fanyi_model_list")
-        self.fanyi_model_list.setVisible(False)
+        self.translate_model_name = QtWidgets.QComboBox()
+        self.translate_model_name.setMinimumSize(QtCore.QSize(200, 30))
+        self.translate_model_name.setObjectName("translate_model_name")
+        self.translate_model_name.setVisible(False)
 
         self.horizontalLayout_18.addWidget(self.fanyi_translate_type)
-        self.horizontalLayout_18.addWidget(self.fanyi_model_list)
+        self.horizontalLayout_18.addWidget(self.translate_model_name)
 
         self.label_source = QtWidgets.QLabel()
         self.label_source.setMinimumSize(QtCore.QSize(0, 30))
@@ -140,7 +140,7 @@ class Ui_fn_fanyisrt(QtWidgets.QWidget,_Bottom_btn_layout):
         self.horizontalLayout_new = QtWidgets.QHBoxLayout()
         self.horizontalLayout_new.addWidget(self.aisendsrt)
         self.horizontalLayout_new.addWidget(self.is_cuda)
-        # self.horizontalLayout_new.addWidget(self.device_combo)
+
 
         self.horizontalLayout_new.addWidget(self.label_614)
         self.horizontalLayout_new.addWidget(self.fanyi_proxy)
@@ -208,18 +208,12 @@ class Ui_fn_fanyisrt(QtWidgets.QWidget,_Bottom_btn_layout):
         self.verticalLayout_13.addWidget(self.reslabel)
         self.verticalLayout_13.addLayout(self.get_bottom_btn_layout())
 
-
-
         self.horizontalLayout_23.addLayout(self.verticalLayout_13)
-
         # end
-
         fanyisrt.setWindowTitle(tr("transsrt-windows-title"))
         self.retranslateUi()
 
         QMetaObject.connectSlotsByName(fanyisrt)
-
-    # setupUi
 
     def retranslateUi(self):
         self.label_13.setText(tr("Translation channels"))

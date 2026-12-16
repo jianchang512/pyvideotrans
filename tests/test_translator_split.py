@@ -222,6 +222,24 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[MORSE_INDEX].win == "morse"
         assert ID_NAME_DICT[MORSE_INDEX].imp == "._morse"
 
+    def test_opendesigngo_index(self):
+        from videotrans.translator import OPENDESIGNGO_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert OPENDESIGNGO_INDEX == 46
+        assert OPENDESIGNGO_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[OPENDESIGNGO_INDEX].name == "OpenDesign Go"
+        assert ID_NAME_DICT[OPENDESIGNGO_INDEX].key_name == "opendesigngo_key"
+        assert ID_NAME_DICT[OPENDESIGNGO_INDEX].win == "opendesigngo"
+        assert ID_NAME_DICT[OPENDESIGNGO_INDEX].imp == "._opendesigngo"
+
+    def test_impactrelay_index(self):
+        from videotrans.translator import IMPACTRELAY_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert IMPACTRELAY_INDEX == 47
+        assert IMPACTRELAY_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[IMPACTRELAY_INDEX].name == "Impact Relay"
+        assert ID_NAME_DICT[IMPACTRELAY_INDEX].key_name == "impactrelay_key"
+        assert ID_NAME_DICT[IMPACTRELAY_INDEX].win == "impactrelay"
+        assert ID_NAME_DICT[IMPACTRELAY_INDEX].imp == "._impactrelay"
+
         
     def test_infistar_index(self):
         from videotrans.translator import INFISTAR_INDEX, AI_TRANS_CHANNELS

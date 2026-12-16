@@ -12,15 +12,15 @@ from videotrans.configure._i18n import tr
 FASTER_WHISPER = 0
 OPENAI_WHISPER = 1
 AUDIOCPP_API= 2
+CRISPASR = 3
 
-QWENASR = 3
-FUNASR_CN = 4
-NEMOTRON_ASR = 5
+QWENASR = 4
+FUNASR_CN = 5
+NEMOTRON_ASR = 6
 # cpu
-FIREREDASR = 6
-DOLPHIN = 7
-Omnilingual = 8
-Whisper_CPP = 9
+FIREREDASR = 7
+DOLPHIN = 8
+Omnilingual = 9
 #
 MOSS_DIARIZE = 10
 HUGGINGFACE_ASR = 11
@@ -62,14 +62,14 @@ AUDEXUM_API = 34
 
 # 允许切换不同模型的渠道
 ALLOW_CHANGE_MODEL = [
-    FASTER_WHISPER, Faster_Whisper_XXL, Whisper_CPP,
+    FASTER_WHISPER, Faster_Whisper_XXL, CRISPASR,
     OPENAI_WHISPER, FUNASR_CN, Deepgram,
     WHISPERX_API, HUGGINGFACE_ASR, QWENASR,
      QWEN3ASR, SILICONFLOW_API, OPENROUTER_API, MINIMAX_API, GEMINI_SPEECH, ElevenLabs, CAMB_ASR,
     OPENAI_API, STT_API, XIAOMIASR,AUDIOCPP_API]
 
 # 允许所有语言，无需语言支持检测
-ALLOW_ALL_LANGUAGES = [FASTER_WHISPER, OPENAI_WHISPER, WHISPERX_API, Faster_Whisper_XXL, Whisper_CPP, OPENAI_API,
+ALLOW_ALL_LANGUAGES = [FASTER_WHISPER, OPENAI_WHISPER, WHISPERX_API, Faster_Whisper_XXL, CRISPASR, OPENAI_API,
                        AI_302, GEMINI_SPEECH,  GOOGLE_SPEECH, AUDEXUM_API,FISHAUDIO_API]
 
 # 渠道id对应的设置窗口和sk键名,
@@ -82,20 +82,21 @@ ID_NAME_DICT = {
     OPENAI_WHISPER: ChannelProvider(f"openai-whisper({tr('Built-in')})",
                                     imp="._whisper"),
     AUDIOCPP_API: ChannelProvider(f"Audio.cpp({tr('Built-in')})", imp="._audiocpp"),
+    CRISPASR: ChannelProvider(f"CrispASR({tr('Built-in')})",
+                                 imp="._crispasr"),
     QWENASR: ChannelProvider(f"Qwen-ASR({tr('Built-in')})",
                              imp="._qwenasrlocal"),
     FUNASR_CN: ChannelProvider(tr("FunASR-Chinese") + f"({tr('Built-in')})",
                                imp="._funasr"),
     NEMOTRON_ASR: ChannelProvider(f"Nemotron-3.5-asr-0.6b({tr('Built-in')})",
                                   imp="._nemotronasr"),
-    FIREREDASR: ChannelProvider(f"{tr('FireRed')}({tr('Built-in')})",
+    FIREREDASR: ChannelProvider(f"{tr('FireRed')}-cpu({tr('Built-in')})",
                                 imp="._fireredasr"),
-    DOLPHIN: ChannelProvider(f"{tr('Dolphin')}({tr('Built-in')})",
+    DOLPHIN: ChannelProvider(f"{tr('Dolphin')}-cpu({tr('Built-in')})",
                              imp="._dolphin"),
-    Omnilingual: ChannelProvider(f"{tr('Omnilingual')}({tr('Built-in')})",
+    Omnilingual: ChannelProvider(f"{tr('Omnilingual')}-cpu({tr('Built-in')})",
                                  imp="._omnilingual"),
-    Whisper_CPP: ChannelProvider(f"Whisper.cpp({tr('Built-in')})",
-                                 imp="._cpp"),
+
     MOSS_DIARIZE: ChannelProvider(f"MOSS-Diarize({tr('Built-in')})",
                                   imp="._moss"),
     HUGGINGFACE_ASR: ChannelProvider(f"Huggingface_ASR({tr('Built-in')})",

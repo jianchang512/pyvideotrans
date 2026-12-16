@@ -2,7 +2,7 @@ import logging
 import random
 
 import httpx,time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Union
 
@@ -12,12 +12,11 @@ from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_excepti
 
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopRetry, SpeechToTextError,StopTask
 from videotrans.configure.config import params, logger,  settings,tr
-from videotrans.configure.constants import GEMINI_ASR_MODELS
 from videotrans.process.vad import get_speech_timestamp_silero
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util._srt_parse import ms_to_time_string
-from videotrans.process._stt_utils import _resegment
+from videotrans.process._stt_utils import resegment, no_space_langs,resegment_for_clone
 from pydub import AudioSegment
 
 
@@ -27,6 +26,31 @@ def _offset_seconds(value):
         return float(str(value).strip().removesuffix('s'))
     except ValueError:
         return None
+
+
+def _text_fallback_words(text, start, end, language):
+    # 缺少字级时间戳时按语言生成字词并按字符数分配时间
+    if not isinstance(text, str) or not text.strip():
+        return []
+    tokens = (
+        [char for char in text if not char.isspace()]
+        if language.lower() in no_space_langs
+        else text.split()
+    )
+    total_chars = sum(len(token) for token in tokens)
+    chunk_end = start if end is None else end
+    duration = chunk_end - start
+    words = []
+    current_start = start
+    cumulative_chars = 0
+    for index, token in enumerate(tokens):
+        cumulative_chars += len(token)
+        token_end = chunk_end if index == len(tokens) - 1 else (
+            start + duration * cumulative_chars / total_chars
+        )
+        words.append({"word": token, "start": current_start, "end": token_end})
+        current_start = token_end
+    return words
 
 
 @dataclass(repr=False)
@@ -106,6 +130,7 @@ class GeminiRecogn(BaseRecogn):
         for it in srts:
             words,_text=self._req(it['filename'])
             offset = it['start_time'] / 1000.0
+            words_before = len(texts[0]['words'])
             previous_end = None
             for w in words:
                 # 跳过缺少文本的词
@@ -119,6 +144,20 @@ class GeminiRecogn(BaseRecogn):
                     et = st
                 texts[0]['words'].append({"word": w.text, "start": st + offset, "end": et + offset})
                 previous_end = et
+            # 缺少可用字级时间戳时保留整段识别文本
+            if len(texts[0]['words']) == words_before and isinstance(_text, str) and _text.strip():
+                chunk_end = it.get('end_time')
+                fallback_words = _text_fallback_words(
+                    _text,
+                    offset,
+                    chunk_end / 1000.0 if chunk_end is not None else None,
+                    self.detect_language,
+                )
+                if fallback_words:
+                    logger.warning(
+                        f"Gemini returned no word timestamps for {it['filename']}"
+                    )
+                    texts[0]['words'].extend(fallback_words)
             if _text and _text.strip():
                 self.signal(
                     text=f"{_text[:60]}...\n",
@@ -129,8 +168,8 @@ class GeminiRecogn(BaseRecogn):
         if texts[0]['words']:
             texts[0]['start'] = min(w['start'] for w in texts[0]['words'])
             texts[0]['end'] = max(w['end'] for w in texts[0]['words'])
-        srt_str_list = _resegment(texts, self.detect_language, _max_speech, _min_speech, f"{self.cache_folder}/gemini-stt.log")
-        return srt_str_list
+        reseg_fun=resegment_for_clone if self.is_for_clone else resegment
+        return reseg_fun(texts, self.detect_language, _max_speech, _min_speech, f"{self.cache_folder}/gemini-stt.log")
 
 
 

@@ -10,6 +10,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QMainWindow
 from videotrans.configure import config
 config.init_run()
+import videotrans.util.pydub_guard
 from videotrans.configure.config import tr, params, settings, app_cfg, logger, ROOT_DIR,REDUBB_STATUS_FILE, IPC_STATUS_FILE
 from videotrans import VERSION
 from videotrans.ui.en import Ui_MainWindow
@@ -57,9 +58,8 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
         self.callback('import tts ...')
         from videotrans import tts
         self.callback('import translate ...')
-        from videotrans.translator import TRANSLASTE_NAME_LIST,get_code
+        from videotrans.translator import TRANSLASTE_NAME_LIST,get_code,get_model_list,LANGNAME_DICT
         self.callback('Get cache  ...')
-        from videotrans.translator import LANGNAME_DICT
         self.languagename=list(LANGNAME_DICT.values())
         self.translate_type.addItems(TRANSLASTE_NAME_LIST)
         self.source_language.addItems(self.languagename)
@@ -161,9 +161,19 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
             if _role in _rolelist:
                 self.voice_role.setCurrentText(_role)
 
-        if _tts_type==tts.AUDIOCPP_TTS:
-            self.tts_model.setCurrentText(params.get("audiocpp_model"))
-            self.tts_model.show()
+        tts_model_list,default_tts_model= tts.get_ttsmodel_list(tts_type=_tts_type)
+        if tts_model_list:
+            self.tts_model.setVisible(True)
+            self.tts_model.addItems(tts_model_list)
+            if default_tts_model:
+                self.tts_model.setCurrentText(default_tts_model)
+
+        translate_model_list,default_model= get_model_list(translate_type=_translate_type)
+        if translate_model_list:
+            self.translate_model_name.setVisible(True)
+            self.translate_model_name.addItems(translate_model_list)
+            if default_model:
+                self.translate_model_name.setCurrentText(default_model)
 
         self.callback('show main window ...')
         self.show()

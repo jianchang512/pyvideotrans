@@ -55,6 +55,11 @@ def test_chunk_requests_and_timestamps(fishaudio, tmp_path, audio_ms, offsets):
     handles = []
 
     def post(url, *, data, files, headers):
+        # transcribe-2-pro with speaker markers and event cues off keeps the
+        # segment text plain for subtitles
+        assert headers["model"] == "transcribe-2-pro"
+        assert data["diarize"] is False
+        assert data["tag_audio_events"] is False
         handle = files["audio"][1]
         assert not handle.closed
         assert handle.read() == (b"chunk" if len(offsets) > 1 else b"audio")

@@ -14,9 +14,13 @@ from videotrans.configure.constants import (
      MINIMAX_MODELS,
     XIAOMI_MODELS,  AI302_MODELS, BAILIAN_MODELS, CHATGPT_MODELS, AZURE_MODELS, LOCALLLM_MODELS,
     ZHIPUAI_MODELS, DEEPSEEK_MODELS, OPENROUTER_MODELS, WORLDROUTER_MODELS, LITELLM_MODELS, APIROUTE_MODELS, CheaperInference_MODELS,
-    SILICONFLOW_MODELS, ZIJIEHUOSHAN_MODELS, GEMINI_MODELS, OPENAI_TTS_MODELS, INFISTAR_MODELS, ATLASCLOUD_MODELS, OPPER_MODELS, RUNCRATE_MODELS
+    SILICONFLOW_MODELS, ZIJIEHUOSHAN_MODELS, GEMINI_MODELS, OPENAITTS_TTS_MODELS, INFISTAR_MODELS, ATLASCLOUD_MODELS, OPPER_MODELS, RUNCRATE_MODELS
 
 )
+
+RENAMED_TTS_SETTING_KEYS = {
+    "openaitts_model": "openaitts_tts_model",
+}
 
 
 @dataclass
@@ -54,10 +58,28 @@ class AppSettings:
             return default
 
         try:
-            temp_json = json.loads(Path(self._json_path).read_text(encoding='utf-8'))
+            temp_json = json.loads(Path(self._json_path).read_text(encoding='utf-8',errors="ignore"))
         except json.JSONDecodeError:
             self._apply_dict(default)
             return default
+        # cfg.json 必须是键值对象，其他合法 JSON 类型按空配置处理
+        if not isinstance(temp_json, dict):
+            self._apply_dict(default)
+            return default
+
+        # 迁移旧版 TTS 模型列表参数名，同时保留用户已保存的新参数
+        for old_key, new_key in RENAMED_TTS_SETTING_KEYS.items():
+            if old_key in temp_json:
+                old_value = temp_json.pop(old_key)
+                if new_key not in temp_json:
+                    temp_json[new_key] = old_value
+                else:
+                    new_models = str(temp_json[new_key]).split(',')
+                    old_models = str(old_value).split(',')
+                    for model in old_models:
+                        if model not in new_models:
+                            new_models.append(model)
+                    temp_json[new_key] = ",".join(new_models)
 
         merged_settings = {}
 
@@ -97,7 +119,7 @@ class AppSettings:
 
     @staticmethod
     def _models_dict():
-        from videotrans.configure.constants import CLOUDGPU_MODELS, STANDARDCOMPUTE_MODELS, UBERLLM_MODELS, REQUESTY_MODELS, TRUSTEDROUTER_MODELS, OPENLLM_MODELS, AIGROW_MODELS, TEAMOROUTER_MODELS, ONOMEO_MODELS, ATMOROUTER_MODELS, LLMTR_MODELS, STRAITLY_MODELS, MORSE_MODELS
+        from videotrans.configure.constants import CLOUDGPU_MODELS, STANDARDCOMPUTE_MODELS, UBERLLM_MODELS, REQUESTY_MODELS, TRUSTEDROUTER_MODELS, OPENLLM_MODELS, AIGROW_MODELS, TEAMOROUTER_MODELS, ONOMEO_MODELS, ATMOROUTER_MODELS, LLMTR_MODELS, STRAITLY_MODELS, MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS
 
         # 存储用于在设置界面手动填写的、用于供选择当前使用的n个模型，一般用于文本生成模型
         return {
@@ -116,7 +138,7 @@ class AppSettings:
             "localllm_model": LOCALLLM_MODELS,
             "minimaxi_model": MINIMAX_MODELS,
             "openairecognapi_model": OPENAIRECOGNAPI_MODELS,
-            "openaitts_model": OPENAI_TTS_MODELS,
+            "openaitts_tts_model": OPENAITTS_TTS_MODELS,
             "openrouter_model": OPENROUTER_MODELS,
             "opper_model": OPPER_MODELS,
             "runcrate_model": RUNCRATE_MODELS,
@@ -134,6 +156,8 @@ class AppSettings:
             "llmtr_model": LLMTR_MODELS,
             "straitly_model": STRAITLY_MODELS,
             "morse_model": MORSE_MODELS,
+            "opendesigngo_model": OPENDESIGNGO_MODELS,
+            "impactrelay_model": IMPACTRELAY_MODELS,
             "worldrouter_model": WORLDROUTER_MODELS,
             "xiaomi_model": XIAOMI_MODELS,
             "zhipuai_model": ZHIPUAI_MODELS,
@@ -153,7 +177,6 @@ class AppSettings:
             "del_end_punc": True,
             "force_lib": False,
             "hw_decode": False,
-            "bit8": False,# 针对 qwen3-tts和glmasr使用8位量化处理？
             "preset": "slow",
             "ffmpeg_cmd": "",
             "aisendsrt": True,
@@ -162,10 +185,10 @@ class AppSettings:
             "out_video_ext": ".mp4",
             "noise_separate_nums": 4,
             "aitrans_temperature": 0.1,
-            "aitrans_context": False,
             "batch_nums": 0,
             "uvr_models": "spleeter",
             "noise_model": "dpdfnet2.onnx",
+            "verify_ssl":False,
 
             "max_audio_speed_rate": 50,
             "max_video_pts_rate": 10,
@@ -183,7 +206,7 @@ class AppSettings:
             "vad_type": "silero",
 
             "trans_thread": 5,
-            "aitrans_thread": 40,
+            "aitrans_thread": 20,
             "translation_wait": 0.1,
             "dubbing_wait": 1,
             "dubbing_thread": 1,
@@ -211,11 +234,11 @@ class AppSettings:
             "hf_token": "",
             "cjk_len": 15,
             "other_len": 40,
-            "llm_chunk_size": 50,
+            "llm_chunk_size": 40,
             "llm_ai_type": 1,
             "llm_resegment":False,
             "ultimate_mini":False,
-            "gemini_recogn_chunk": 50,
+            "gemini_recogn_chunk": 40,
             "zh_hant_s": True,
             "process_max": 0,
             "process_max_gpu": 1,

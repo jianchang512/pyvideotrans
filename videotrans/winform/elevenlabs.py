@@ -4,7 +4,7 @@ def openwin():
     from PySide6.QtCore import QThread, Signal
     from elevenlabs.core import ApiError
 
-    from videotrans.util.help_role import update_elevenlabs_role
+    from videotrans.util.help_role import elevenlabs_test_role, update_elevenlabs_role
     from videotrans.winform import get_cls
     from pathlib import Path
     from videotrans.configure.constants import LISTEN_TEXT
@@ -46,7 +46,7 @@ def openwin():
 
     def test():
         params['elevenlabstts_key'] = winobj.elevenlabstts_key.text().strip()
-        params['elevenlabstts_model'] = winobj.elevenlabstts_model.currentText().strip()
+        params['elevenlabs_tts_model'] = winobj.elevenlabstts_model.currentText().strip()
         params.save()
         try:
             from videotrans import tts
@@ -54,9 +54,12 @@ def openwin():
             import json, time
             with open(ROOT_DIR+'/videotrans/voicejson/elevenlabs.json','r',encoding='utf-8') as f:
                 jsondata=json.loads(f.read())
+            role = elevenlabs_test_role(jsondata)
+            if role is None:
+                raise ValueError(tr("No ElevenLabs voices are available to test"))
             wk = ListenVoice(parent=winobj, queue_tts=[{
                 "text":  LISTEN_TEXT.get('en'),
-                "role": list(jsondata.keys())[0],
+                "role": role,
                 "filename": config.TEMP_DIR + f"/{time.time()}-elevenlabs.wav",
                 "tts_type": tts.ELEVENLABS_TTS}],
                              language="en",
@@ -72,14 +75,14 @@ def openwin():
 
     def save():
         params['elevenlabstts_key'] = winobj.elevenlabstts_key.text().strip()
-        params['elevenlabstts_model'] = winobj.elevenlabstts_model.currentText().strip()
+        params['elevenlabs_tts_model'] = winobj.elevenlabstts_model.currentText().strip()
         params.save()
         set_process(text='', type="refreshtts")
         set_process(text='', type="refreshmodel_list")
         winobj.close()
 
     winobj.elevenlabstts_key.setText(str(params.get('elevenlabstts_key','')))
-    winobj.elevenlabstts_model.setCurrentText(params.get('elevenlabstts_model',''))
+    winobj.elevenlabstts_model.setCurrentText(params.get('elevenlabs_tts_model',''))
     winobj.set.clicked.connect(save)
     winobj.test.clicked.connect(test)
     winobj.update_btn.clicked.connect(_update)

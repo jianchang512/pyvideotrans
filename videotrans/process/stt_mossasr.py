@@ -48,7 +48,7 @@ def mosstrans_asr(
         if cut_audio_list:
             # 是文件名，获取列表
             cut_audio_list = [item for item in
-                              json.loads(Path(cut_audio_list).read_text(encoding='utf-8'))]
+                              json.loads(Path(cut_audio_list).read_text(encoding='utf-8',errors="ignore"))]
             raws = cut_audio_list
             for i, it in enumerate(raws):
                 _write_log(logs_file, json.dumps({"type": "logs", "text": f'Moss-Diarize {i}/{len(raws)} \n'}))

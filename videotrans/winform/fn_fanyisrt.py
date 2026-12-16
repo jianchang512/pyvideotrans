@@ -1,10 +1,7 @@
 # 字幕批量翻译
 
 
-
 def openwin():
-    # from videotrans.winform import set_device_list
-    from videotrans.util.gpus import exists_hard
     from videotrans.translator import LANGNAME_DICT
     from videotrans.winform import get_cls
     from videotrans.util.help_misc import show_glossary_editor, show_error, set_proxy
@@ -17,7 +14,7 @@ def openwin():
     from PySide6.QtGui import QTextCursor, Qt
     from PySide6 import QtWidgets
     from PySide6.QtWidgets import QFileDialog, QPlainTextEdit
-    from videotrans.configure.config import tr,app_cfg,settings,params, logger
+    from videotrans.configure.config import tr,app_cfg,settings,params
     from videotrans.configure import config
     from videotrans.task.taskcfg import TaskCfgSTS
     from videotrans import translator
@@ -29,7 +26,7 @@ def openwin():
 
     def toggle_state(state):
         winobj.fanyi_translate_type.setDisabled(state)
-        winobj.fanyi_model_list.setDisabled(state)
+        winobj.translate_model_name.setDisabled(state)
         winobj.fanyi_source.setDisabled(state)
         winobj.is_cuda.setDisabled(state)
         winobj.fanyi_target.setDisabled(state)
@@ -39,10 +36,11 @@ def openwin():
         winobj.fanyi_import.setDisabled(state)
         winobj.save_source.setDisabled(state)
         winobj.exportsrt.setDisabled(state)
+        winobj.translate_model_name.setDisabled(state)
         winobj.fanyi_start.setDisabled(state)
         winobj.fanyi_stop.setDisabled(not state)
         winobj.fanyi_targettext.setDisabled(state)
-        # winobj.device_combo.setDisabled(state)
+
 
     def feed(d):
         nonlocal percent
@@ -137,6 +135,7 @@ def openwin():
         video_list:List[InputFile] = [format_video(it, None) for it in winobj.files]
         uuid_list = [obj['uuid'] for obj in video_list]
 
+        translate_model_name=winobj.translate_model_name.currentText()
         target_dir=winobj.output_data.text() if not winobj.save_source.isChecked() else video_list[0].dirname
         for it in video_list:
             app_cfg.rm_uuid(it['uuid'])
@@ -146,7 +145,8 @@ def openwin():
                 "uuid": it['uuid'],
                 "source_language_code": source_code,
                 "target_language_code": target_code,
-                "is_cuda":is_cuda
+                "is_cuda":is_cuda,
+                "translate_model_name":translate_model_name
             }
             from videotrans.task.translate_srt import TranslateSrt
             trk = TranslateSrt(cfg=TaskCfgSTS(**cfg|it),out_format=winobj.out_format.currentIndex())
@@ -172,6 +172,7 @@ def openwin():
         params["trans_out_format"] = winobj.out_format.currentIndex()
         params["trans_save_source"] = winobj.save_source.isChecked()
         params["trans_is_cuda"] = winobj.is_cuda.isChecked()
+        params["translate_model_name"] = winobj.translate_model_name.currentText()
         params.save()
 
         toggle_state(True)
@@ -197,53 +198,21 @@ def openwin():
     # 翻译渠道变化时重新设置目标语言
     def translate_type_change(idx):
         translator.is_allow_translate(translate_type=winobj.fanyi_translate_type.currentIndex(), show_target=winobj.fanyi_target.currentText())
-        show_model_list()
+        show_model_list(idx)
 
     # 显示模型列表
-    def show_model_list():
-        idx = winobj.fanyi_translate_type.currentIndex()
-        if idx == translator.LOCALLLM_INDEX:
-            model_list = settings.get('localllm_model','').strip().split(',')
-            current_model = params["localllm_model"]
-        elif idx == translator.GEMINI_INDEX:
-            model_list = settings.get('gemini_model','').strip().split(',')
-            current_model = params["gemini_model"]
-        elif idx == translator.CHATGPT_INDEX:
-            model_list = settings.get('chatgpt_model','').strip().split(',')
-            current_model = params["chatgpt_model"]
-        elif idx == translator.AZUREGPT_INDEX:
-            model_list = settings.get('azure_model','').strip().split(',')
-            current_model = params["azure_model"]
-        elif idx == translator.ZIJIE_INDEX:
-            model_list = settings.get('zijiehuoshan_model','').strip().split(',')
-            current_model = params["zijiehuoshan_model"]
-
-        else:
-            winobj.fanyi_model_list.setVisible(False)
+    def show_model_list(idx):
+        model_list,current_model=translator.get_model_list(translate_type=idx)
+        if not model_list:
+            winobj.translate_model_name.setVisible(False)
             return
 
-        winobj.fanyi_model_list.clear()
-        winobj.fanyi_model_list.addItems(model_list)
-        if current_model in model_list:
-            winobj.fanyi_model_list.setCurrentText(current_model)
-        winobj.fanyi_model_list.setVisible(True)
+        winobj.translate_model_name.clear()
+        winobj.translate_model_name.addItems(model_list)
+        if current_model:
+            winobj.translate_model_name.setCurrentText(current_model)
+        winobj.translate_model_name.setVisible(True)
 
-    # 模型变化
-    def model_change():
-        idx = winobj.fanyi_translate_type.currentIndex()
-        model_name = winobj.fanyi_model_list.currentText()
-        if idx == translator.LOCALLLM_INDEX:
-            params["localllm_model"] = model_name
-        elif idx == translator.GEMINI_INDEX:
-            params["gemini_model"] = model_name
-        elif idx == translator.CHATGPT_INDEX:
-            params["chatgpt_model"] = model_name
-        elif idx == translator.AZUREGPT_INDEX:
-            params["azure_model"] = model_name
-        elif idx == translator.ZIJIE_INDEX:
-            params["zijiehuoshan_model"] = model_name
-
-        params.save()
 
     def pause_trans():
         winobj.has_done = True
@@ -304,7 +273,7 @@ def openwin():
 
         winobj.fanyi_target.currentTextChanged.connect(target_lang_change)
 
-        show_model_list()
+        show_model_list(int(params.get('trans_translate_type', 0)))
         winobj.fanyi_translate_type.currentIndexChanged.connect(translate_type_change)
 
         winobj.fanyi_sourcetext = QPlainTextEdit()
@@ -321,7 +290,6 @@ def openwin():
         winobj.fanyi_sourcetext.setReadOnly(True)
 
         winobj.fanyi_layout.insertWidget(0, winobj.fanyi_sourcetext)
-        winobj.fanyi_model_list.currentTextChanged.connect(model_change)
         winobj.loglabel.clicked.connect(show_detail_error)
         winobj.exportsrt.clicked.connect(export_srt)
         winobj.glossary.clicked.connect(lambda: show_glossary_editor(winobj))

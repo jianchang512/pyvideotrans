@@ -26,7 +26,7 @@ def openai_whisper(
         **kw
 ):
     import whisper,zhconv
-    from videotrans.process._stt_utils import _write_log, _resegment
+    from videotrans.process._stt_utils import _write_log, resegment,resegment_for_clone
     device= kw.get("device_name")
 
     if not Path(f'{ROOT_DIR}/models/{model_name}.pt').exists():
@@ -90,8 +90,8 @@ def openai_whisper(
             msg=f"No human voice detected. Please confirm that human speech is present in the original file.\n{_kw=}\n{segments=}"
             logger.error(msg)
             return False, msg
-
-        raws = _resegment(texts, segments['language'], max_speech_ms,min_speech_ms, logs_file,no_resegment=no_resegment)
+        reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
+        raws = reseg_fun(texts, segments['language'], max_speech_ms,min_speech_ms, logs_file,no_resegment=no_resegment)
         if not raws:
             logger.error(f'重新断句失败，原始结果:{texts=}')
             return False,f"re-segment result is empty, original result: {texts[:2]}..."

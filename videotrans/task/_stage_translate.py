@@ -34,7 +34,8 @@ class TranslateMixin:
             uuid=self.uuid,
             source_code=self.cfg.source_language_code,
             target_code=self.cfg.target_language_code,
-            is_cuda=self.cfg.is_cuda
+            is_cuda=self.cfg.is_cuda,
+            model_name=self.cfg.translate_model_name
         )
         if self._exit():  return
 
@@ -53,7 +54,10 @@ class TranslateMixin:
 
 
         if self.cfg.app_mode=='tiqu':
-            shutil.copy2(self.cfg.source_sub, os.path.normpath(f"{self.cfg.target_dir}/{self.cfg.noextname}-{self.cfg.source_language_code}.srt"))
+            try:
+                shutil.copy2(self.cfg.source_sub, os.path.normpath(f"{self.cfg.target_dir}/{self.cfg.noextname}-{self.cfg.source_language_code}.srt"))
+            except OSError as e:
+                logger.exception(f'copy2 error:{e}',exc_info=True)
             if self.cfg.output_srt > 0 and self.cfg.source_language_code != self.cfg.target_language_code:
                 _source_srt_len = len(rawsrt)
                 for i, it in enumerate(target_srt):

@@ -55,7 +55,8 @@ class HuggingfaceRecogn(BaseRecogn):
             "is_cuda": self.is_cuda,
             "audio_file": None,
             "local_dir": self.local_dir,
-            "device_name":device
+            "device_name":device,
+            "is_for_clone":self.is_for_clone
         }
         from videotrans.process.stt_pipe import  pipe_asr
         from videotrans.process.stt_glmasr import glmasr_asr

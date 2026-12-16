@@ -1,0 +1,4 @@
+Translate the following text into {lang}. Note that you should only output the translated result without any additional explanation:
+
+{batch_input}
+

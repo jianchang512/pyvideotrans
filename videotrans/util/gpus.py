@@ -147,7 +147,7 @@ def transformers_device(device:str=None,is_cuda:bool=False):
     return "auto"
 
 
-# 用于 audio.cpp 和 llamp.cpp whisper.cpp
+# 用于 audio.cpp 和  whisper.cpp
 # return cuda/best/cpu/vulkan
 # 如果明确指定了设备名如 cuda/cpu/metal/vulkan 且可用，则返回该名，否则优先cuda/metal，其次vulkan，保底 best
 def cpp_device(device:str=None,is_cuda:bool=False):
@@ -170,6 +170,7 @@ def cpp_device(device:str=None,is_cuda:bool=False):
     # 存在 vulkan
     if real_vulkan_exists():return 'vulkan'
     return 'cpu'
+
 
 
 # 在 实际使用 audio.cpp + vulkan 执行之前，需再次通过 audio.cpp --list-devices 判断是否真实存在可用的vulkan，vulkaninfo 可检测到，但实际可能因为驱动老旧、缺失库文件，而无法加速

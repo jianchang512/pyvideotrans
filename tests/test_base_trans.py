@@ -64,6 +64,14 @@ class TestBaseTransGetKey:
         k2 = bt._get_key("repeat me")
         assert k1 == k2
 
+    def test_different_prompts_different_keys(self):
+        bt = BaseTrans(text_list=[_make_srt_item("test")], source_code="en", target_code="zh-cn")
+        bt.prompt = "Translate using the original glossary."
+        k1 = bt._get_key("same")
+        bt.prompt = "Translate using the updated glossary."
+        k2 = bt._get_key("same")
+        assert k1 != k2
+
 
 class TestBaseTransRunTextChunking:
     def test_chunking_with_thread_count(self):

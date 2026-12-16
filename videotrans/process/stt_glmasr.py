@@ -14,13 +14,7 @@ def glmasr_asr(
         **kw
 ):
     quant=None
-    import torch
-    from transformers import AutoProcessor, GlmAsrForConditionalGeneration,BitsAndBytesConfig
-    if kw.get('bit8'):
-        import copyreg
-        copyreg.pickle(type({}.keys()), lambda k: (list, (list(k),)))
-        copyreg.pickle(type({}.items()), lambda it: (list, (list(it),)))
-        quant = BitsAndBytesConfig(load_in_8bit=True)  if torch.cuda.is_available() else None
+    from transformers import AutoProcessor, GlmAsrForConditionalGeneration
     from videotrans.process._stt_utils import _write_log
 
     processor = AutoProcessor.from_pretrained(local_dir)
@@ -37,7 +31,7 @@ def glmasr_asr(
     try:
         if cut_audio_list and isinstance(cut_audio_list, str):
             cut_audio_list = [item for item in
-                                             json.loads(Path(cut_audio_list).read_text(encoding='utf-8'))]
+                                             json.loads(Path(cut_audio_list).read_text(encoding='utf-8',errors="ignore"))]
         raws = cut_audio_list
         conversation = []
         for it in cut_audio_list:

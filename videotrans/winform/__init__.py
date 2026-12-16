@@ -9,13 +9,14 @@
 """
 
 import importlib
-from videotrans.configure.config import app_cfg
+
 
 
 _loaded_modules = {}  # 用于缓存已经加载过的模块
 
 
 def get_win(name):
+    from videotrans.configure.config import app_cfg
     """
     根据名字按需导入返回并显示窗口模块。
     """

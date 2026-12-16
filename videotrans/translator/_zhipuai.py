@@ -15,5 +15,5 @@ class ZhipuAI(OpenAICampat):
         effort=params.get('zhipuai_reasoning_effort')
         if effort!='default':
             self.reasoning_effort=effort
-            self.extra_body={"thinking": 'enabled' if effort!='none' else 'disabled'}
+            self.extra_body={"thinking":{"type": 'enabled' if effort!='none' else 'disabled'}}
         super().__post_init__()

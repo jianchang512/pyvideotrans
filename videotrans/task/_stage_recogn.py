@@ -76,7 +76,8 @@ class RecognMixin:
             is_cuda=self.cfg.is_cuda,
             subtitle_type=self.cfg.subtitle_type,
             max_speakers=self.max_speakers,
-            trk=self
+            trk=self,
+            is_for_clone=self.cfg.voice_role=="clone"
         )
         if self._exit(): return
         if not raw_subtitles:
@@ -103,7 +104,7 @@ class RecognMixin:
                 kw['device_name']=whisper_device(is_cuda=self.cfg.is_cuda)
                 _rs = self._new_process(callback=fix_punc, title=tr("Restoring punct"),  kwargs=kw)
                 if _rs:
-                    text_dict_obj=json.loads(Path(text_dict_file).read_text(encoding='utf-8'))
+                    text_dict_obj=json.loads(Path(text_dict_file).read_text(encoding='utf-8',errors="ignore"))
                     for it in self.source_srt_list:
                         it['text'] = text_dict_obj.get(f'{it["line"]}', it['text'])
                         if self.cfg.detect_language.split('-')[0] == 'en':

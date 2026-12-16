@@ -18,7 +18,7 @@ def _get_camb_lang_id(langcode):
     """Map pyvideotrans language code to CAMB AI integer language ID."""
     cache_file = Path(ROOT_DIR + '/videotrans/voicejson/camb_languages.json')
     if cache_file.exists():
-        mapping = json.loads(cache_file.read_text(encoding='utf-8'))
+        mapping = json.loads(cache_file.read_text(encoding='utf-8',errors="ignore"))
         # Try exact match first, then prefix match
         if langcode in mapping:
             return mapping[langcode]
@@ -58,10 +58,11 @@ def refresh_camb_languages():
 class CambTranslator(BaseTrans):
 
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(2), before=before_log(logger, logging.INFO),after=after_log(logger, logging.INFO))
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str, prev_text=None, next_text=None) -> str:
         if self._exit():
             return
 
+        # CAMB has no prompt, so neighbouring context is not used.
         text = data
         source_id = _get_camb_lang_id(self.source_code)
         target_id = _get_camb_lang_id(self.target_code)

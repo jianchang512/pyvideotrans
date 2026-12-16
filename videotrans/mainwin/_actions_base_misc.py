@@ -1,14 +1,9 @@
-import platform
 import time
 import tempfile
 from pathlib import Path
-
-from videotrans import tts
-from videotrans.configure.config import tr, app_cfg
+from videotrans.configure.config import tr
 from videotrans.configure import constants
-from videotrans.configure.constants import LISTEN_TEXT
-from videotrans.util.gpus import exists_hard
-from videotrans.util.help_misc import open_url, show_error
+
 
 
 class WinActionBaseMiscMixin:
@@ -30,6 +25,7 @@ class WinActionBaseMiscMixin:
             self.main.align_sub_audio.setVisible(True)
 
     def listen_voice_fun(self):
+        from videotrans.util.help_misc import show_error
         from videotrans import translator
         from videotrans.util.ListenVoice import ListenVoice
         lang = translator.get_code(show_text=self.main.target_language.currentText())
@@ -37,7 +33,7 @@ class WinActionBaseMiscMixin:
             return show_error(
                 tr("Please select the target language first"))
         
-        text = LISTEN_TEXT.get(lang.split('-')[0])
+        text = constants.LISTEN_TEXT.get(lang.split('-')[0])
         if not text:
             return show_error(tr("The voice is not support listen")+f' {lang=}')
         role = self.main.voice_role.currentText()
@@ -56,7 +52,7 @@ class WinActionBaseMiscMixin:
         volume = int(self.main.volume_rate.value())
         volume = f'+{volume}%' if volume >= 0 else f'{volume}%'
         pitch = int(self.main.pitch_rate.value())
-        pitch = f'+{pitch}Hz' if pitch >= 0 else f'{volume}Hz'
+        pitch = f'+{pitch}Hz' if pitch >= 0 else f'{pitch}Hz'
         tts_type=self.main.tts_type.currentIndex()
         voice_file = f"{voice_dir}/{tts_type}-{time.time()}.wav"
         obj = {
@@ -82,9 +78,7 @@ class WinActionBaseMiscMixin:
 
         self.main.listen_btn.setDisabled(True)
         self.main.listen_btn.setText('load...')
-        model_name=None
-        if obj['tts_type']==tts.AUDIOCPP_TTS:
-            model_name=self.main.tts_model.currentText()
+        model_name=self.main.tts_model.currentText()
         wk = ListenVoice(parent=self.main, queue_tts=[obj], language=lang, tts_type=obj['tts_type'],model_name=model_name)
         wk.uito.connect(feed)
         wk.start()
@@ -112,4 +106,5 @@ class WinActionBaseMiscMixin:
 
     @staticmethod
     def open_url(title):
+        from videotrans.util.help_misc import open_url
         open_url(title)

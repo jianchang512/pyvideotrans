@@ -11,7 +11,7 @@ from videotrans import ChannelProvider
 GOOGLE_INDEX = 0
 MICROSOFT_INDEX = 1
 M2M100_INDEX = 2
-HYMT2_INDEX = 3
+LLAMA_CPP_INDEX = 3
 
 CHATGPT_INDEX = 4
 DEEPSEEK_INDEX = 5
@@ -63,6 +63,8 @@ LLMTR_INDEX = 42
 STRAITLY_INDEX = 43
 ATMOROUTER_INDEX = 44
 MORSE_INDEX = 45
+OPENDESIGNGO_INDEX = 46
+IMPACTRELAY_INDEX = 47
 
 # AI 翻译渠道
 AI_TRANS_CHANNELS = [
@@ -80,7 +82,7 @@ AI_TRANS_CHANNELS = [
     OPENROUTER_INDEX,
     MINIMAX_INDEX,
     XIAOMI_INDEX,
-    HYMT2_INDEX,
+    LLAMA_CPP_INDEX,
     CAMB_INDEX,
     CHEAPERINFERENCE_INDEX,
     INFISTAR_INDEX,
@@ -101,7 +103,11 @@ AI_TRANS_CHANNELS = [
     LLMTR_INDEX,
     STRAITLY_INDEX,
     MORSE_INDEX,
+    OPENDESIGNGO_INDEX,
+    IMPACTRELAY_INDEX,
 ]
+
+SHOW_MODEL_LIST=AI_TRANS_CHANNELS
 # 渠道id对应的设置窗口和sk键名,
 # key_name: 存储 SK 或 api url的键，通过 app_cfg.params 调用，如果不存在该值，在使用时报错未填写
 # win: 对应 winform 包中的文件名及 ui 包中的文件名，用于调用打开设置窗口
@@ -114,8 +120,8 @@ ID_NAME_DICT = {
                                      imp="._microsoft"),
     M2M100_INDEX: ChannelProvider(f'M2M100({tr("Built-in")})',
                                   imp="._m2m100"),
-    HYMT2_INDEX: ChannelProvider(f'Hy-MT2-1.8B({tr("Built-in")})',
-                                 imp="._hymt2"),
+    LLAMA_CPP_INDEX: ChannelProvider(f'LLama.cpp({tr("Built-in")})',
+                                 imp="._llama"),
 
     CHATGPT_INDEX: ChannelProvider(tr('OpenAI ChatGPT'),
                                    key_name="chatgpt_key",
@@ -290,6 +296,14 @@ ID_NAME_DICT = {
                                  key_name="morse_key",
                                  win="morse",
                                  imp="._morse"),
+    OPENDESIGNGO_INDEX: ChannelProvider("OpenDesign Go",
+                                        key_name="opendesigngo_key",
+                                        win="opendesigngo",
+                                        imp="._opendesigngo"),
+    IMPACTRELAY_INDEX: ChannelProvider("Impact Relay",
+                                       key_name="impactrelay_key",
+                                       win="impactrelay",
+                                       imp="._impactrelay"),
 }
 
 # 菜单--工具/选项--高级选项-通用设置--LLM纠错所用渠道的显示数据

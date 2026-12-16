@@ -149,7 +149,7 @@ class Ui_gemini(QDialog):
         
         self.gemini_max_token.setText(str(params.get("gemini_max_token",'16384')))
 
-        self.ttsmodel.setCurrentText(str(params.get("gemini_ttsmodel",'')))
+        self.ttsmodel.setCurrentText(str(params.get("gemini_tts_model",'')))
         self.reasoning_effort.setCurrentText(str(params.get("gemini_reasoning_effort","default")))
 
     def retranslateUi(self):

@@ -4,6 +4,7 @@ from typing import Union, Dict, List
 import requests
 from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
 from videotrans.configure.config import settings, params,  logger
+from videotrans.configure.constants import OPENROUTER_APP_HEADERS
 from videotrans.configure.excepts import NO_RETRY_EXCEPT
 from videotrans.tts._base import BaseTTS
 
@@ -34,10 +35,11 @@ class OpenrouterTTS(BaseTTS):
         }
         headers = {
             "Authorization": f"Bearer {params.get('openrouter_key')}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            **OPENROUTER_APP_HEADERS
         }
 
-        response = requests.post(url, json=payload, headers=headers,verify=False)
+        response = requests.post(url, json=payload, headers=headers,verify=settings.get("verify_ssl",False))
         response.raise_for_status()
         with open(data_item['filename'] + ".mp3", 'wb') as f:
             f.write(response.content)

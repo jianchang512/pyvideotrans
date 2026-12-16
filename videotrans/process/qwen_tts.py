@@ -20,13 +20,6 @@ def qwen3tts_fun(
         **kw
 ) -> Tuple[bool, Union[str, None]]:
     quant=None
-    import torch
-    if kw.get('bit8'):
-        import copyreg
-        copyreg.pickle(type({}.keys()), lambda k: (list, (list(k),)))
-        copyreg.pickle(type({}.items()), lambda it: (list, (list(it),)))
-        from transformers4576 import BitsAndBytesConfig
-        quant = BitsAndBytesConfig(load_in_8bit=True)  if torch.cuda.is_available() else None
     from videotrans.util.help_role import get_qwenttslocal_rolelist
     import soundfile as sf
     from qwen_tts import Qwen3TTSModel
@@ -46,7 +39,7 @@ def qwen3tts_fun(
         while 1:
             if is_redubb and Path(REDUBB_STATUS_FILE).exists():
                 return True, None
-            queue_tts = json.loads(Path(queue_tts_file).read_text(encoding='utf-8'))
+            queue_tts = json.loads(Path(queue_tts_file).read_text(encoding='utf-8',errors="ignore"))
             all_roles = {r.get('role') for r in queue_tts}
             if (all_roles & CUSTOM_VOICE) and not CUSTOM_OBJ:
                 # 存在自定义音色

@@ -29,7 +29,7 @@ class GEMINITTS(BaseTTS):
         if vail_file(data_item['filename']):return
         role = data_item['role']
         try:
-            self.generate_tts_segment(data_item['text'], role, params.get('gemini_ttsmodel',''),
+            self.generate_tts_segment(data_item['text'], role, params.get('gemini_tts_model',''),
                                       data_item['filename'] + '.wav')
         except APIError as e:
             raise StopTask(e.message)
@@ -67,5 +67,10 @@ class GEMINITTS(BaseTTS):
             }
         )
 
-        self.wave_file(file_name, base64.b64decode(interaction.output_audio.data))
+        audio = base64.b64decode(interaction.output_audio.data)
+        if audio.startswith(b"RIFF") and audio[8:12] == b"WAVE":
+            with open(file_name, "wb") as f:
+                f.write(audio)
+        else:
+            self.wave_file(file_name, audio)
 

@@ -1,8 +1,6 @@
-import platform
-
 from videotrans import tts
 from videotrans.configure.config import tr, defaulelang
-from videotrans.recognition import ALLOW_CHANGE_MODEL
+
 
 class WinActionBaseModeMixin:
 
@@ -31,7 +29,7 @@ class WinActionBaseModeMixin:
         self.main.tts_text.show()
         self.main.tts_type.show()
         self.main.tts_type.setDisabled(False)
-        self.main.tts_model.setVisible(self.main.tts_type.currentIndex()== tts.AUDIOCPP_TTS)
+        self.main.tts_model.setVisible(self.main.tts_type.currentIndex() in tts.SHOW_MODEL_LIST)
         self.main.label_4.show()
         self.main.voice_role.show()
         self.main.listen_btn.show()
@@ -168,11 +166,13 @@ class WinActionBaseModeMixin:
                 v.setChecked(True)
 
     def disabled_widget(self, type):
+        from videotrans.recognition import ALLOW_CHANGE_MODEL
         self.main.clear_cache.setDisabled(type)
         self.main.volume_rate.setDisabled(type)
         self.main.pitch_rate.setDisabled(type)
         self.main.only_out_mp4.setDisabled(type)
         self.main.recogn2pass.setDisabled(type)
+        self.main.translate_model_name.setDisabled(type)
         self.main.btn_get_video.setDisabled(type)
         self.main.btn_save_dir.setDisabled(type)
         self.main.translate_type.setDisabled(type)

@@ -10,6 +10,24 @@ from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure._logging import _write_with_retry
 
 
+RETIRED_GEMINI_TTS_MODELS = (
+    "gemini-3.1-flash-tts-preview",
+    "gemini-2.5-flash-preview-tts",
+    "gemini-2.5-pro-preview-tts",
+)
+RETIRED_OPENROUTER_TTS_MODELS = {
+    "google/gemini-3.1-flash-tts-preview": "google/gemini-3.8-flash-tts",
+}
+RENAMED_TTS_PARAM_KEYS = {
+    "bailian_ttsmodel": "bailian_tts_model",
+    "fishaudio_model": "fishaudio_tts_model",
+    "gemini_ttsmodel": "gemini_tts_model",
+    "openaitts_model": "openaitts_tts_model",
+    "xiaomi_ttsmodel": "xiaomi_tts_model",
+    "elevenlabstts_model": "elevenlabs_tts_model",
+}
+
+
 @dataclass
 class AppParams:
     """
@@ -34,10 +52,31 @@ class AppParams:
         default = self._get_defaults()
         if Path(self._json_path).exists():
             try:
-                loaded = json.loads(Path(self._json_path).read_text(encoding='utf-8'))
+                loaded = json.loads(Path(self._json_path).read_text(encoding='utf-8',errors="ignore"))
+                # params.json 必须是键值对象，其他合法 JSON 类型按空配置处理
+                if not isinstance(loaded, dict):
+                    loaded = {}
+                migrated = False
+                # 迁移旧版 TTS 模型参数名，同时保留用户已保存的新参数
+                for old_key, new_key in RENAMED_TTS_PARAM_KEYS.items():
+                    if old_key in loaded:
+                        if new_key not in loaded:
+                            loaded[new_key] = loaded.pop(old_key)
+                        else:
+                            loaded.pop(old_key)
+                        migrated = True
+                if loaded.get('gemini_tts_model') in RETIRED_GEMINI_TTS_MODELS:
+                    loaded['gemini_tts_model'] = default['gemini_tts_model']
+                # 将已下线的 OpenRouter TTS 模型迁移到其替代模型
+                saved = loaded.get('openrouter_tts_model')
+                if isinstance(saved, str) and saved in RETIRED_OPENROUTER_TTS_MODELS:
+                    loaded['openrouter_tts_model'] = RETIRED_OPENROUTER_TTS_MODELS[saved]
                 # 单独更新 f5tts_role
                 loaded['f5tts_role'] = self._add_default_roles(loaded.get('f5tts_role', ''), default['f5tts_role'])
                 default.update(loaded)
+                if migrated:
+                    self._apply_dict(default)
+                    self._save_to_disk()
             except (OSError, json.JSONDecodeError):
                 pass
         else:
@@ -51,6 +90,8 @@ class AppParams:
     def _add_default_roles(saved: str, default: str) -> str:
         # 保留已保存的参考音频及其顺序，只追加尚未列出、且 wav 仍在 f5-tts 文件夹中的默认参考音频，
         # 这样从列表和 f5-tts 文件夹中都删掉的默认参考音频，下次启动时不会再被加回来
+        if not isinstance(saved, str):
+            saved = ""
         lines = [it for it in saved.strip().split("\n") if it.strip()]
         names = {it.split('#')[0].strip() for it in lines}
         for it in default.split("\n"):

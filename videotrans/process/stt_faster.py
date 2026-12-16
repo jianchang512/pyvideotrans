@@ -34,7 +34,7 @@ def faster_whisper(
         **kw
 ):
     import zhconv
-    from videotrans.process._stt_utils import _write_log,_resegment2,_resegment
+    from videotrans.process._stt_utils import _write_log,_resegment2,resegment,resegment_for_clone
     from faster_whisper import WhisperModel
 
     raws = []
@@ -161,7 +161,8 @@ def faster_whisper(
             raws = _resegment2(texts, info.language, recogn2_max_speech,recogn2_min_speech, logs_file)
             logger.debug(f'二次识别断句完成')
         else:
-            raws = _resegment(texts, info.language, max_speech_ms,min_speech_ms, logs_file,no_resegment=no_resegment)
+            reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
+            raws = reseg_fun(texts, info.language, max_speech_ms,min_speech_ms, logs_file,no_resegment=no_resegment)
             Path(f'{TEMP_ROOT}/detect_language_source_{kw.get("uuid")}.txt').write_text(info.language)
             logger.debug('由字级时间戳重新断句完毕' if not no_resegment else '未重新断句，直接使用 faster-whisper 模型返回句子')
         if not raws:

@@ -21,7 +21,8 @@ import requests
 from videotrans import logger
 from videotrans.configure import config
 from videotrans.configure._paths import ROOT_DIR
-from videotrans.configure.constants import AUDIOCPP_ASR_MODELS
+from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_RETURN_TIMESTAMP
+from videotrans.util.help_misc import make_executable
 from videotrans.util.help_role import get_audiocpp_rolelist
 
 
@@ -144,13 +145,24 @@ class Audio_Server:
             "lazy_load": True,
             "idle_unload_ms": 120000,
             "max_loaded_models": 1,
-            "models": [],
+            "models": [
+                {
+                  "id": "nemotron-3-diar",
+                  "family": "nemotron_3_diar",
+                  "path": f"{ROOT_DIR}/models/nemotron-3-diarization-q8_0.gguf",
+                  "task": "diar",
+                  "mode": "offline"
+                }
+            ],
         }
         self._device=f'{cfg["backend"]}:{cfg["device"]}'
         logger.debug(f'[Audio.cpp server]:{cfg=}')
 
         data = get_audiocpp_rolelist() | AUDIOCPP_ASR_MODELS
         for name, it in data.items():
+            # 带原生字级时间戳的通过cli执行
+            if name in AUDIOCPP_RETURN_TIMESTAMP:
+                continue
             model = {
                 "id": name,
                 "family": name,
@@ -295,16 +307,18 @@ def download_audiocpp_check(callback=None):
     if p.exists():return
 
     # Darwin 允许使用 环境变量中的 audio.cpp 作为后备
+    if shutil.which("audiocpp_cli") and shutil.which("audiocpp_server"):
+        logger.debug(f'{_os} 上存在环境中的 audiocpp_cli,直接使用')
+        return
     if _os == 'Darwin':
-        if shutil.which("audiocpp_cli") and shutil.which("audiocpp_server"):
-            logger.debug(f'{_os} 上存在环境中的 audiocpp_cli,直接使用')
-            return
         down_zip(str(p.parent), AUDIO_CPP_MAC_HF, callback=callback)
+        make_executable(str(p))
         app_cfg.AUDIOCPP_REAL_METAL=is_support(backend="metal",raise_ex=True) is True
         return
 
     if _os=='Linux':
         down_zip(str(p.parent), AUDIO_CPP_LINUX_VULKAN_HF, callback=callback)
+        make_executable(str(p))
         app_cfg.AUDIOCPP_REAL_VULKAN=is_support(backend="vulkan",raise_ex=True) is True
         return
 
@@ -320,7 +334,10 @@ def download_audiocpp_check(callback=None):
         except Exception:
             logger.error(f'Windows vulkan版本 audiocpp 无法运行，尝试下载 CUDA+CPU 版本')
             # 不可用
-            shutil.rmtree(str(p.parent),ignore_errors=True)
+            try:
+                shutil.rmtree(str(p.parent),ignore_errors=True)
+            except Exception:
+                pass
 
     #其他情况，或 vulkan 无法运行时，重新下载 cuda 版本
     down_zip(str(p.parent),AUDIO_CPP_WIN_HF,callback=callback)
@@ -371,8 +388,8 @@ def get_audiobin(name="server"):
     if _os=='Windows':
         audio_bin=f'{audio_bin}.exe'
     if Path(audio_bin).exists(): return audio_bin
-    # Darwin 允许使用 环境中 audiocpp
-    if _os=='Darwin' and shutil.which('audiocpp_cli') and shutil.which('audiocpp_server'):
+    # 允许使用 环境中 audiocpp
+    if shutil.which('audiocpp_cli') and shutil.which('audiocpp_server'):
         return f'audiocpp_{name}'
     raise FileNotFoundError(f'No File: {audio_bin}')
 

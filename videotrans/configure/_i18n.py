@@ -34,7 +34,7 @@ def _get_transobj(lang:str=None):
         _langfile=SUPPORT_LANG.get(lang)
         if _langfile and Path(_langfile).exists():
             try:
-                _tobj = json.loads(Path(_langfile).read_text(encoding='utf-8'))
+                _tobj = json.loads(Path(_langfile).read_text(encoding='utf-8',errors="ignore"))
                 if _tobj:return _tobj
             except Exception as e:
                 Path(f'{ROOT_DIR}/start_error.txt').write_text(f"{e}")

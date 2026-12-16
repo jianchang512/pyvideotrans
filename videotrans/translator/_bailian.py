@@ -21,10 +21,6 @@ class BianlianMT(BaseTrans):
         self.model_name=params.get('bailian_model', 'qwen-mt-turbo')
         if self.model_name=='qwen-turbo':
             self.model_name='qwen-mt-turbo'
-        # 非 qwen-mt 则为其他文字生成模型，需要语言名称
-        if not self.model_name.startswith('qwen-mt'):
-            _, target_language = get_source_target_code(show_target=self.common_target_code, translate_type=CHATGPT_INDEX)
-            self.prompt=self._set_context(target_language)
 
         self.api_url = 'https://dashscope.aliyuncs.com/api/v1'
         if spaceid and  not spaceid.startswith('http'):
@@ -34,19 +30,18 @@ class BianlianMT(BaseTrans):
         dashscope.base_http_api_url = self.api_url
 
 
-    def _item_task(self, data: str) -> str:
+    def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
-        text = data
-
+        logger.debug(f'bailian:{self.model_name=}')
         if not self.model_name.startswith('qwen-mt'):
-            return self._openai(text)
+            return self._openai(data,prev_text,next_text)
+
         messages = [
             {
                 "role": "user",
-                "content":text
+                "content":data
             }
         ]
-        logger.debug(f'qwen-mt请求:{self.model_name=}')
 
         translation_options = {
             "source_lang": "auto" if not self.source_code else self.source_code.split('-')[0],
@@ -75,21 +70,19 @@ class BianlianMT(BaseTrans):
         logger.debug(f'qwen-mt返回响应:{response.output.choices[0].message.content}')
         return response.output.choices[0].message.content
 
-    def _openai(self,text):
+    def _openai(self,text,prev_text=None,next_text=None):
         if self.api_url.endswith('/api/v1'):
             self.api_url=self.api_url.replace('/api/v1','/compatible-mode/v1')
         elif not self.api_url.endswith('/v1'):
             self.api_url=self.api_url+'/compatible-mode/v1'
 
-        
-            
         message = [
             {
                 'role': 'system',
                 'content':'You are a top-tier Subtitle Translation Engine.'},
             {
                 'role': 'user',
-                'content': self.prompt.replace('{batch_input}', f'{text}')
+                'content': self._get_prompt(text,prev_text,next_text)
                 },
         ]
 
@@ -117,7 +110,7 @@ class BianlianMT(BaseTrans):
                 raise TranslateSrtError(f'qwen-mt returned empty choices {response}')
 
             result = response.choices[0].message.content
-            match = re.search(r'<TRANSLATE_TEXT>(.*?)</TRANSLATE_TEXT>', result, re.S)
+            match = re.search(r'<TRANSLATED_TEXT>(.*?)</TRANSLATED_TEXT>', result, re.S)
             if match:
                 return match.group(1)
             return result

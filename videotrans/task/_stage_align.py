@@ -1,10 +1,13 @@
 import os
+import platform
 import shutil
 import time
 from pathlib import Path
 
-from videotrans.configure.config import tr, logger
+from videotrans.configure.config import tr, logger,IS_FROZEN, ROOT_DIR
+from videotrans.configure.constants import RUBBERBAN_WIN
 from videotrans.tts import  SUPPORT_VOLUME
+from videotrans.util.help_down import down_zip
 from videotrans.util.help_ffmpeg import get_video_duration, runffmpeg
 from videotrans.util.help_misc import vail_file, is_novoice_mp4
 from videotrans.util.help_srt import ms_to_time_string, delete_punc
@@ -26,6 +29,9 @@ class AlignMixin:
             is_novoice_mp4(self.cfg.novoice_mp4, self.uuid)
         if vail_file(self.cfg.novoice_mp4):
             self.video_time = get_video_duration(self.cfg.novoice_mp4)
+        if platform.system() =='Windows' and not IS_FROZEN and not Path(f'{ROOT_DIR}/ffmpeg/rubberband.exe').exists():
+            down_zip(f'{ROOT_DIR}/ffmpeg',RUBBERBAN_WIN,self._process_callback)
+
         from videotrans.task._rate import SpeedRate
 
         

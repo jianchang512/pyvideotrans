@@ -17,6 +17,7 @@ from videotrans.translator._lang_utils import (  # noqa: F401
 from videotrans.translator._runner import (  # noqa: F401
     run,
     _check_gorm,
+    get_model_list
 )
 
 from videotrans.translator._base import BaseTrans  # noqa: F401

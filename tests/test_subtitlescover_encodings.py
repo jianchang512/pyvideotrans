@@ -177,6 +177,42 @@ def test_ass_to_txt_reports_progress(window, tmp_path):
     assert texts[-2:] == ["100.0%", tr("quanbuend")]
 
 
+# TXT from an .srt file is read without ffmpeg, VTT is converted by ffmpeg
+@pytest.mark.parametrize(
+    "target",
+    [pytest.param("txt", id="txt"), pytest.param("vtt", marks=needs_ffmpeg, id="vtt")],
+)
+def test_empty_file_does_not_stop_the_batch(window, monkeypatch, tmp_path, target):
+    # the error is shown instead of failing the test: open the window again
+    errors = []
+    monkeypatch.setattr(help_misc, "show_error", errors.append)
+    fn_subtitlescover.openwin()
+    subs = tmp_path / "subs"
+    subs.mkdir()
+    files = [subs / name for name in ("one.srt", "empty.srt", "three.srt")]
+    files[0].write_bytes(SRT.encode("utf-8"))
+    files[1].write_bytes(b"")
+    files[2].write_bytes(SRT.encode("utf-8"))
+    window.subtitlefiles = [file.as_posix() for file in files]
+    window.formatlist.currentText.return_value = target
+
+    start = window.startbtn.clicked.connect.call_args_list[-1].args[0]
+    start()
+
+    # the files after the empty one are still converted
+    results = tmp_path / "out"
+    for name in ("one", "three"):
+        converted = (results / f"{name}.{target}").read_text(encoding="utf-8")
+        assert [line in converted for line in LINES] == [True, True]
+    # the window shows one error, naming only the empty file, after the
+    # progress of every file
+    assert len(errors) == 1
+    assert "empty.srt" in errors[0]
+    assert "one.srt" not in errors[0] and "three.srt" not in errors[0]
+    texts = [call.args[0] for call in window.logs.setText.call_args_list]
+    assert texts[-4:] == ["33.33%", "66.67%", "100.0%", errors[0]]
+
+
 @needs_ffmpeg
 def test_file_neither_utf8_nor_gbk_does_not_stop_the_batch(window, tmp_path):
     # a Big5 file can't be read as GBK either: it goes to ffmpeg as it is, as

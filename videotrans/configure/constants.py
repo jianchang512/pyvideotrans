@@ -1,11 +1,9 @@
 from ._languages_dict import LISTEN_TEXT, LANGUAGE_M2M100, LANGUAGE_FIRERED3, LANG_CODE, SUBTITLE_CODE, SUBTITLE_CODE_B
 
-
 # 支持的视频格式
 VIDEO_EXTS = ["mp4", "mkv", "mpeg", "avi", "mov", "mts", "webm", "ogg", "ts", "flv", "wmv"]
 # 支持的音频格式
 AUDIO_EXITS = ["mp3", "wav", "aac", "flac", "m4a", "ogg", "wma"]
-
 
 # -----------语音识别模型-----------------
 FASTER_MODELS_DICT = {
@@ -31,73 +29,128 @@ FASTER_MODELS_DICT = {
 }
 FUN_ASR_MODELS = 'Fun-ASR-Nano-2512,Fun-ASR-MLT-Nano-2512,paraformer-zh,SenseVoiceSmall'
 QWEN_ASR_LOCAL_MODELS = '1.7B,0.6B'
-ELEVENLABS_ASR_MODELS='scribe_v2'
-DEEPGRAM_ASR_MODELS =  "nova-3,nova-2,whisper-large"
+ELEVENLABS_ASR_MODELS = 'scribe_v2'
+DEEPGRAM_ASR_MODELS = "nova-3,nova-2,whisper-large"
 GEMINI_ASR_MODELS = "gemini-3.5-transcribe"
-WHISPER_CPP_MODELS = "ggml-tiny.bin,ggml-base.bin,ggml-small.bin,ggml-medium.bin,ggml-large-v1.bin,ggml-large-v2.bin,ggml-large-v3.bin,ggml-large-v3-turbo.bin"
 QWEN_ASR_MODELS = 'qwen3-asr-flash,qwen-audio-3.0-asr-flash,fun-asr-flash-2026-06-15'
-OPENAIRECOGNAPI_MODELS = "whisper-1,gpt-4o-transcribe,gpt-4o-mini-transcribe,gpt-4o-transcribe-diarize"
+OPENAIRECOGNAPI_MODELS = "whisper-1,gpt-transcribe,gpt-4o-transcribe,gpt-4o-mini-transcribe,gpt-4o-transcribe-diarize"
+# OpenRouter app attribution headers, sent with every OpenRouter request (speech recognition, translation, dubbing)
+# https://openrouter.ai/docs/app-attribution
+OPENROUTER_APP_HEADERS = {"HTTP-Referer": "https://pyvideotrans.com", "X-Title": "pyVideoTrans"}
 OPENROUTER_ASR_MODELS = "microsoft/mai-transcribe-2,microsoft/mai-transcribe-1.5,nvidia/nemotron-3.5-asr-streaming-multilingual-0.6b,nvidia/parakeet-tdt-0.6b-v3,mistralai/voxtral-small-24b-2507-stt,mistralai/voxtral-mini-3b-2507,mistralai/voxtral-mini-transcribe,qwen/qwen3-asr-1.7b,qwen/qwen3-asr-0.6b,qwen/qwen3-asr-flash-2026-02-10,openai/gpt-4o-mini-transcribe,openai/gpt-transcribe,openai/whisper-large-v3-turbo,openai/whisper-large-v3,openai/gpt-4o-transcribe,openai/whisper-1,fish-audio/transcribe-1,x-ai/grok-stt-1.0,deepgram/nova-3,meta/muse-voice-transcribe-1.0,"
-CAMBAI_ASR_MODELS='mars-flash,mars-pro,mars-instruct'
+CAMBAI_ASR_MODELS = 'mars-flash,mars-pro,mars-instruct'
 SILICONFLOW_ASR_MODELS = "XingChenAGI/XingChenGSR-V1.0,XingChenAGI/XingChenASR-V3.2-Ultra,Qwen/Qwen3-ASR-1.7B,XingChenAGI/XingChenASR-V3.2,FunAudioLLM/SenseVoiceSmall"
 WHISPER_MODELS = "tiny,tiny.en,base,base.en,small,small.en,medium,medium.en,large-v3-turbo,large-v1,large-v2,large-v3,distil-large-v3,distil-large-v3.5"
 OPENAI_WHISPER_MODELS = "tiny,tiny.en,base,base.en,small,small.en,medium,medium.en,large-v3-turbo,large-v1,large-v2,large-v3"
 MINIMAX_ASR_MODELS = "asr-1.0"
-XIAOMO_ASR_MODELS="mimo-v2.5-asr"
-ZHIPUAI_ASR_MODELS="glm-asr-2512"
+XIAOMO_ASR_MODELS = "mimo-v2.5-asr"
+ZHIPUAI_ASR_MODELS = "glm-asr-2512"
 
-AUDIOCPP_ASR_MODELS={
-    "fun_asr_nano":{
-        "url":"/FunAudioLLM/Fun-ASR-Nano-2512-GGUF/resolve/main/fun-asr-nano-2512-q8_0.gguf?download=true", #下载地址
-        "file":"Fun-ASR-Nano-2512-GGUF/fun-asr-nano-2512-q8_0.gguf", # 本地模型位置
-        "languages":["zh","en","ja","yue"],
-        "allow_language_tag":True, # 有些模型不支持使用 language标签
-        "max_tokens":1024,
-        "audio_chunk_mode":"none"
+# crispasr 虽支持模型众多，但不同模型支持参数不同、行为不同，例如是否支持模型原生字级时间戳输出、是否支持长音频输入等差异过大，简单起见仅支持 whisper变体及如下：均为原生支持字级时间戳模型，识别后据此重新断句
+CRISPASR_MODEL_MAP={
+    "cohere-transcribe-2.0-nano":{
+        "url":"/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf?download=true",
+        "file":"cstr/cohere-transcribe-2-nano-q8_0.gguf"
     },
-    "qwen3_asr":{
-        "url":"/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf?download=true",
-        "languages":["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr", "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "hu", "mk", "ro"],
-        "allow_language_tag":True,
-        "file":"Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
-        "max_tokens":1024,
-        "audio_chunk_mode":"none"
+    "cohere-transcribe-2.0":{
+        "url":"/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q8_0.gguf?download=true",
+        "file":"cstr/cohere-transcribe-2-q8_0.gguf"
     },
-    "sense_asr":{
-        "url":"/FunAudioLLM/SenseVoiceSmall-GGUF-audiocpp/resolve/main/sensevoice-small-q8-audiocpp-v1.gguf?download=true",
-        "file":"SenseVoice-Small-GGUF/sensevoice-small-q8-audiocpp-v1.gguf",
-        "languages":["zh", "en", "yue", "ja", "ko", "pt", "ru", "es", "it", "fr", "de", "nl", "pl", "tr", "ar", "hi", "vi", "th", "id", "ms", "fa"],
-        "audio_chunk_mode":"none",
-        "allow_language_tag":True,
+    "parakeet-tdt-0.6b-v3":{
+        "url":"/cstr/parakeet-tdt-0.6b-v3-GGUF/resolve/main/parakeet-tdt-0.6b-v3-q8_0.gguf?download=true",
+        "file":"cstr/parakeet-tdt-0.6b-v3-q8_0.gguf"
     },
-    
-    "moss_transcribe_diarize":{
-        "url":"/audio-cpp/audio.cpp-gguf/resolve/main/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf?download=true",
-        "allow_language_tag":False,
-        "file":"MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf",
-        "max_tokens":1024
+    "parakeet-tdt-Japanese":{
+        "url":"/cstr/parakeet-tdt-0.6b-ja-GGUF/resolve/main/parakeet-tdt-0.6b-ja-q8_0.gguf?download=true",
+        "file":"cstr/parakeet-tdt-0.6b-ja-q8_0.gguf"
     },
-    "parakeet_tdt":{
-        "url":"/audio-cpp/audio.cpp-gguf/resolve/main/Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf?download=true",
-        "languages":["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"],
-        "allow_language_tag":False,
-        "file":"Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf",
-        "audio_chunk_mode":"none",
-        "max_tokens":1024
+    "reazonspeech-nemo-v2-Japanese":{
+        "url":"/cstr/reazonspeech-nemo-v2-GGUF/resolve/main/reazonspeech-nemo-v2-q8_0.gguf?download=true",
+        "file":"cstr/reazonspeech-nemo-v2-q8_0.gguf"
+    }
+}
+
+CRISPASR_MODELS = f"{','.join(list(CRISPASR_MODEL_MAP.keys()))},ggml-tiny.bin,ggml-base.bin,ggml-small.bin,ggml-medium.bin,ggml-large-v1.bin,ggml-large-v2.bin,ggml-large-v3.bin,ggml-large-v3-turbo.bin"
+
+AUDIOCPP_ASR_MODELS = {
+    "fun_asr_nano": {
+        "url": "/FunAudioLLM/Fun-ASR-Nano-2512-GGUF/resolve/main/fun-asr-nano-2512-q8_0.gguf?download=true",  # 下载地址
+        "file": "Fun-ASR-Nano-2512-GGUF/fun-asr-nano-2512-q8_0.gguf",  # 本地模型位置
+        "languages": ["zh", "en", "ja", "yue"],
+        "allow_language_tag": True,  # 有些模型不支持使用 language标签
+        "max_tokens": 1024,
+        "audio_chunk_mode": "none"
     },
-    "nemotron_asr":{
-        "url":"/audio-cpp/audio.cpp-gguf/resolve/main/Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf?download=true",
-        "allow_language_tag":True,
-        "file":"Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
-        "max_tokens":1024
+    "qwen3_asr": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf?download=true",
+        "languages": ["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr",
+                      "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "hu", "mk", "ro"],
+        "allow_language_tag": True,
+        "file": "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+        "max_tokens": 1024,
+        "audio_chunk_mode": "none"
     },
-    "haas_asr":{
-        "url":"/audio-cpp/audio.cpp-gguf/resolve/main/Haas-ja-v1.0-GGUF/haas-ja-v1.0-q8_0.gguf?download=true", #下载地址
-        "file":"Haas-ja-v1.0-GGUF/haas-ja-v1.0-q8_0.gguf", # 本地模型位置
-        "languages":["ja"],
-        "allow_language_tag":False, # 有些模型不支持使用 language标签
-        "max_tokens":1024,
-        "audio_chunk_mode":"none"
+    "sense_asr": {
+        "url": "/FunAudioLLM/SenseVoiceSmall-GGUF-audiocpp/resolve/main/sensevoice-small-q8-audiocpp-v1.gguf?download=true",
+        "file": "SenseVoice-Small-GGUF/sensevoice-small-q8-audiocpp-v1.gguf",
+        "languages": ["zh", "en", "yue", "ja", "ko", "pt", "ru", "es", "it", "fr", "de", "nl", "pl", "tr", "ar", "hi",
+                      "vi", "th", "id", "ms", "fa"],
+        "audio_chunk_mode": "none",
+        "allow_language_tag": True,
+    },
+    "cohere_asr2:nano": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf?download=true",
+        "file": "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf",
+        "languages": ["ar", "zh", "nl", "en", "fr", "de", "el", "it", "ja", "ko", "pl", "pt", "es","vi"],
+        "audio_chunk_mode": "none",
+        "allow_language_tag": True,
+        "max_tokens": 1024
+    },
+    "cohere_asr2": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf?download=true",
+        "file": "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf",
+        "languages": ["ar", "zh", "nl", "en", "fr", "de", "el", "it", "ja", "ko", "pl", "pt", "es","vi"],
+        "audio_chunk_mode": "none",
+        "allow_language_tag": True,
+        "max_tokens": 1024
+    },
+    "confucius4_r2t2": {
+        "url": "/davidxifeng/Confucius4-R2T2-gguf/resolve/main/r2t2-q8_0.gguf?download=true",
+        "file": "Confucius4-R2T2-GGUF/r2t2-q8_0.gguf",
+        "languages": ["zh", "en", "ja", "ko", "de", "fr", "th","id", "vi", "es", "pt", "it", "ru", "ms"],
+        "audio_chunk_mode": "none",
+        "allow_language_tag": True
+    },
+
+
+    "moss_transcribe_diarize": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf?download=true",
+        "allow_language_tag": False,
+        "file": "MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf",
+        "max_tokens": 1024
+    },
+    "parakeet_tdt": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf?download=true",
+        "languages": ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt",
+                      "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"],
+        "allow_language_tag": False,
+        "file": "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf",
+        "audio_chunk_mode": "none",
+        "max_tokens": 1024
+    },
+    "nemotron_asr": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf?download=true",
+        "allow_language_tag": True,
+        "file": "Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
+        "max_tokens": 1024
+    },
+    "haas_asr": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/Haas-ja-v1.0-GGUF/haas-ja-v1.0-q8_0.gguf?download=true",  # 下载地址
+        "file": "Haas-ja-v1.0-GGUF/haas-ja-v1.0-q8_0.gguf",  # 本地模型位置
+        "languages": ["ja"],
+        "allow_language_tag": False,  # 有些模型不支持使用 language标签
+        "max_tokens": 1024,
+        "audio_chunk_mode": "none"
     },
     # info 正常，但实际asr任务报错  no gguf model source in builtin model spec for family 'lfm3_audio'
     # "lfm3_audio":{
@@ -108,20 +161,20 @@ AUDIOCPP_ASR_MODELS={
     #     "max_tokens":1024,
     #     "audio_chunk_mode":"none"
     # },
-    "vibevoice_asr":{
-        "url":"/audio-cpp/audio.cpp-gguf/resolve/main/VibeVoice-ASR-GGUF/vibevoice-asr-q8_0.gguf?download=true",
-        "file":"VibeVoice-ASR-GGUF/vibevoice-asr-q8_0.gguf",
-        "allow_language_tag":True,
-        "audio_chunk_mode":"none",
-        "max_tokens":1024
+    "vibevoice_asr": {
+        "url": "/audio-cpp/audio.cpp-gguf/resolve/main/VibeVoice-ASR-GGUF/vibevoice-asr-q8_0.gguf?download=true",
+        "file": "VibeVoice-ASR-GGUF/vibevoice-asr-q8_0.gguf",
+        "allow_language_tag": True,
+        "audio_chunk_mode": "none",
+        "max_tokens": 1024
     }
 }
+AUDIOCPP_RETURN_TIMESTAMP=['cohere_asr2','cohere_asr2:nano','nemotron_asr','parakeet_tdt']
 
-
-#---------文本模型 字幕翻译模型 =====================================
-GEMINI_MODELS = "gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-pro-latest,gemini-flash-latest,gemini-2.5-pro,gemini-2.5-flash"
+# ---------文本模型 字幕翻译模型 =====================================
+GEMINI_MODELS = "gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-pro-latest,gemini-flash-latest"
 BAILIAN_MODELS = "qwen-mt-turbo,qwen-mt-plus,qwen-mt-flash,qwen-mt-lite,qwen3.8-flash,qwen3.8-max,qwen3.7-plus,qwen3.7-flash,qwen3.7-max,qwen3.6-flash,qwen3.5-flash"
-CHATGPT_MODELS = "gpt-5.6-sol,gpt-5.6-luna,gpt-5.5,gpt-5.5-pro,gpt-5.4-pro,gpt-5.4,gpt-5.4-mini,gpt-5,gpt-5-mini"
+CHATGPT_MODELS = "gpt-5.6-sol,gpt-5.6-luna,gpt-5.5,gpt-5.5-pro,gpt-5.4-pro,gpt-5.4,gpt-5.4-mini"
 AZURE_MODELS = "gpt-5.5,gpt-5.4-mini, gpt-5.4-nano, gpt-5.4, gpt-5.4-pro,gpt-5.1, gpt-5.1-chat"
 LOCALLLM_MODELS = "qwen3.6,deepseek-v4-flash"
 ZHIPUAI_MODELS = "glm-5.3,glm-5.2,glm-5.1,glm-5, glm-4.7, glm-4.7-flash, glm-4.6,glm-4.5-flash"
@@ -137,10 +190,10 @@ STANDARDCOMPUTE_MODELS = "StandardCompute,deepseek/deepseek-v4.1-flash,deepseek/
 # Public text models: https://router.worldclaw.ai/models (2026-11-09).
 # Vendor-prefixed ids from https://api.martllm.com/v1/models (2026-11-10).
 UBERLLM_MODELS = "deepseek/deepseek-v4.1-flash,deepseek/deepseek-v4-pro,qwen/qwen3.5-flash,openai/gpt-5.4-mini,openai/gpt-5.5,anthropic/claude-haiku-4.5,anthropic/claude-sonnet-4.6,google/gemini-3.8-flash"
-# Vendor-prefixed ids from https://router.requesty.ai/v1/models (2026-11-15).
-REQUESTY_MODELS = "openai/gpt-5.4-mini,openai/gpt-5.4,anthropic/claude-haiku-4-5,anthropic/claude-sonnet-5,google/gemini-2.5-flash,google/gemini-3.5-flash,deepseek/deepseek-chat"
-# Vendor-prefixed ids from https://api.trustedrouter.com/v1/models (2026-11-15); "trustedrouter/auto" is the routed model.
-TRUSTEDROUTER_MODELS = "deepseek/deepseek-v4-flash,trustedrouter/auto,deepseek/deepseek-v4-pro,qwen/qwen3.5-flash,openai/gpt-5.4-mini,anthropic/claude-haiku-4.5,anthropic/claude-sonnet-4.5,google/gemini-3.8-flash"
+# Vendor-prefixed ids from https://router.requesty.ai/v1/models (2026-11-15), without google/gemini-2.5-flash (shut down 2026-12-01).
+REQUESTY_MODELS = "openai/gpt-5.4-mini,openai/gpt-5.4,anthropic/claude-haiku-4-5,anthropic/claude-sonnet-5,google/gemini-3.5-flash,deepseek/deepseek-chat"
+# Vendor-prefixed ids from https://api.trustedrouter.com/v1/models (2026-11-15); "trustedrouter/auto" is the routed model; anthropic/claude-sonnet-4.5 replaced by anthropic/claude-sonnet-5.5 (retired 2026-11-30, checked 2026-12-13).
+TRUSTEDROUTER_MODELS = "deepseek/deepseek-v4-flash,trustedrouter/auto,deepseek/deepseek-v4-pro,qwen/qwen3.5-flash,openai/gpt-5.4-mini,anthropic/claude-haiku-4.5,anthropic/claude-sonnet-5.5,google/gemini-3.8-flash"
 # OpenLLM chain aliases; provider models are listed by GET /v1/models as "<provider>/<model>" (https://docs.openllm.sh).
 OPENLLM_MODELS = "lite,plus,ultra"
 # Unprefixed ids from https://aigrow.gg/v1/models (2026-11-21), which lists every model with its price and needs no key.
@@ -156,6 +209,9 @@ LLMTR_MODELS = "qwen/qwen3.8-flash,qwen/qwen3.8-max,qwen/qwen3.8-27b-free,deepse
 STRAITLY_MODELS = "deepseek/deepseek-v4-1-flash-1017,claude-haiku-5-5,claude-sonnet-5-5,gpt-6.1-sol,gpt-6-luna,gemini-3.8-flash,qwen/qwen3.8-max,kimi-k3.1-pro,z-ai/glm-5.3"
 # Ids from the public https://inference.trymorse.ai/v1/models (2026-11-30), no key needed to list them.
 MORSE_MODELS = "deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-uncensored,z-ai/glm-5.3,qwen/qwen3.8-27b-uncensored,deepseek/deepseek-v4-pro,moonshotai/kimi-k2.6,qwen/qwen3.6-35b-a3b,google/gemma-4-31b-it"
+OPENDESIGNGO_MODELS = "deepseek-v4.1-flash,deepseek-v4.1-flash-eco,deepseek-v4-pro,deepseek-v4-flash,claude-haiku-5.5,gpt-6-luna,glm-5.3-flash,kimi-k2.7-code,minimax-m3.1-flash,mimo-v2.6-flash,mimo-v2.6-pro"
+# Ids from GET https://api.impact-relay.com/v1/models (2026-12-06).
+IMPACTRELAY_MODELS = "deepseek-v4.1-flash-free,qwen3.8-27b-free,gpt-6-luna,gpt-6.1-terra,claude-haiku-5-5,gemini-3.5-flash-lite,gemini-3.8-flash,grok-4.7,claude-sonnet-5-5,gpt-6.2-sol"
 WORLDROUTER_MODELS = "deepseek-v4-flash,gpt-5.4-mini,gpt-5.4,claude-sonnet-4-6,claude-fable-5,claude-fable-5-1,claude-haiku-4-5,claude-haiku-5-5,claude-opus-4-6,claude-opus-4-7,claude-opus-4-8,claude-opus-5,claude-opus-5-5,claude-sonnet-5,claude-sonnet-5-5,deepseek-v3.2,deepseek-v4-pro,deepseek-v4-1-flash,ernie-5.0,glm-4.5-air,glm-4.6,glm-4.7,glm-4.7-flash,glm-5,glm-5.1,glm-5.2,glm-5.3,glm-5.3-flash,gpt-5.4-nano,gpt-5.4-pro,gpt-5.5,gpt-5.6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-6-astra,gpt-6-luna,gpt-6-sol,gpt-6.1-sol,gpt-6.1-terra,kimi-k2.6,kimi-k2.7-code,kimi-k3,MiniMax-M2.5,MiniMax-M2.7,MiniMax-M2.7-highspeed,MiniMax-M3"
 ATLASCLOUD_MODELS = "deepseek-ai/deepseek-v4-flash,zai-org/glm-5.3-flash,moonshotai/kimi-k2.6,qwen/qwen3.5-flash,minimaxai/minimax-m2.5"
 CheaperInference_MODELS = "gpt-5.4-mini,gpt-5.4,claude-sonnet-5,gemini-3.1-pro,deepseek-v4-flash"
@@ -166,28 +222,28 @@ MINIMAX_MODELS = "MiniMax-M3.1-Flash,MiniMax-M3,MiniMax-M2.7,MiniMax-M2.7-highsp
 XIAOMI_MODELS = 'mimo-v2.6-flash,mimo-v2.6-pro,mimo-v2.5-pro,mimo-v2.5'
 INFISTAR_MODELS = "gpt-5.4-mini,deepseek-v4-flash,gpt-5.4,claude-sonnet-5,gemini-3.8-flash,qwen3.7-plus"
 
-#---------TTS 语音合成模型=====================================================
-GEMINI_TTS_MODELS = "gemini-3.1-flash-tts-preview,gemini-3.8-flash-tts,gemini-2.5-flash-preview-tts,gemini-2.5-pro-preview-tts"
+# ---------TTS 语音合成模型=====================================================
+GEMINI_TTS_MODELS = "gemini-3.8-flash-tts"
 BAILIAN_TTS_MODELS = 'qwen3-tts-flash,qwen3-tts-instruct-flash,qwen-tts-latest,qwen-tts'
-OPENAI_TTS_MODELS = "tts-1,tts-1-hd,gpt-4o-mini-tts"
-OPENROUTER_TTS_MODELS = "qwen/qwen-audio-3.0-tts-flash,qwen/qwen-audio-3.0-tts-plus,microsoft/mai-voice-2-flash,x-ai/grok-voice-tts-1.0,google/gemini-3.1-flash-tts-preview,deepgram/flux-tts:free,canopylabs/orpheus-3b-0.1-ft,hexgrad/kokoro-82m,mistralai/voxtral-mini-tts-2603"
+OPENAITTS_TTS_MODELS = "tts-1,tts-1-hd,gpt-4o-mini-tts"
+OPENROUTER_TTS_MODELS = "qwen/qwen-audio-3.0-tts-flash,qwen/qwen-audio-3.0-tts-plus,microsoft/mai-voice-2-flash,x-ai/grok-voice-tts-1.0,google/gemini-3.8-flash-tts,google/gemini-3.8-flash-lite-tts,deepgram/flux-tts:free,canopylabs/orpheus-3b-0.1-ft,hexgrad/kokoro-82m,mistralai/voxtral-mini-tts-2603"
 SILICONFLOW_TTS_MODELS = "fnlp/MOSS-TTSD-v0.5,FunAudioLLM/CosyVoice2-0.5B"
-MINIMAX_TTS_MODELS = "speech-2.8-hd,speech-2.8-turbo,speech-2.6-hd,speech-2.6-turbo,speech-02-hd,speech-02-turbo"
+MINIMAXI_TTS_MODELS = "speech-2.8-hd,speech-2.8-turbo,speech-2.6-hd,speech-2.6-turbo,speech-02-hd,speech-02-turbo"
 ELEVENLABS_TTS_MODELS = "eleven_v4,eleven_v3,eleven_multilingual_v2"
 XIAOMI_TTS_MODELS = 'mimo-v2.5-tts'
-FISHAUDIO_TTS_MODELS='s2.1-pro,s2-pro,s2.1-pro-free,drama-3'
-
+FISHAUDIO_TTS_MODELS = 's3-pro,s3-pro-free,s2.1-pro,s2-pro,s2.1-pro-free,drama-3'
 
 # ------------默认TTS配音角色=================================
 SILICONFLOW_ROLES = "alex,benjamin,charles,david,anna,bella,claire,diana"
 CHATTTS_ROLES = "11,12,16,2222,4444,6653,7869,9999,5,13,14,1111,3333,4099,5099,5555,8888,6666,7777"
 OPENAITTS_ROLES = "alloy,ash,ballad,coral,echo,fable,onyx,nova,sage,shimmer,verse"
 XAITTS_ROLES = 'eve,ara,rex,sal,leo'
+# GET https://api.lokutor.com/v1/audio/voices (2026-12-10): F1-F5 female, M1-M5 male
+LOKUTOR_ROLES = 'F1,F2,F3,F4,F5,M1,M2,M3,M4,M5'
 MITTS_ROLES = 'mimo_default,default_zh,冰糖,茉莉,苏打,白桦,Mia,Milo,Dean,Chloe,default_en'
 GEMINITTS_ROLES = "Zephyr,Puck,Charon,Kore,Fenrir,Leda,Orus,Aoede,Callirrhoe,Autonoe,Enceladus,Iapetus,Umbriel,Algieba,Despina,Erinome,Algenib,Rasalgethi,Laomedeia,Achernar,Alnilam,Schedar,Gacrux,Pulcherrima,Achird,Zubenelgenubi,Vindemiatrix,Sadachbia,Sadaltager,Sulafat"
 
-
-#---------------- 中日韩 泰国语 高棉语 粤语 不使用空格
+# ---------------- 中日韩 泰国语 高棉语 粤语 不使用空格
 CJK_LANG = ["zh", "ja", "ko", "th", "km", "yue", "lo", "lao"]
 # 常见标点
 PUNC_FLAGS = [",", ".", "?", "!", ";", "，", "。", "？", "；", "！"]
@@ -199,7 +255,7 @@ NON_WORD = r"""^[,.?!;'"_，。？；‘’“”！~@#￥%…&*（【】）｛�
 
 # ------------跳过使用代理的域名---------------
 # 不使用代理的域名
-no_proxy = ",".join( [
+no_proxy = ",".join([
     # --- 腾讯云 ---
     "tencentcloudapi.com", ".tencentcloudapi.com",
 
@@ -239,14 +295,15 @@ no_proxy = ",".join( [
     "0.0.0.0",
 ])
 
-#-------------模型下载地址===========================================
+# -------------模型下载地址===========================================
 # 统一上传到  huggingface.co ，方便中国大陆直接使用国内镜像站 hf-mirror.com, github.com 国内下载极慢，几KB/s,无权威镜像站
-# whisper.cpp windows cuda
-WHISPER_CPP_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-win32.zip?download=true'
-# windows vulkan
-WHISPER_CPP_VULKAN_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-win32-vulkan.zip?download=true'
-# linux cuda
-WHISPER_CPP_LINUX_URL_HF = '/mortimerme/repocollect/resolve/main/whisper-cpp-linux.zip?download=true'
+# crispasr windows cuda 内层无 文件夹 .zip
+CRISPASR_URL_HF = '/mortimerme/repocollect/resolve/main/crispasr-win-cuda126.zip?download=true'
+# windows vulkan .zip
+CRISPASR_VULKAN_URL_HF = '/mortimerme/repocollect/resolve/main/crispasr-win-vulkan.zip?download=true'
+# linux cuda gz
+CRISPASR_LINUX_URL_HF = '/mortimerme/repocollect/resolve/main/crispasr-linux-vulkan.tar.gz?download=true'
+CRISPASR_DARWIN_URL_HF = '/mortimerme/repocollect/resolve/main/crispasr-macos-arm64.tar.gz?download=true'
 
 # 内置说话人下载地址
 BUILTINT_URL_HF = [
@@ -254,6 +311,10 @@ BUILTINT_URL_HF = [
     "/mortimerme/repocollect/resolve/main/onnx/nemo_en_titanet_small.onnx?download=true",
     "/mortimerme/repocollect/resolve/main/onnx/3dspeaker_speech_eres2net_large_sv_zh-cn_3dspeaker_16k.onnx?download=true"
 ]
+
+#  nemotron-3-diarization 说话人分离模型下载
+#  https://huggingface.co/audio-cpp/Nemotron-3-Diarization-GGUF/resolve/main/nemotron-3-diarization-q8_0.gguf?download=true
+NEMOTRON_3_DIARIZATION_URL='/audio-cpp/Nemotron-3-Diarization-GGUF/resolve/main/nemotron-3-diarization-q8_0.gguf?download=true'
 
 # 内置标点恢复模型下载地址
 PUNC_RESTORE_HF = [
@@ -285,52 +346,71 @@ OMNILINGUAL_URL_HF = '/mortimerme/repocollect/resolve/main/omnilingual.zip?downl
 REALTIME_URL_HF = '/mortimerme/repocollect/resolve/main/realtimestt.zip?download=true'
 
 # whisper.cpp 模型下载地址
-WHISPERCPP_MODEL_URL_HF = '/ggerganov/whisper.cpp/resolve/main/{}?download=true'
+CRISPASR_MODEL_URL_HF = '/ggerganov/whisper.cpp/resolve/main/{}?download=true'
+CRISPASR_VAD="/cstr/silero-vad-GGUF/resolve/baa429e63d02402131ff3ed4369e9b40d4981627/ggml-silero-v6.3.0.bin?download=true"
 
 # spacy_ontonotes.zip
 SPACY_URL_HF = '/mortimerme/repocollect/resolve/main/spacy_ontonotes.zip?download=true'
 
-# audio.cpp
-AUDIO_CPP_MAC_HF="/mortimerme/repocollect/resolve/main/audiocpp-bin-macos-arm64-metal.tar.gz?download=true"
-AUDIO_CPP_LINUX_VULKAN_HF="/mortimerme/repocollect/resolve/main/audiocpp-bin-ubuntu-x64-vulkan-portable.tar.gz?download=true"
-# win vulkan
-AUDIO_CPP_WIN_VULKAN_HF="/mortimerme/repocollect/resolve/main/audiocpp-bin-windows-x64-vulkan-portable.zip?download=true"
-# win cuda12.4
-AUDIO_CPP_WIN_HF="/mortimerme/repocollect/resolve/main/audiocpp-bin-windows-x64-cuda12.4.zip?download=true"
+# audio.cpp 无内层目录，直接解压到 root_dir/audio_cpp
+# macos arm64 .tar.gz
+AUDIO_CPP_MAC_HF = "/mortimerme/repocollect/resolve/main/audio-bin-macos-arm64-metal.tar.gz?download=true"
+# ubuntu x64 vulkan .tar.gz
+AUDIO_CPP_LINUX_VULKAN_HF = "/mortimerme/repocollect/resolve/main/audio-bin-ubuntu-x64-vulkan-portable.tar.gz?download=true"
+# win vulkan .zip
+AUDIO_CPP_WIN_VULKAN_HF = "/mortimerme/repocollect/resolve/main/audio-bin-windows-x64-vulkan-portable.zip?download=true"
+# win cuda12.4 .zip
+AUDIO_CPP_WIN_HF = "/mortimerme/repocollect/resolve/main/audio-bin-windows-x64-cuda12.4.zip?download=true"
+AUDIOCPP_VAD_URL="/mortimerme/repocollect/resolve/main/silero_vad_16k.safetensors?download=true"
 
-AUDIO_CPP_MELBAND="/audio-cpp/audio.cpp-gguf/resolve/main/Mel-Band-RoFormer-GGUF/mel-band-roformer-q8_0.gguf?download=true"
-AUDIO_CPP_BS="/audio-cpp/audio.cpp-gguf/resolve/main/BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf?download=true"
-ZIPENHANCER_HF="/mortimerme/repocollect/resolve/main/zipenhancer.safetensors?download=true"
+AUDIO_CPP_MELBAND = "/audio-cpp/audio.cpp-gguf/resolve/main/Mel-Band-RoFormer-GGUF/mel-band-roformer-q8_0.gguf?download=true"
+AUDIO_CPP_BS = "/audio-cpp/audio.cpp-gguf/resolve/main/BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf?download=true"
+ZIPENHANCER_HF = "/mortimerme/repocollect/resolve/main/zipenhancer.safetensors?download=true"
 
 
-LLAMA_CPP_LINUX_VULKAN_HF="/mortimerme/repocollect/resolve/main/llama-b12359-bin-ubuntu-vulkan-x64.tar.gz?download=true"
-LLAMA_CPP_WIN_VULKAN_HF="/mortimerme/repocollect/resolve/main/llama-b12359-bin-win-vulkan-x64.zip?download=true"
-LLAMA_CPP_MAC_HF="/mortimerme/repocollect/resolve/main/llama-b12600-bin-macos-arm64.tar.gz?download=true"
-HYMT2_GGUF_HF="/tencent/Hy-MT2-1.8B-GGUF/resolve/main/Hy-MT2-1.8B-Q8_0.gguf?download=true"
+# llama  无内层目录，直接解压到 llama_cpp
+# llama mac arm64 .gz
+LLAMA_MAC_ARM_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-macos-arm64.tar.gz?download=true"
+# ubuntu x64 vulkan .gz
+LLAMA_LINUX_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-ubuntu-vulkan.tar.gz?download=true"
+# win cuda12.4 .zip
+LLAMA_WIN_CUDA = "/mortimerme/repocollect/resolve/main/llama-bin-win-cuda.zip?download=true"
+# win vulkan .zip
+LLAMA_WIN_VULKAN = "/mortimerme/repocollect/resolve/main/llama-bin-win-vulkan.zip?download=true"
+LLAMA_MODEL_MAP = {
+    "Hy-MT2-1.8B": {
+        "url": "/tencent/Hy-MT2-1.8B-GGUF/resolve/main/Hy-MT2-1.8B-Q8_0.gguf?download=true",
+        "file": "tencent/Hy-MT2-1.8B-Q8_0.gguf"
+    },
+    "Hy-MT2-7B": {
+        "url": "/tencent/Hy-MT2-7B-GGUF/resolve/main/HY-MT2-7B-Q8_0.gguf?download=true",
+        "file": "tencent/HY-MT2-7B-Q8_0.gguf"
+    },
+    "Hy-MT3-1.8B":{
+        "url":"/tencent/Hy-MT3-1.8B-GGUF/resolve/main/Hy-MT3-1.8B-Q8_0.gguf?download=true",
+        "file":"tencent/Hy-MT3-1.8B-Q8_0.gguf"
+    },
+    "Hy-MT3-7B":{
+        "url":"/tencent/Hy-MT3-7B-GGUF/resolve/main/Hy-MT3-7B-Q8_0.gguf?download=true",
+        "file":"tencent/Hy-MT3-7B-Q8_0.gguf"
+    },
+    "Hy-MT3-30B-A3B":{
+        "url":"/tencent/Hy-MT3-30B-A3B-GGUF/resolve/main/Hy-MT3-30B-A3B-Q8_0.gguf?download=true",
+        "file":"tencent/Hy-MT3-30B-A3B-Q8_0.gguf"
+    },
+    "Index-Translate-9B":{
+        "url":"/IndexTeam/Index-Translate-9B-GGUF/resolve/main/Index-Translate-9B.Q8_0.gguf?download=true",
+        "file":"indexteam/Index-Translate-9B.Q8_0.gguf"
+    }
+}
 
+RUBBERBAN_WIN="/mortimerme/repocollect/resolve/main/rubberband-win.zip?download=true"
 
 # ----------Rubberband 库安装提示------------------
 INSTALL_RUBBERBAND_TIPS = """Windows: For Windows systems, please download the file, extract it, and place it in the ffmpeg folder in the current directory. Use a better audio acceleration algorithm\nhttps://breakfastquay.com/files/releases/rubberband-4.0.0-gpl-executable-windows.zip
 Darwin: `brew install rubberband`  and  `uv add pyrubberband` Use a better audio acceleration algorithm
 Linux: `sudo apt install rubberband-cli libsndfile1-dev` and `uv add pyrubberband`  Use a better audio acceleration algorithm"""
 
-CONTEXT_INFO_PROMPT = """
-# GLOBAL CONTEXT REFERENCE (STRICTLY READ-ONLY)
-
-Below inside `<GLOBAL_REFERENCE_CONTEXT>` is the **complete, full-length original transcript** of the entire video.
-
-### CRITICAL RULES FOR USING THIS REFERENCE:
-1. **READ-ONLY BACKGROUND CONTEXT ONLY**:
-   - This full script is provided EXCLUSIVELY to help you understand the broader story, resolve ambiguous pronouns (e.g., who "he/she/it" refers to), infer speaker tone, and see complete sentences that may have been cut off at chunk boundaries.
-2. **DO NOT TRANSLATE OR REPRODUCE THIS REFERENCE**:
-   - **STRICT PROHIBITION**: Do NOT translate, quote, summarize, or reproduce any part of `<GLOBAL_REFERENCE_CONTEXT>`.
-   - Outputting any block from outside the `<INPUT>` section is a critical system failure.
-3. **YOUR EXCLUSIVE TRANSLATION TARGET IS `<INPUT>`**:
-   - You must ONLY translate and output the subset of subtitle blocks provided inside `<INPUT>`.
-   - Your final output count, index numbers, and timestamps must match `<INPUT>` and `<INPUT>` ALONE.
-
-
-"""
 
 # ass 硬字幕样式
 DEFAULT_STYLE = {
@@ -373,4 +453,3 @@ ERROR_STATUS = "error"
 SUCCEED_STATUS = "succeed"
 STOP_STATUS = "stop"
 ING_STATUS = "ing"
-

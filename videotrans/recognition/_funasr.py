@@ -68,6 +68,7 @@ class FunasrRecogn(BaseRecogn):
             "max_speakers": self.max_speakers,
             "cache_folder": self.cache_folder,
             "hotword":settings.get('hotwords'),
+            "is_for_clone":self.is_for_clone
 
         }
         raws=self._new_process(callback=paraformer if self.model_name == 'paraformer-zh' else funasr_mlt,title=f'STT use {self.model_name}',kwargs=kwars)

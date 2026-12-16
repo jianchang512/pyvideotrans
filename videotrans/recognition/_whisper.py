@@ -1,5 +1,6 @@
 import platform
 import time, json,datetime
+from uuid import uuid4
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Union, List
@@ -78,7 +79,8 @@ class FasterAll(BaseRecogn):
             "temperature":settings.get('temperature'),
             "compression_ratio_threshold":float(settings.get('compression_ratio_threshold',2.4)),
             "max_speech_ms":_max_speech,
-            "min_speech_ms":_min_speech
+            "min_speech_ms":_min_speech,
+            "is_for_clone":self.is_for_clone
         }
         from videotrans.process.stt_openai import openai_whisper
         raws=self._new_process(callback=openai_whisper,title=title,kwargs=kwargs)
@@ -97,7 +99,8 @@ class FasterAll(BaseRecogn):
             _max_speech=_min_speech+1000
 
         
-        subtitle_srt=f'{TEMP_ROOT}/faster-{datetime.datetime.now().strftime("%Y%m%d-%H_%M_%S")}.srt'
+        task_uuid = self.uuid or 'task'
+        subtitle_srt=f'{TEMP_ROOT}/faster-{task_uuid}-{datetime.datetime.now().strftime("%Y%m%d-%H_%M_%S")}-{uuid4().hex}.srt'
         device=whisper_device(is_cuda=self.is_cuda)
         kwargs = {
             "detect_language": self.detect_language,
@@ -124,9 +127,11 @@ class FasterAll(BaseRecogn):
             "min_silence_duration_ms":max(int(settings.get('min_silence_duration_ms', 600)), 100),
             "uuid":self.uuid,
             "device_name":device,
-            "subtitle_srt":subtitle_srt
+            "subtitle_srt":subtitle_srt,
+            "is_for_clone":self.is_for_clone
         }
         if self.recogn2pass:
+            kwargs["is_for_clone"]=False
             # 2次识别， 生成简短的字幕
             kwargs['recogn2_max_speech'] = max(int(float(settings.get('max_speech_duration_s2', 1)) * 1000),500)
             kwargs['recogn2_min_speech'] = max(int(float(settings.get('min_speech_duration_ms2',200))),200)
@@ -141,3 +146,8 @@ class FasterAll(BaseRecogn):
                 raise
             logger.debug(f'捕获到强制抛出的 SttTimeoutError, 使用已识别的文件 {subtitle_srt}')
             return get_subtitle_from_srt(subtitle_srt, is_file=True)
+        finally:
+            try:
+                Path(subtitle_srt).unlink(missing_ok=True)
+            except OSError:
+                pass

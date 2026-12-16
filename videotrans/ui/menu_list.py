@@ -37,6 +37,8 @@ MENU_CFG_AGG=[
     ("llmtr", 'LLMTR', None),
     ("straitly", 'Straitly', None),
     ("morse", 'Morse', None),
+    ("opendesigngo", 'OpenDesign Go', None),
+    ("impactrelay", 'Impact Relay', None),
 ]
 MENU_CFG_TRANS = [
     ("deepseek", 'DeepSeek', None),
@@ -78,6 +80,7 @@ MENU_CFG_TTS = [
     ("xaitts", "X.AI TTS", None),
     ("elevenlabs", "ElevenLabs.io", None),
     ("azuretts", tr("AzureAI TTS"), None),
+    ("lokutor", "Lokutor TTS", None),
 
     # ("audiocpp", "Audio.cpp", None),
     ("gptsovits", "GPT-SoVITS", None),

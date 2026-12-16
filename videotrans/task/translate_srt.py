@@ -8,7 +8,7 @@ from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.config import tr, logger, settings
 from videotrans.task._base import BaseTask
 from videotrans.task.taskcfg import TaskCfgSTS, SrtItem
-from videotrans.translator import run, AI_TRANS_CHANNELS, HYMT2_INDEX
+from videotrans.translator import run, AI_TRANS_CHANNELS, LLAMA_CPP_INDEX
 
 """
 批量 翻译字幕 面板
@@ -53,7 +53,7 @@ class TranslateSrt(BaseTask):
         _msg.append(tr("Text  Or Srt  Translation"))
         _msg.append(f'{self.cfg.name=}, \n{self.cfg.target_sub=}')
         _msg.append(f"{tr('Translate channel')}:{get_tanslate_type(self.cfg.translate_type)},{tr('Speech language')}:{self.cfg.source_language},{tr('Target lang')}:{self.cfg.target_language}")
-        if self.cfg.translate_type in AI_TRANS_CHANNELS and self.cfg.translate_type != HYMT2_INDEX:
+        if self.cfg.translate_type in AI_TRANS_CHANNELS and self.cfg.translate_type != LLAMA_CPP_INDEX:
             _msg.append(f"{isTrue[settings['aisendsrt']]} {tr('Send SRT')}, {tr('aitrans_thread_title')}:{settings.get('aitrans_thread')}")
         else:
             _msg.append(f'{tr("trans_thread_title")}: {settings.get("trans_thread")}')
@@ -73,6 +73,7 @@ class TranslateSrt(BaseTask):
             source_code=self.cfg.source_language_code,
             target_code=self.cfg.target_language_code,
             is_cuda=self.cfg.is_cuda,
+            model_name=self.cfg.translate_model_name
         )
         if not raw_subtitles or len(raw_subtitles) < 1:
             from videotrans.configure.excepts import TranslateSrtError

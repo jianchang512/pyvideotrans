@@ -154,7 +154,7 @@ class TaskCfgTTS(TaskCfgBase):
 class TaskCfgSTS(TaskCfgBase):
     ######## 字幕翻译相关
     translate_type: int = None  # 字幕翻译渠道ID
-
+    translate_model_name:str=None
 
 
 

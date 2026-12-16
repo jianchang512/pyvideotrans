@@ -7,6 +7,66 @@ from functools import lru_cache
 from videotrans.configure import constants, config
 
 
+# Retiring 2026-12-31: https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices
+ELEVENLABS_EXPIRING_DEFAULT_VOICE_IDS = frozenset({
+    "CwhRBWXzGAHq8TQ4Fs17",
+    "EXAVITQu4vr4xnSDxMaL",
+    "FGY2WhTYpPnrIDTdsKH5",
+    "IKne3meq5aSn9XLyUdCD",
+    "JBFqnCBsd6RMkjVDRZzb",
+    "N2lVS1w4EtoT3dr4eOWO",
+    "SAz9YHcvj6GT2YYXdXww",
+    "SOYHLrjzK2X1ezoPC6cr",
+    "TX3LPaxmHKxFdv7VOQHJ",
+    "Xb7hH8MSUJpSbSDYk0k2",
+    "XrExE9yKIg1WjnnlVkGX",
+    "bIHbv24MWmeRgasZH58o",
+    "cgSgspJ2msm6clMCkdW9",
+    "cjVigY5qzO86Huf0OWal",
+    "iP95p4xoKVk53GoZ742B",
+    "nPczCjzI2devNBz1zQrb",
+    "onwK4e9ZLuTAKqWW03F9",
+    "pFZP5JQG7iQjIQuC4Bku",
+    "pqHfZKP75CvOlQylNhV4",
+})
+
+# Other voices shipped before the replacements were added (not on ElevenLabs'
+# replacement table); the Test button prefers a replacement voice over these.
+_ELEVENLABS_OLDER_SHIPPED_VOICE_IDS = frozenset({
+    "hpp4J3VqNfWAUOO0d1Us",  # Bella
+    "pNInz6obpgDQGcFmaJgB",  # Adam
+    "Ca5bKgudqKJzq8YRFoAz",  # Coco Li
+})
+
+
+def elevenlabs_test_role(voices: dict) -> str | None:
+    """Choose the first ID in neither the expiring nor older-shipped set.
+
+    Else choose the first older-shipped ID, else the first key; return ``None``
+    for an empty mapping.
+    """
+    first_role = next(iter(voices), None)
+    older_shipped_role = None
+    for role, voice in voices.items():
+        # Invalid entries are skipped as candidates but remain eligible as the fallback.
+        if not isinstance(voice, dict):
+            continue
+        voice_id = voice.get("voice_id")
+        if not isinstance(voice_id, str) or not voice_id:
+            continue
+        if (
+            voice_id not in ELEVENLABS_EXPIRING_DEFAULT_VOICE_IDS
+            and voice_id not in _ELEVENLABS_OLDER_SHIPPED_VOICE_IDS
+        ):
+            return role
+        if (
+            older_shipped_role is None
+            and voice_id in _ELEVENLABS_OLDER_SHIPPED_VOICE_IDS
+        ):
+            older_shipped_role = role
+    return older_shipped_role or first_role
+
+
 @lru_cache
 def get_camb_role(force=False, raise_exception=False):
     from . import help_misc
@@ -70,6 +130,7 @@ def update_elevenlabs_role():
     jsonfile = f'{ROOT_DIR}/videotrans/voicejson/elevenlabs.json'
     with open(jsonfile, 'w', encoding="utf-8") as f:
         f.write(json.dumps(result,indent=4))
+    get_elevenlabs_role.cache_clear()
     return namelist
 
 
@@ -116,7 +177,7 @@ def get_piper_role():
 
 @lru_cache
 def get_302ai():
-    role_dict = get_azure_rolelist()
+    role_dict = dict(get_azure_rolelist())
 
     with open(ROOT_DIR + "/videotrans/voicejson/302.json", 'r', encoding='utf-8-sig') as f:
         ai302_voice_roles = json.loads(f.read())
@@ -202,14 +263,18 @@ def get_azure_rolelist(language=None, role_name=None):
         pass
     return voice_list
 
-@lru_cache
 def get_minimaxi_rolelist():
-    from . import help_misc
-    voice_list = {}
     voice_file = ROOT_DIR + "/videotrans/voicejson/minimaxi.json"
 
     if params.get("minimaxi_api", '') == 'api.minimax.io':
         voice_file = ROOT_DIR + "/videotrans/voicejson/minimaxiio.json"
+    return _load_minimaxi_rolelist(voice_file)
+
+
+@lru_cache
+def _load_minimaxi_rolelist(voice_file):
+    from . import help_misc
+    voice_list = {}
     if help_misc.vail_file(voice_file):
         try:
             with open(voice_file, 'r', encoding='utf-8-sig') as f:
@@ -367,6 +432,9 @@ def role_menu(tts_type, langcode=None) -> List:
     if tts_type == tts.XAI_TTS:
         return ['No'] + constants.XAITTS_ROLES.split(',')
 
+    if tts_type == tts.LOKUTOR_TTS:
+        return ['No'] + constants.LOKUTOR_ROLES.split(',')
+
     if tts_type == tts.XIAOMI_TTS:
         return ['No'] + constants.MITTS_ROLES.split(',')
 
@@ -391,7 +459,7 @@ def role_menu(tts_type, langcode=None) -> List:
         return get_camb_role()
 
     if tts_type == tts.CLONE_VOICE_TTS:
-        _list = params.get("clone_voicelist",'').split(',')
+        _list = str(params.get("clone_voicelist",'')).split(',')
         return _list
 
     if tts_type == tts.CHATTTS:

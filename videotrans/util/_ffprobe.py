@@ -29,7 +29,7 @@ def _run_ffprobe_internal(cmd: list[str]) -> str:
         )
         return p.stdout.strip()
     except FileNotFoundError as e:
-        raise FFmpegError("Command not found: ffmpeg. Ensure FFmpeg is installed and in your PATH.") from e
+        raise FFmpegError("Command not found: ffprobe. Ensure FFmpeg is installed and in your PATH.") from e
     except subprocess.CalledProcessError as e:
         logger.exception(f"ffprobe command failed: {e.stderr}\n{e.stdout}", exc_info=True)
         raise FFmpegError(f'{e.stderr}\n{e.stdout}') from e
@@ -82,7 +82,9 @@ def get_video_info(mp4_file, *, video_fps=False, video_scale=False, video_time=F
         "color": "yuv420p"
     }
     try:
-        _duration = out['streams'][0].get('duration')
+        # 时长取自视频流（封面图除外），无视频流时取第一个流，避免音频流在前时得到音频时长
+        _duration_stream = next((s for s in out['streams'] if s.get('codec_type') == 'video' and not s.get('disposition', {}).get('attached_pic')), out['streams'][0])
+        _duration = _duration_stream.get('duration')
         if not _duration:
             result['time'] = int(float(out['format']['duration']) * 1000)            
         elif re.match(r'^\d+(\.\d+)?$', _duration):
@@ -103,7 +105,7 @@ def get_video_info(mp4_file, *, video_fps=False, video_scale=False, video_time=F
         logger.exception(e, exc_info=True)
         raise FFmpegError(tr('Unable to obtain video duration data, please check the video data')+f"\n{mp4_file}\n{e}")
 
-    video_stream = next((s for s in out['streams'] if s.get('codec_type') == 'video'), None)
+    video_stream = next((s for s in out['streams'] if s.get('codec_type') == 'video' and not s.get('disposition', {}).get('attached_pic')), None)
     audio_streams = [s for s in out['streams'] if s.get('codec_type') == 'audio']
 
     result['streams_audio'] = len(audio_streams)
