@@ -29,7 +29,7 @@ def _run_ffprobe_internal(cmd: list[str]) -> str:
         )
         return p.stdout.strip()
     except FileNotFoundError as e:
-        raise FFmpegError("Command not found: ffmpeg. Ensure FFmpeg is installed and in your PATH.") from e
+        raise FFmpegError("Command not found: ffprobe. Ensure FFmpeg is installed and in your PATH.") from e
     except subprocess.CalledProcessError as e:
         logger.exception(f"ffprobe command failed: {e.stderr}\n{e.stdout}", exc_info=True)
         raise FFmpegError(f'{e.stderr}\n{e.stdout}') from e
