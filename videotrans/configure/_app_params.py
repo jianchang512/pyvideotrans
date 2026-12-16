@@ -90,6 +90,8 @@ class AppParams:
     def _add_default_roles(saved: str, default: str) -> str:
         # 保留已保存的参考音频及其顺序，只追加尚未列出、且 wav 仍在 f5-tts 文件夹中的默认参考音频，
         # 这样从列表和 f5-tts 文件夹中都删掉的默认参考音频，下次启动时不会再被加回来
+        if not isinstance(saved, str):
+            saved = ""
         lines = [it for it in saved.strip().split("\n") if it.strip()]
         names = {it.split('#')[0].strip() for it in lines}
         for it in default.split("\n"):
