@@ -105,7 +105,7 @@ def get_video_info(mp4_file, *, video_fps=False, video_scale=False, video_time=F
         logger.exception(e, exc_info=True)
         raise FFmpegError(tr('Unable to obtain video duration data, please check the video data')+f"\n{mp4_file}\n{e}")
 
-    video_stream = next((s for s in out['streams'] if s.get('codec_type') == 'video'), None)
+    video_stream = next((s for s in out['streams'] if s.get('codec_type') == 'video' and not s.get('disposition', {}).get('attached_pic')), None)
     audio_streams = [s for s in out['streams'] if s.get('codec_type') == 'audio']
 
     result['streams_audio'] = len(audio_streams)

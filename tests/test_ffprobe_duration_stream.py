@@ -65,3 +65,30 @@ def test_audio_with_cover_art_keeps_audio_stream_duration(monkeypatch, tmp_path)
     ]
 
     assert get_time(monkeypatch, tmp_path, streams) == 3000
+
+
+def test_audio_cover_art_is_not_reported_as_video(monkeypatch, tmp_path):
+    media = tmp_path / "audio.m4a"
+    media.touch()
+    probe = {
+        "streams": [
+            {"codec_type": "audio", "codec_name": "aac", "duration": "3.0"},
+            {
+                "codec_type": "video",
+                "codec_name": "mjpeg",
+                "width": 600,
+                "height": 600,
+                "r_frame_rate": "25/1",
+                "duration": "0.04",
+                "disposition": {"attached_pic": 1},
+            },
+        ],
+        "format": {"duration": "3.0"},
+    }
+    monkeypatch.setattr(_ffprobe, "runffprobe", lambda cmd: json.dumps(probe))
+
+    info = _ffprobe.get_video_info(media)
+
+    assert info["video_streams"] == 0
+    assert info["video_codec_name"] == ""
+    assert (info["width"], info["height"]) == (0, 0)

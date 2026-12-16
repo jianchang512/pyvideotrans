@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import codecs
+import html
 import os, json, re
 from datetime import timedelta
 from functools import lru_cache
@@ -67,6 +68,7 @@ def _clean_subtitle_text(text: str) -> str:
         flags=re.IGNORECASE | re.DOTALL
     )
     text = re.sub(r'<(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}>', '', text)
+    text = html.unescape(text)
     return re.sub(r'\n{2,}', '\n', text, flags=re.IGNORECASE | re.DOTALL).strip()
 
 
