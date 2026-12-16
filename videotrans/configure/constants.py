@@ -37,7 +37,7 @@ OPENAIRECOGNAPI_MODELS = "whisper-1,gpt-transcribe,gpt-4o-transcribe,gpt-4o-mini
 # OpenRouter app attribution headers, sent with every OpenRouter request (speech recognition, translation, dubbing)
 # https://openrouter.ai/docs/app-attribution
 OPENROUTER_APP_HEADERS = {"HTTP-Referer": "https://pyvideotrans.com", "X-Title": "pyVideoTrans"}
-OPENROUTER_ASR_MODELS = "microsoft/mai-transcribe-2,microsoft/mai-transcribe-1.5,nvidia/nemotron-3.5-asr-streaming-multilingual-0.6b,nvidia/parakeet-tdt-0.6b-v3,mistralai/voxtral-small-24b-2507-stt,mistralai/voxtral-mini-3b-2507,mistralai/voxtral-mini-transcribe,qwen/qwen3-asr-1.7b,qwen/qwen3-asr-0.6b,qwen/qwen3-asr-flash-2026-02-10,openai/gpt-4o-mini-transcribe,openai/gpt-transcribe,openai/whisper-large-v3-turbo,openai/whisper-large-v3,openai/gpt-4o-transcribe,openai/whisper-1,fish-audio/transcribe-1,x-ai/grok-stt-1.0,deepgram/nova-3,meta/muse-voice-transcribe-1.0,"
+OPENROUTER_ASR_MODELS = "microsoft/mai-transcribe-2,microsoft/mai-transcribe-1.5,nvidia/nemotron-3.5-asr-streaming-multilingual-0.6b,nvidia/parakeet-tdt-0.6b-v3,mistralai/voxtral-small-24b-2507-stt,mistralai/voxtral-mini-3b-2507,mistralai/voxtral-mini-transcribe,qwen/qwen3-asr-1.7b,qwen/qwen3-asr-0.6b,qwen/qwen-audio-3.1-asr-flash,openai/gpt-4o-mini-transcribe,openai/gpt-transcribe,openai/whisper-large-v3-turbo,openai/whisper-large-v3,openai/gpt-4o-transcribe,openai/whisper-1,fish-audio/transcribe-1,x-ai/grok-stt-2.0,deepgram/nova-3,meta/muse-voice-transcribe-1.0,elevenlabs/scribe-v2,google/gemini-3.5-transcribe,microsoft/mai-transcribe-2.5,assemblyai/universal-3-6-pro,mistralai/voxtral-mini-transcribe-3-0,cohere/transcribe-2,nvidia/nemotron-3.5-transcribe"
 CAMBAI_ASR_MODELS = 'mars-flash,mars-pro,mars-instruct'
 SILICONFLOW_ASR_MODELS = "XingChenAGI/XingChenGSR-V1.0,XingChenAGI/XingChenASR-V3.2-Ultra,Qwen/Qwen3-ASR-1.7B,XingChenAGI/XingChenASR-V3.2,FunAudioLLM/SenseVoiceSmall"
 WHISPER_MODELS = "tiny,tiny.en,base,base.en,small,small.en,medium,medium.en,large-v3-turbo,large-v1,large-v2,large-v3,distil-large-v3,distil-large-v3.5"
@@ -226,7 +226,9 @@ INFISTAR_MODELS = "gpt-5.4-mini,deepseek-v4-flash,gpt-5.4,claude-sonnet-5,gemini
 GEMINI_TTS_MODELS = "gemini-3.8-flash-tts"
 BAILIAN_TTS_MODELS = 'qwen3-tts-flash,qwen3-tts-instruct-flash,qwen-tts-latest,qwen-tts'
 OPENAITTS_TTS_MODELS = "tts-1,tts-1-hd,gpt-4o-mini-tts"
-OPENROUTER_TTS_MODELS = "qwen/qwen-audio-3.0-tts-flash,qwen/qwen-audio-3.0-tts-plus,microsoft/mai-voice-2-flash,x-ai/grok-voice-tts-1.0,google/gemini-3.8-flash-tts,google/gemini-3.8-flash-lite-tts,deepgram/flux-tts:free,canopylabs/orpheus-3b-0.1-ft,hexgrad/kokoro-82m,mistralai/voxtral-mini-tts-2603"
+OPENROUTER_TTS_MODELS = "qwen/qwen-audio-3.0-tts-flash,qwen/qwen-audio-3.0-tts-plus,microsoft/mai-voice-2-flash,x-ai/grok-voice-tts-1.0,google/gemini-3.8-flash-tts,google/gemini-3.8-flash-lite-tts,deepgram/flux-tts,canopylabs/orpheus-3b-0.1-ft,hexgrad/kokoro-82m,mistralai/voxtral-mini-tts-2603,elevenlabs/eleven-v3,elevenlabs/eleven-multilingual-v2,elevenlabs/eleven-flash-v2.5,minimax/speech-2.8-hd,minimax/speech-2.8-turbo,bytedance-seed/seed-tts-3-0,deepgram/aura-2,microsoft/mai-voice-2.1,microsoft/mai-voice-2.1-flash,qwen/qwen-audio-3.1-tts-flash,speechify/simba-3.5"
+# OpenRouter TTS models that only return wav/pcm audio (no mp3); request wav for these
+OPENROUTER_TTS_WAV_MODELS = "google/gemini-3.8-flash-tts,google/gemini-3.8-flash-lite-tts"
 SILICONFLOW_TTS_MODELS = "fnlp/MOSS-TTSD-v0.5,FunAudioLLM/CosyVoice2-0.5B"
 MINIMAXI_TTS_MODELS = "speech-2.8-hd,speech-2.8-turbo,speech-2.6-hd,speech-2.6-turbo,speech-02-hd,speech-02-turbo"
 ELEVENLABS_TTS_MODELS = "eleven_v4,eleven_v3,eleven_multilingual_v2"
