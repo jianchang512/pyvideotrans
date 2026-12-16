@@ -147,6 +147,7 @@ class DubbingSrt(BaseTask):
         from videotrans.util.help_srt import get_subtitle_from_srt, read_srt_text
         from videotrans.util.help_ffmpeg import runffmpeg
         queue_tts = []
+        is_txt = str(self.cfg.target_sub).lower().endswith('.txt')
         # 获取字幕
         try:
             rate = int(str(self.cfg.voice_rate).replace('%', ''))
@@ -159,7 +160,7 @@ class DubbingSrt(BaseTask):
         _enter_edgetts_single = self.cfg.tts_type == tts.EDGE_TTS and not self.is_multi_role
         if _enter_edgetts_single:
             # 配音文件是txt,一次性配音  or  (或者未自动加速 and 移除了字幕间静音)
-            _enter_edgetts_single = self.cfg.target_sub.endswith('.txt') or (
+            _enter_edgetts_single = is_txt or (
                         not self.cfg.voice_autorate and self.cfg.remove_silent_mid)
 
         # edge-tts一次性配音
@@ -172,7 +173,7 @@ class DubbingSrt(BaseTask):
 
             tmp_name = self.cfg.target_wav if self.cfg.target_wav.endswith(
                 '.mp3') else f"{self.cfg.cache_folder}/{self.cfg.noextname}-edgetts-txt-{time.time()}.mp3"
-            if self.cfg.target_sub.endswith('.txt'):
+            if is_txt:
                 text = read_srt_text(self.cfg.target_sub)
             else:
                 text = ""
@@ -197,7 +198,7 @@ class DubbingSrt(BaseTask):
             return
 
         # 如果配音文件是txt，则转为单条字幕形式，以便统一处理
-        if self.cfg.target_sub.endswith('.txt'):
+        if is_txt:
             text = read_srt_text(self.cfg.target_sub).strip()
             text = re.sub(r"(\s*?\r?\n\s*?){2,}", "\n", text, flags=re.I | re.S)
             text = re.sub(r"(\s*?\r?\n\s*?)", "\n", text, flags=re.I | re.S)
@@ -288,6 +289,7 @@ class DubbingSrt(BaseTask):
         # txt配音并且是 edgetts，已结束
         if self.ignore_align: return
         from videotrans.util.help_ffmpeg import runffmpeg
+        is_txt = str(self.cfg.target_sub).lower().endswith('.txt')
         # 如果文件夹内存在同名，则添加时间后缀
         self.cfg.target_wav = self._free_name(self.cfg.target_wav)
         # 只有一条字幕时同样对齐：Edge-TTS 逐条配音的结果在此保存，开始时间、自动加速和音量也与多条字幕一致
@@ -301,11 +303,11 @@ class DubbingSrt(BaseTask):
         rate_inst = TtsSpeedRate(
             queue_tts=self.queue_tts,
             uuid=self.uuid,
-            should_audiorate=self.cfg.voice_autorate if not self.cfg.target_sub.endswith('.txt') else False,
+            should_audiorate=self.cfg.voice_autorate if not is_txt else False,
             raw_total_time=self.queue_tts[-1]['end_time'],
             target_audio=self.cfg.target_wav,
             cache_folder=self.cfg.cache_folder,
-            remove_silent_mid=self.cfg.remove_silent_mid if not self.cfg.target_sub.endswith('.txt') else True,
+            remove_silent_mid=self.cfg.remove_silent_mid if not is_txt else True,
             # 是否移除字幕间空隙 仅在未自动加速时且是srt文件时才起作用,txt配音时移除，即直接音频文件相连
             align_sub_audio=False  # 不对齐字幕 字幕配音不修原始字幕，因此对齐无意义
         )
