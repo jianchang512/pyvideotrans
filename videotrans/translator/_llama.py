@@ -7,7 +7,7 @@ from openai import OpenAI
 
 from videotrans.configure import config
 from videotrans.configure.config import  ROOT_DIR
-from videotrans.configure.constants import LLAMA_MODEL_MAP
+from videotrans.configure.constants import LLAMA_MODEL_MAP, IS_MAC_INTEL
 from videotrans.configure.excepts import StopTask
 from videotrans.translator._base import BaseTrans
 from videotrans.util.help_down import down_file_from_hf
@@ -22,6 +22,8 @@ class LLAMATrans(BaseTrans):
         super().__post_init__()
         self.aisendsrt=False
         self.ainame="llama"
+        if IS_MAC_INTEL:
+            raise RuntimeError('The current channel does not support macOS on Intel-based chips; please use a different channel.')
 
     def _download(self):
         download_llamacpp_check(self._process_callback)

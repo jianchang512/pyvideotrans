@@ -142,8 +142,9 @@ class SpeechToText(BaseTask):
                 if kw.get('model_name')=='zipenhancer':
                     from videotrans.util.help_audiocpp import download_audiocpp_check
                     from videotrans.util.gpus import cpp_device
+                    from videotrans.configure.constants import IS_MAC_INTEL
                     download_audiocpp_check(callback=self._process_callback)
-                    kw['device_name']=cpp_device(is_cuda=self.cfg.is_cuda)
+                    kw['device_name']='cpu' if IS_MAC_INTEL else cpp_device(is_cuda=self.cfg.is_cuda)
                 _rs = self._new_process(callback=remove_noise, title=title,  kwargs=kw)
                 if _rs:
                     self.cfg.shibie_audio = _noise_wav
