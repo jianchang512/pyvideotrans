@@ -289,7 +289,8 @@ def resegment_for_clone(texts, language='en', max_speech_ms=6000, min_speech_ms=
 
     # 最后剩余
     if current_chunk:
-        if final_segments and prev_word_end_ms-chunk_start_ms< min_speech_ms:
+        gap_ms = max(0, chunk_start_ms - final_segments[-1]['end']) if final_segments else 0
+        if final_segments and prev_word_end_ms-chunk_start_ms< min_speech_ms and gap_ms < 2000:
             final_segments[-1]['text']+= (" " if use_space else '')+_build_text(current_chunk,use_space)
             final_segments[-1]['end']=prev_word_end_ms
         else:
@@ -302,8 +303,9 @@ def resegment_for_clone(texts, language='en', max_speech_ms=6000, min_speech_ms=
     _merged = []
     _len = len(final_segments)
     for idx, seg in enumerate(final_segments):
+        gap_ms = max(0, seg['start'] - _merged[-1]['end']) if _merged else 0
         # 第一个直接 append 或 当前大于最小，直接 append
-        if not _merged or seg['end'] - seg['start']  >= min_speech_ms:
+        if not _merged or seg['end'] - seg['start']  >= min_speech_ms or gap_ms >= 2000:
             _merged.append(seg)
             continue
 
