@@ -353,10 +353,8 @@ def set_process(*, text="", type="logs", uuid=None):
 def set_proxy(set_val=''):
     if set_val == 'del':
         app_cfg.proxy = ''
-        if os.environ.get('HTTP_PROXY'):
-            del os.environ['HTTP_PROXY']
-        if os.environ.get('HTTPS_PROXY'):
-            del os.environ['HTTPS_PROXY']
+        for key in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'):
+            os.environ.pop(key, None)
         return
 
     if set_val:
