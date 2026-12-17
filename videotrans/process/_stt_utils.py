@@ -109,6 +109,9 @@ def _resegment2(texts: List[Dict[str, Any]], language: str, max_speech_ms: int, 
         return []
     _write_log(logs_file, json.dumps({"type": "logs", "text": f'Secondary Resegment:start'}))
     all_words = _get_words(texts)
+    for w in all_words:
+        w['start_ms'] = round(float(w['start'])*1000)
+        w['end_ms'] = max(w['start_ms'], round(float(w['end'])*1000))
     if not all_words: return []
 
     use_space = language.lower() not in no_space_langs
@@ -164,7 +167,7 @@ def _resegment2(texts: List[Dict[str, Any]], language: str, max_speech_ms: int, 
 
     srt_output = []
     for idx, chunk in enumerate(raw_chunks):
-        text = _build_text(chunk,use_space).replace(origin_end,' ')
+        text = _build_text([word['word'] for word in chunk],use_space).replace(origin_end,' ').strip()
         if not text.strip():continue
 
         start_ms = int(chunk[0]['start_ms'])
