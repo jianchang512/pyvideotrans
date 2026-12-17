@@ -240,6 +240,12 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[IMPACTRELAY_INDEX].win == "impactrelay"
         assert ID_NAME_DICT[IMPACTRELAY_INDEX].imp == "._impactrelay"
 
+    def test_hopscotch_index(self):
+        from videotrans.translator import HOPSCOTCH_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert HOPSCOTCH_INDEX == 48
+        assert HOPSCOTCH_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[HOPSCOTCH_INDEX].key_name == "hopscotch_key"
+
         
     def test_infistar_index(self):
         from videotrans.translator import INFISTAR_INDEX, AI_TRANS_CHANNELS
