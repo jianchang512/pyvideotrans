@@ -169,7 +169,7 @@ class GeminiRecogn(BaseRecogn):
             texts[0]['start'] = min(w['start'] for w in texts[0]['words'])
             texts[0]['end'] = max(w['end'] for w in texts[0]['words'])
         reseg_fun=resegment_for_clone if self.is_for_clone else resegment
-        return reseg_fun(texts, self.detect_language, _max_speech, _min_speech, f"{self.cache_folder}/gemini-stt.log")
+        return reseg_fun(texts=texts, language=self.detect_language, max_speech_ms=_max_speech, min_speech_ms=_min_speech, logs_file=f"{self.cache_folder}/gemini-stt.log",words_file=f'{self.cache_folder}/words_timestamp.json')
 
 
 

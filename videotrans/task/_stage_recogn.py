@@ -54,8 +54,9 @@ class RecognMixin:
                     if kw.get('model_name')=='zipenhancer':
                         from videotrans.util.help_audiocpp import download_audiocpp_check
                         from videotrans.util.gpus import cpp_device
+                        from videotrans.configure.constants import IS_MAC_INTEL
                         download_audiocpp_check(callback=self._process_callback)
-                        kw['device_name']=cpp_device(is_cuda=self.cfg.is_cuda)
+                        kw['device_name']='cpu' if IS_MAC_INTEL else cpp_device(is_cuda=self.cfg.is_cuda)
                     from videotrans.process.prepare_audio import remove_noise
                     _rs = self._new_process(callback=remove_noise, title=title,  kwargs=kw)
                     if _rs:
@@ -90,8 +91,11 @@ class RecognMixin:
 
         self._save_srt_target(raw_subtitles, self.cfg.source_sub)
         self.source_srt_list = raw_subtitles
-        # 恢复标点
-        if self.cfg.fix_punc==1:
+        # 恢复标点，需要说话人分离时不执行该操作
+        no_diarization = not self.should_dubbing or not self.do_diarize or not self.cfg.enable_diariz or self.max_speakers == 1
+        if no_diarization:
+            logger.warning(f'需要说话人分离操作，跳过标点恢复操作')
+        if self.cfg.fix_punc==1 and no_diarization:
             try:
                 # 需在此导入，不能只在降噪分支中导入，否则未降噪时 down_file_from_hf 未定义，恢复标点会被跳过
                 from videotrans.util.help_down import down_file_from_hf
@@ -119,7 +123,9 @@ class RecognMixin:
 
 
         # LLM纠错
-        if self.cfg.rephrase:
+        if no_diarization:
+            logger.warning(f'需要说话人分离操作，跳过LLM纠错操作')
+        if self.cfg.rephrase and no_diarization:
             self.source_srt_list=self._llmpost(self.source_srt_list)
         
         self._recogn_succeed()

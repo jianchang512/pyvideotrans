@@ -1,15 +1,12 @@
-import platform
 
 
 def openwin():
-    # from videotrans.winform import set_device_list
-    from videotrans.util.gpus import exists_hard
+    import platform
     from videotrans.translator import LANGNAME_DICT,LLM_CONCERT_DICT
     from videotrans.winform import get_cls
     from videotrans.util.help_misc import  show_error
     from typing import List
     from videotrans.task.taskcfg import InputFile
-    import sys
     import json
     from pathlib import Path
     from PySide6 import QtWidgets
@@ -85,12 +82,12 @@ def openwin():
         winobj.nums_diariz.setDisabled(state)
         winobj.spk_insert.setDisabled(state)
         winobj.shibie_stop.setDisabled(not state)
-        # winobj.device_combo.setDisabled(state)
+
 
     def shibie_start_fun():
         nonlocal  uuid_list
         uuid_list = []
-        print(winobj.output_data.text())
+
         Path(config.TEMP_DIR).mkdir(parents=True, exist_ok=True)
         winobj.has_done = False
         model = winobj.shibie_model.currentText().strip()
@@ -241,8 +238,6 @@ def openwin():
     def show_detail_error():
         if winobj.error_msg:
             show_error(winobj.error_msg)
-
-
 
     winobj = get_cls(Path(__file__).stem)()
     def _bind():

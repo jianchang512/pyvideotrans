@@ -8,8 +8,7 @@ from pathlib import Path
 
 from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.config import tr, settings, logger,  app_cfg
-from videotrans.configure.constants import CRISPASR_URL_HF, CRISPASR_LINUX_URL_HF, CRISPASR_MODEL_URL_HF, \
-    CRISPASR_VULKAN_URL_HF, CRISPASR_DARWIN_URL_HF, CRISPASR_MODEL_MAP, CRISPASR_VAD
+from videotrans.configure.constants import CRISPASR_URL_HF, CRISPASR_LINUX_URL_HF, CRISPASR_MODEL_URL_HF,  CRISPASR_VULKAN_URL_HF, CRISPASR_DARWIN_URL_HF, CRISPASR_MODEL_MAP, CRISPASR_VAD,IS_MAC_INTEL
 from videotrans.configure.excepts import SpeechToTextError, FallbackError
 from videotrans.process._stt_utils import resegment,resegment_for_clone
 from videotrans.recognition._base import BaseRecogn
@@ -131,7 +130,7 @@ class CPPRecogn(BaseRecogn):
             cpp_path+='.exe'
 
         # window上只要没有cuda，始终尝试 vulkan
-        device="vulkan" if _os=='Windows' and self.is_cuda and app_cfg.NVIDIA_CUDA_NUMS<1 and app_cfg.VULKAN_LIST else whisper_device(is_cuda=self.is_cuda)
+        device="vulkan" if _os=='Windows' and self.is_cuda and app_cfg.NVIDIA_CUDA_NUMS<1 and app_cfg.VULKAN_LIST else whisper_device(is_cuda=self.is_cuda,allow_mps=True)
 
         _sub=f'{self.cache_folder}/crispasr_srt'
         _lang=self.detect_language.split('-')[0]
@@ -172,6 +171,6 @@ class CPPRecogn(BaseRecogn):
             if _lang == 'auto':
                 _lang=d.get('result', {}).get('language', d.get("crispasr",{}).get("language","auto"))
             reseg_fun=resegment_for_clone if self.is_for_clone else resegment
-            return reseg_fun(texts, _lang, max_speech, min_speech, logs_file=None)
+            return reseg_fun(texts=texts, language=_lang, max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')
         except Exception as e:
             raise SpeechToTextError(str(e))

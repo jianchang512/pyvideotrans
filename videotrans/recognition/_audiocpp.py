@@ -14,7 +14,7 @@ from videotrans.configure import config
 from videotrans.configure._i18n import tr
 from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.config import params,settings,logger
-from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_VAD_URL,AUDIOCPP_RETURN_TIMESTAMP
+from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_VAD_URL,AUDIOCPP_RETURN_TIMESTAMP,IS_MAC_INTEL
 from videotrans.configure.excepts import SpeechToTextError
 from videotrans.process._stt_utils import resegment,resegment_for_clone
 from videotrans.recognition._base import BaseRecogn
@@ -106,8 +106,7 @@ class AudiocppRecogn(BaseRecogn):
         all_logs = []
         log_file_path = f"{self.cache_folder}/audiocpp-words-timestamp.log"
         _sub=f'{self.cache_folder}/audiocpp_timestamp.json'
-        print(f'{self.model_name=},{langcode=}')
-        device_name=cpp_device(is_cuda=self.is_cuda)
+        device_name= 'cpu' if IS_MAC_INTEL else cpp_device(is_cuda=self.is_cuda)
         if ":" in device_name:
             name,dev_index=device_name.split(":",1)
             device_list=["--backend",name,"--device",str(dev_index)]
@@ -206,4 +205,4 @@ class AudiocppRecogn(BaseRecogn):
             max_speech=min_speech+1000
 
         reseg_fun=resegment_for_clone if self.is_for_clone else resegment
-        return reseg_fun(texts, langcode or "en", max_speech, min_speech, logs_file=None)
+        return reseg_fun(texts=texts, language=langcode or "en", max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')

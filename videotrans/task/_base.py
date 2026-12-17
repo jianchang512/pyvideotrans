@@ -3,7 +3,7 @@ import json
 import os
 import shutil
 import time
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Union
 from videotrans.configure.config import tr, app_cfg, logger, ROOT_DIR, settings
@@ -13,7 +13,6 @@ from videotrans.task.taskcfg import TaskCfgBase, SrtItem
 from videotrans.translator import LLM_CONCERT_DICT
 from videotrans.translator._runner import get_model_transobj
 from videotrans.util.gpus import whisper_device
-from videotrans.util.help_misc import is_connect_hf
 
 
 @dataclass(repr=False)
@@ -161,7 +160,7 @@ class BaseTask(BaseCon):
 
 
     def _diariz_common(self,shibieaudio=None):
-        _st=time.time()
+
         speaker_type = settings.get('speaker_type', 'built')
         hf_token = settings.get('hf_token')
         if speaker_type in ['pyannote', 'reverb'] and not hf_token:
@@ -170,17 +169,21 @@ class BaseTask(BaseCon):
         from videotrans.util.help_down import down_file_from_hf, check_and_down_ms
         try:
             self.precent += 3
-            title = tr('Speaker classification') + f':{speaker_type}'
+            title = tr('Speaker classification') + speaker_type
             subtitles_file=f'{self.cfg.cache_folder}/diariz-{time.time()}.json'
             Path(subtitles_file).write_text(json.dumps([[it['start_time'], it['end_time']] for it in self.source_srt_list]),encoding='utf-8')
             device=whisper_device(is_cuda=self.cfg.is_cuda)
+
+            # 字级时间戳数据，若存在则重新断句，以便分离更准确
+            words_file=self.cfg.cache_folder+"/words_timestamp.json"
             kw = {
                 "device_name":device,
                 "input_file": self.cfg.source_wav if not shibieaudio else shibieaudio,
                 "subtitles_file": subtitles_file,
                 "speak_file":self.cfg.cache_folder + "/speaker.json",
                 "num_speakers": self.max_speakers,
-                "is_cuda": self.cfg.is_cuda
+                "is_cuda": self.cfg.is_cuda,
+                "words_file":words_file
             }
             if speaker_type == 'built':
                 down_file_from_hf(f'{ROOT_DIR}/models/onnx', BUILTINT_URL_HF, callback=self._process_callback)
@@ -232,19 +235,15 @@ class BaseTask(BaseCon):
                     self._process_callback,
                     None,
                     hf_token)
-
-            _rs = self._new_process(callback=_run_speakers, title=title, kwargs=kw)
-
-            if _rs:
-                logger.debug('分离说话人成功完成')
-                shutil.copy2(self.cfg.cache_folder + "/speaker.json", os.path.normpath(self.cfg.target_dir + "/speaker.json"))
+            if self._new_process(callback=_run_speakers, title=title, kwargs=kw):
+                logger.debug(f'分离说话人成功完成')
+                if Path(words_file).exists():
+                    logger.debug('存在字级时间戳数据，需继续重新断句')
             else:
-                logger.error('分离失败说话人失败')
+                logger.error(f'分离说话人失败')
             self.signal(text=tr('separating speakers end'))
         except Exception as e:
             logger.exception(f'说话人分离失败，跳过 {e}', exc_info=True)
-
-        logger.debug(f'[说话人分离阶段结束耗时]:{time.time()-_st}s')
 
 
     async def _edgetts_single(self, target_audio, kwargs):

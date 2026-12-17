@@ -70,4 +70,4 @@ class DeepgramRecogn(BaseRecogn):
             if max_speech<=min_speech:
                 max_speech=min_speech+1000
             reseg_fun=resegment_for_clone if self.is_for_clone else resegment
-            return reseg_fun(text_words, language, max_speech, min_speech, logs_file=None)
+            return reseg_fun(texts=text_words, language=language, max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')

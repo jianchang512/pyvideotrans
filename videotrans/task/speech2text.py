@@ -15,6 +15,7 @@ from videotrans.recognition import run
 from videotrans.task._base import BaseTask
 from videotrans.task.taskcfg import TaskCfgSTT
 from videotrans.translator import LLM_CONCERT_DICT
+from videotrans.util._srt_parse import get_subtitle_from_srt
 from videotrans.util.gpus import whisper_device
 from videotrans.util.help_misc import is_ac1_16k_wav
 
@@ -142,8 +143,9 @@ class SpeechToText(BaseTask):
                 if kw.get('model_name')=='zipenhancer':
                     from videotrans.util.help_audiocpp import download_audiocpp_check
                     from videotrans.util.gpus import cpp_device
+                    from videotrans.configure.constants import IS_MAC_INTEL
                     download_audiocpp_check(callback=self._process_callback)
-                    kw['device_name']=cpp_device(is_cuda=self.cfg.is_cuda)
+                    kw['device_name']='cpu' if IS_MAC_INTEL else cpp_device(is_cuda=self.cfg.is_cuda)
                 _rs = self._new_process(callback=remove_noise, title=title,  kwargs=kw)
                 if _rs:
                     self.cfg.shibie_audio = _noise_wav
@@ -170,8 +172,10 @@ class SpeechToText(BaseTask):
         self.source_srt_list = raw_subtitles
         self._save_srt_target(self.source_srt_list, self.cfg.target_sub)
 
-        # 中英恢复标点符号
-        if self.cfg.fix_punc == 1:
+        # 中英恢复标点符号,启用说话人时不恢复，因再次重新断句会丢失已恢复的标点
+        if self.cfg.enable_diariz:
+            logger.warning(f'需要说话人分离操作，跳过标点恢复操作')
+        if self.cfg.fix_punc == 1 and not self.cfg.enable_diariz:
             try:
                 from videotrans.process.prepare_audio import fix_punc
                 down_file_from_hf(f'{ROOT_DIR}/models/puntc',PUNC_RESTORE_HF,callback=self._process_callback)
@@ -196,17 +200,37 @@ class SpeechToText(BaseTask):
             except Exception as e:
                 logger.exception(f'恢复标点出错，跳过{e}', exc_info=True)
 
-        # 本身已有说话人识别的，就不再重新断句
         self.signal(text=Path(self.cfg.target_sub).read_text(encoding='utf-8'), type='replace_subtitle')
 
-        # LLM纠错
-        if self.cfg.rephrase:
+        # LLM纠错，启用说话人分离时不纠错，因需要再次断句，纠错丢失
+        if self.cfg.enable_diariz:
+            logger.warning(f'需要说话人分离操作，跳过LLM纠错操作')
+        if self.cfg.rephrase and not self.cfg.enable_diariz:
             self.source_srt_list = self._llmpost(self.source_srt_list)
 
     def diariz(self):
         if self._exit() or not self.cfg.enable_diariz or Path(self.cfg.cache_folder + "/speaker.json").exists():
             return
         self._diariz_common(self.cfg.shibie_audio)
+        words_file=self.cfg.cache_folder+"/words_timestamp.json"# 字级时间戳数据，若存在则重新断句，以便分离更准确
+        if Path(words_file).exists() and not Path(self.cfg.cache_folder + "/speaker.json").exists():
+            logger.debug(f'说话人分离完成后填充到字级时间戳数据，需要再次重新断句')
+            # 说话人插入字级时间戳数据后，需要重新断句
+            min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
+            # 最长片段不得大于25s,并且不得小于 _min_speech
+            max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
+            if max_speech<=min_speech:
+                max_speech=min_speech+1000
+            from videotrans.process._stt_utils import resegment_for_spk
+            resegment_for_spk(
+                all_words=json.loads(Path(words_file).read_text(encoding="utf-8")),
+                language=self.cfg.detect_language.split("-")[0],
+                max_speech_ms=max_speech,
+                min_speech_ms=min_speech,
+                subtitle_file=self.cfg.target_sub,
+                speaker_file=self.cfg.cache_folder + "/speaker.json"
+            )
+            self.source_srt_list = get_subtitle_from_srt(self.cfg.target_sub, is_file=True)
 
     def task_done(self):
         if self._exit(): return

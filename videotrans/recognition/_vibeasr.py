@@ -36,11 +36,11 @@ class VibeasrRecogn(BaseRecogn):
     def _exec(self) -> Union[List[SrtItem], None]:
         if self._exit(): return
 
-        logs_file = f'{config.TEMP_DIR}/{self.uuid}/vibeasr-{time.time()}.log'
+        logs_file = f'{self.cache_folder}/vibeasr-{time.time()}.log'
         title = f"VibeVoice-ASR {self.model_name}"
 
         # 不使用 VibeVoice-ASR 内部自动断句，因中文下会生成十几秒到几十秒的超长断句
-        cut_audio_list_file = f'{config.TEMP_DIR}/{self.uuid}/cut_audio_list_{time.time()}.json'
+        cut_audio_list_file = f'{self.cache_folder}/cut_audio_list_{time.time()}.json'
         Path(cut_audio_list_file).write_text(json.dumps([ asdict(item) for item in self.cut_audio()]),encoding='utf-8')
         device=transformers_device(is_cuda=self.is_cuda)
         kwargs = {
@@ -51,6 +51,7 @@ class VibeasrRecogn(BaseRecogn):
             "local_dir":self.local_dir,
             "hotword":settings.get('hotwords'),
             "detect_language":self.detect_language,
+            "cache_folder":self.cache_folder,
             "is_for_clone":self.is_for_clone
         }
         from videotrans.process.stt_vibeasr import videasr_fun

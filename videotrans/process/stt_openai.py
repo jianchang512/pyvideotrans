@@ -91,7 +91,7 @@ def openai_whisper(
             logger.error(msg)
             return False, msg
         reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
-        raws = reseg_fun(texts, segments['language'], max_speech_ms,min_speech_ms, logs_file,no_resegment=no_resegment)
+        raws = reseg_fun(texts=texts, language=segments['language'], max_speech_ms=max_speech_ms,min_speech_ms=min_speech_ms, logs_file=logs_file,no_resegment=no_resegment,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
         if not raws:
             logger.error(f'重新断句失败，原始结果:{texts=}')
             return False,f"re-segment result is empty, original result: {texts[:2]}..."
