@@ -334,7 +334,7 @@ def openwin():
 
         params['last_opendir'] = os.path.dirname(fname)
         params.save()
-        if fname.endswith(".ass"):
+        if fname.lower().endswith(".ass"):
             fname_new=config.TEMP_ROOT+f"/multi-role-from-ass-{time.time()}.srt"
             ass_to_srt(fname,fname_new,True)
             winobj.parse_and_display_srt(fname_new,fname)
