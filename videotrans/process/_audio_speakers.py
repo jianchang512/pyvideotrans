@@ -7,6 +7,66 @@ from bisect import bisect_left
 from collections import defaultdict
 from typing import List, Optional, Sequence,Dict
 
+def _merge_speaker(words, diarizations, default_speaker="spk9999"):
+    """
+    将说话人信息合并到字级时间戳中。
+
+    words: list[dict]
+        每个元素包含 word / start / end，时间单位是秒。
+    diarizations: list[dict]
+        每个元素包含 times（毫秒）和 speaker。
+    default_speaker: str
+        没有匹配到说话人时使用的默认值。
+
+    返回一个新的 words 列表，每个元素增加 speaker 字段。
+    """
+
+    # 先把说话人时间从毫秒转换成秒，方便和 words 比较
+    diar = []
+    for item in diarizations:
+        start_ms, end_ms = item["times"]
+        diar.append((
+            start_ms / 1000.0,
+            end_ms / 1000.0,
+            item["speaker"]
+        ))
+
+    result = []
+    idx = 0
+    n = len(diar)
+
+    for word in words:
+        word_start = word["start"]
+        word_end = word["end"]
+
+        # 跳过已经完全结束在当前字开始时间之前的说话人区间
+        while idx < n and diar[idx][1] <= word_start:
+            idx += 1
+
+        speaker = default_speaker
+
+        if idx < n:
+            spk_start, spk_end, spk_name = diar[idx]
+
+            # 判断字的时间区间和当前说话人区间是否有重叠
+            if word_start < word_end:
+                overlap = (word_start < spk_end) and (word_end > spk_start)
+            else:
+                # 边界情况：字时长为 0 时，只判断开始时间是否落在区间内
+                overlap = (spk_start <= word_start < spk_end)
+
+            if overlap:
+                speaker = spk_name
+            # 如果 spk_start >= word_end，说明当前说话人区间开始得比字结束还晚，
+            # 后续字仍可能匹配这个区间，所以这里不移动 idx。
+
+        new_word = dict(word)
+        new_word["speaker"] = speaker
+        result.append(new_word)
+
+    return result
+
+
 """
 
 subtitles:List[List[start_ms:int,end_ms:int]]=[[0, 4580], [4580, 7860], [8260, 10520], [10520, 11880], [12200, 13260], [14020, 14140], [14460, 15660], [15660, 19640], [19640, 24040], [24040, 24880], [25100, 28600], [28720, 29260], [29260, 33220], [33220, 36540], [36540, 39460], [39460, 43420], [43420, 46400], [46400, 49420], [49420, 53840], [53840, 56480], [56480, 57020]]
@@ -36,6 +96,17 @@ def _merge_same_speaker(segs, gap_ms):
     out.sort()
     return out
 
+# 将说话人插入字级时间戳中
+def _insert_spk_to_words(words_file=None,diarizations=None):
+    if not words_file or not diarizations or not Path(words_file).exists():
+        return False
+    try:
+        new_words = _merge_speaker(json.loads(Path(words_file).read_text(encoding="utf-8")), diarizations)
+        Path(words_file).write_text(json.dumps(new_words,ensure_ascii=False),encoding="utf-8")
+        return True
+    except (Exception,json.JSONDecodeError,json.JSONEncoder) as e:
+        logger.error(f'说话人识别后重新断句时失败:{e}')
+    return False
 
 def _assign_speakers(
     subtitles: Sequence[Sequence[int]],     # [[start_ms, end_ms], ...]，按时间顺序
@@ -134,17 +205,6 @@ def _normalize_diarizations(raw_output:List[Dict])->List[Dict]:
     return output
 
 
-def _diarize_and_write(subtitles_file, diarizations, speak_file):
-    """通用：读取字幕文件，将说话人分离结果分配到字幕，写入结果"""
-    subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
-    diar_list = [[d['times'], d['speaker']] for d in diarizations]
-    output = _assign_speakers(subtitles, diar_list)
-    if output:
-        Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
-        return True, None
-    return False, "0 speakers"
-
-
 def nemo3diar_speakers(*, input_file, subtitles_file: str, speak_file: str, **kw):
     _st = time.time()
     logger.debug(f'开始说话人分离:使用 audio.nemotron-3-diarization 模型')
@@ -173,13 +233,16 @@ def nemo3diar_speakers(*, input_file, subtitles_file: str, speak_file: str, **kw
         if not result:
             return False, "0 speakers"
         diarizations = _normalize_diarizations(result)
-        diar_list = [[d['times'], d['speaker']] for d in diarizations]
-        output = _assign_speakers(subtitles, diar_list)
-        logger.debug(f'说话人分离并匹配字幕成功结束, {len(output)} 个有效说话人{output=},耗时:{int(time.time() - _st)}s')
-        if output:
-            Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
-            return True, None
-        return False, "0 speakers"
+
+        if not _insert_spk_to_words(kw.get("words_file"),diarizations):
+            logger.debug(f'非字词级时间戳，粗略插入说话人')
+            diar_list = [[d['times'], d['speaker']] for d in diarizations]
+            output = _assign_speakers(subtitles, diar_list)
+            if output:
+                Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
+        else:
+            logger.debug(f'字级时间戳重新插入说话人完毕，调用端需重新断句')
+        return True, None
     except Exception as e:
         msg = traceback.format_exc()
         logger.exception(f'说话人分离失败{e}:{msg}', exc_info=True)
@@ -207,13 +270,14 @@ def cam_speakers(*, input_file, subtitles_file: str, speak_file: str, num_speake
         diarizations = _normalize_diarizations(
             [{'start': it[0], 'end': it[1], 'speaker': f'spk{int(it[2])}'} for it in result['text']]
         )
-        diar_list = [[d['times'], d['speaker']] for d in diarizations]
-        output = _assign_speakers(subtitles, diar_list)
-        logger.debug(f'说话人分离并匹配字幕成功结束， {len(output)} 个有效说话人{output=},耗时:{int(time.time() - _st)}s')
-        if output:
-            Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
-            return True, None
-        return False, "0 speakers"
+        if not _insert_spk_to_words(kw.get("words_file"),diarizations):
+            diar_list = [[d['times'], d['speaker']] for d in diarizations]
+            output = _assign_speakers(subtitles, diar_list)
+            if output:
+                Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
+        else:
+            logger.debug(f'字级时间戳重新插入说话人完毕，调用端需重新断句')
+        return True, None
     except Exception as e:
         msg = traceback.format_exc()
         logger.exception(f'说话人分离失败{e}:{msg}', exc_info=True)
@@ -284,15 +348,14 @@ def pyannote_speakers(*, input_file, subtitles_file: str, speak_file: str, num_s
         logger.debug(f'开始说话人分离,使用 pyannote/speaker-diarization-3.1 模型')
         subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
         diarizations = _get_diariz()
-        if not diarizations:
-            return False, "Unkonw error"
-        diar_list = [[d['times'], d['speaker']] for d in diarizations]
-        output = _assign_speakers(subtitles, diar_list)
-        logger.debug(f'说话人分离并匹配字幕成功结束， {len(output)} 个有效说话人{output=},耗时:{int(time.time() - _st)}s')
-        if output:
-            Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
-            return True, None
-        return False, "0 speakers"
+        if not _insert_spk_to_words(kw.get("words_file"),diarizations):
+            diar_list = [[d['times'], d['speaker']] for d in diarizations]
+            output = _assign_speakers(subtitles, diar_list)
+            if output:
+                Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
+        else:
+            logger.debug(f'字级时间戳重新插入说话人完毕，调用端需重新断句')
+        return True, None
     except Exception as e:
         msg = traceback.format_exc()
         logger.exception(f'说话人分离出错{e}:{msg}', exc_info=True)
@@ -374,15 +437,14 @@ def built_speakers(*, input_file, subtitles_file: str, speak_file: str, num_spea
         logger.debug(f'开始说话人分离,使用内置模型 {language=},{num_speakers=}')
         subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
         diarizations = _get_diariz()
-        if not diarizations:
-            return False, 'Unknow error'
-        diar_list = [[d['times'], d['speaker']] for d in diarizations]
-        output = _assign_speakers(subtitles, diar_list)
-        logger.debug(f'说话人分离并匹配字幕成功结束， {len(output)} 个有效说话人{output=},耗时：{int(time.time() - _st)}s')
-        if output:
-            Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
-            return True, None
-        return False, "0 speakers"
+        if not _insert_spk_to_words(kw.get("words_file"),diarizations):
+            diar_list = [[d['times'], d['speaker']] for d in diarizations]
+            output = _assign_speakers(subtitles, diar_list)
+            if output:
+                Path(speak_file).write_text(json.dumps(output), encoding='utf-8')
+        else:
+            logger.debug(f'字级时间戳重新插入说话人完毕，调用端需重新断句')
+        return True, None
     except Exception as e:
         msg = traceback.format_exc()
         logger.exception(f'分离说话人失败:{e}', exc_info=True)

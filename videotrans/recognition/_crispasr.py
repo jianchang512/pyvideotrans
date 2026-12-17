@@ -171,6 +171,6 @@ class CPPRecogn(BaseRecogn):
             if _lang == 'auto':
                 _lang=d.get('result', {}).get('language', d.get("crispasr",{}).get("language","auto"))
             reseg_fun=resegment_for_clone if self.is_for_clone else resegment
-            return reseg_fun(texts, _lang, max_speech, min_speech, logs_file=None)
+            return reseg_fun(texts=texts, language=_lang, max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')
         except Exception as e:
             raise SpeechToTextError(str(e))

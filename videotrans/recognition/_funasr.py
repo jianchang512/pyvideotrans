@@ -3,7 +3,6 @@ import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import List,  Union
-from videotrans.configure import config
 from videotrans.configure.config import settings,ROOT_DIR
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
@@ -50,9 +49,9 @@ class FunasrRecogn(BaseRecogn):
             # 其他模型均从hf下载
             check_and_down_hf(model_id=self.model_name,repo_id=self.model_name,callback=self._process_callback,local_dir=f'{ROOT_DIR}/models/'+self.model_name.split('/')[-1])
         self.signal(text=f"load {self.model_name}")
-        logs_file = f'{config.TEMP_DIR}/{self.uuid}/funasr-{self.detect_language}-{time.time()}.log'
+        logs_file = f'{self.cache_folder}/funasr-{self.detect_language}-{time.time()}.log'
         if self.model_name != 'paraformer-zh':
-            cut_audio_list_file = f'{config.TEMP_DIR}/{self.uuid}/cut_audio_list_{time.time()}.json'
+            cut_audio_list_file = f'{self.cache_folder}/cut_audio_list_{time.time()}.json'
             Path(cut_audio_list_file).write_text( json.dumps( [ asdict(item) for item in self.cut_audio() ] ),encoding='utf-8')
         else:
             cut_audio_list_file=None

@@ -55,7 +55,7 @@ class FasterAll(BaseRecogn):
         title=f'Model: {self.model_name}'
         self.signal(text=title)
         # 起一个进程
-        logs_file = f'{config.TEMP_DIR}/{self.uuid}/openai-{self.detect_language}-{time.time()}.log'
+        logs_file = f'{self.cache_folder}/openai-{self.detect_language}-{time.time()}.log'
 
         _min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         # 最长片段不得大于25s,并且不得小于 _min_speech
@@ -80,6 +80,7 @@ class FasterAll(BaseRecogn):
             "compression_ratio_threshold":float(settings.get('compression_ratio_threshold',2.4)),
             "max_speech_ms":_max_speech,
             "min_speech_ms":_min_speech,
+            "cache_folder":self.cache_folder,
             "is_for_clone":self.is_for_clone
         }
         from videotrans.process.stt_openai import openai_whisper
@@ -90,7 +91,7 @@ class FasterAll(BaseRecogn):
     def _faster(self,audio_duration)->Union[List[SrtItem], None]:
         title=f"Model: {self.model_name}"
         self.signal(text=title)
-        logs_file = f'{config.TEMP_DIR}/{self.uuid}/faster-{self.detect_language}-{time.time()}.log'
+        logs_file = f'{self.cache_folder}/faster-{self.detect_language}-{time.time()}.log'
 
         _min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         # 最长片段不得大于25s,并且不得小于 _min_speech
@@ -128,6 +129,7 @@ class FasterAll(BaseRecogn):
             "uuid":self.uuid,
             "device_name":device,
             "subtitle_srt":subtitle_srt,
+            "cache_folder":self.cache_folder,
             "is_for_clone":self.is_for_clone
         }
         if self.recogn2pass:

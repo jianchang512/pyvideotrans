@@ -41,8 +41,8 @@ class HuggingfaceRecogn(BaseRecogn):
         # 1. 准备数据
         title=f"load {self.model_name}"
         self.signal(text=title)
-        logs_file = f'{config.TEMP_DIR}/{self.uuid}/huggingface-pipeasr-{self.detect_language}-{time.time()}.log'
-        cut_audio_list_file = f'{config.TEMP_DIR}/{self.uuid}/cut_audio_list_{time.time()}.json'
+        logs_file = f'{self.cache_folder}/huggingface-pipeasr-{self.detect_language}-{time.time()}.log'
+        cut_audio_list_file = f'{self.cache_folder}/cut_audio_list_{time.time()}.json'
         Path(cut_audio_list_file).write_text(json.dumps([ asdict(item) for item in self.cut_audio()]),encoding='utf-8')
         device=transformers_device(is_cuda=self.is_cuda)
         kwargs = {
@@ -55,6 +55,7 @@ class HuggingfaceRecogn(BaseRecogn):
             "is_cuda": self.is_cuda,
             "audio_file": None,
             "local_dir": self.local_dir,
+            "cache_folder":self.cache_folder,
             "device_name":device,
             "is_for_clone":self.is_for_clone
         }

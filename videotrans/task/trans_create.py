@@ -60,6 +60,7 @@ class TransCreate(
     should_recogn2: bool = False
     # 批量时不进行说话人分离，仅在单个视频翻译时，根据选项进入说话人
     # 只要 do_diarize 是 Flase，无论是否选中分离说话人，都不分离，是 True时，若选中则分离
+    # 仅在单视频模式设为 True，批量固定为False，即批量不分离
     do_diarize: bool = False
 
     def __post_init__(self):
