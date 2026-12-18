@@ -104,7 +104,7 @@ def _insert_spk_to_words(words_file=None,diarizations=None):
         new_words = _merge_speaker(json.loads(Path(words_file).read_text(encoding="utf-8")), diarizations)
         Path(words_file).write_text(json.dumps(new_words,ensure_ascii=False),encoding="utf-8")
         return True
-    except (Exception,json.JSONDecodeError,json.JSONEncoder) as e:
+    except Exception as e:
         logger.error(f'说话人识别后重新断句时失败:{e}')
     return False
 
