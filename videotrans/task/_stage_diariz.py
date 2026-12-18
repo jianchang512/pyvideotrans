@@ -17,6 +17,11 @@ class DiarizMixin:
         self._diariz_common()
         words_file=self.cfg.cache_folder+"/words_timestamp.json"# 字级时间戳数据，若存在则重新断句，以便分离更准确
         if Path(words_file).exists() and not Path(self.cfg.cache_folder + "/speaker.json").exists():
+            all_words=json.loads(Path(words_file).read_text(encoding="utf-8"))
+            if not all_words or not all(
+                    isinstance(it, dict) and it.get("speaker") for it in all_words):
+                logger.warning('字级时间戳中没有说话人标记，说话人分离可能失败，跳过重新断句')
+                return
             logger.debug(f'说话人分离完成后填充到字级时间戳数据，需要再次重新断句')
             # 说话人插入字级时间戳数据后，需要重新断句
             min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
@@ -26,7 +31,7 @@ class DiarizMixin:
                 max_speech=min_speech+1000
             from videotrans.process._stt_utils import resegment_for_spk
             resegment_for_spk(
-                all_words=json.loads(Path(words_file).read_text(encoding="utf-8")),
+                all_words=all_words,
                 language=self.cfg.detect_language.split("-")[0],
                 max_speech_ms=max_speech,
                 min_speech_ms=min_speech,
