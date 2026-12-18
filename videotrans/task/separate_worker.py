@@ -60,12 +60,13 @@ class SeparateWorker(QThread):
                 tools.runffmpeg(cmd)
                 self.file = newfile
             tools.set_process(text='start separate...',uuid=self.uuid)
-            kw={"input_file":self.file,"vocal_file":self.vocal,"instr_file":self.instr_file,"uvr_models":self.uvr_model}
+            kw={"input_file":self.file,"vocal_file":self.vocal,"instr_file":self.instr_file,"uvr_model":self.uvr_model}
             if self.uvr_model in ['mel_band_roformer','bs_roformer']:
                 from videotrans.util.help_audiocpp import download_audiocpp_check
+                from videotrans.configure.constants import IS_MAC_INTEL
                 from videotrans.util.gpus import cpp_device
                 download_audiocpp_check(callback=self._process_callback)
-                kw['device_name']=cpp_device(is_cuda=True)
+                kw['device_name']='cpu' if IS_MAC_INTEL else cpp_device(is_cuda=True)
             future=GlobalProcessManager.submit_task_cpu(
                         vocal_bgm,
                         **kw

@@ -231,7 +231,7 @@ class PrepareMixin:
         title = tr('Separating vocals and background music, which may take a longer time')
         from videotrans.process.prepare_audio import vocal_bgm
         kw = {"input_file": tmpfile, "vocal_file": self.cfg.vocal, "instr_file": self.cfg.instrument,
-              "uvr_models": self.cfg.uvr_model,"is_cuda":self.cfg.is_cuda}
+              "uvr_model": self.cfg.uvr_model,"is_cuda":self.cfg.is_cuda}
         try:
             if self.cfg.uvr_model in ['mel_band_roformer','bs_roformer']:
                 from videotrans.util.help_audiocpp import download_audiocpp_check
