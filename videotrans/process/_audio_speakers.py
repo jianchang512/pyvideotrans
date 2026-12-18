@@ -7,7 +7,7 @@ from bisect import bisect_left
 from collections import defaultdict
 from typing import List, Optional, Sequence,Dict
 
-def _merge_speaker(words, diarizations, default_speaker="spk9999"):
+def _merge_speaker(words, diarizations, default_speaker="spk9999", max_gap_s=0.5):
     """
     将说话人信息合并到字级时间戳中。
 
@@ -17,6 +17,8 @@ def _merge_speaker(words, diarizations, default_speaker="spk9999"):
         每个元素包含 times（毫秒）和 speaker。
     default_speaker: str
         没有匹配到说话人时使用的默认值。
+    max_gap_s: float
+        空白区间回退到最近说话人的最大距离。
 
     返回一个新的 words 列表，每个元素增加 speaker 字段。
     """
@@ -34,6 +36,7 @@ def _merge_speaker(words, diarizations, default_speaker="spk9999"):
     result = []
     idx = 0
     n = len(diar)
+    previous = None
 
     for word in words:
         word_start = word["start"]
@@ -41,9 +44,13 @@ def _merge_speaker(words, diarizations, default_speaker="spk9999"):
 
         # 跳过已经完全结束在当前字开始时间之前的说话人区间
         while idx < n and diar[idx][1] <= word_start:
+            if diar[idx][1] - diar[idx][0] >= 0.2 and (
+                    previous is None or diar[idx][1] > previous[1]):
+                previous = diar[idx]
             idx += 1
 
         speaker = default_speaker
+        overlap = False
 
         if idx < n:
             spk_start, spk_end, spk_name = diar[idx]
@@ -55,10 +62,29 @@ def _merge_speaker(words, diarizations, default_speaker="spk9999"):
                 # 边界情况：字时长为 0 时，只判断开始时间是否落在区间内
                 overlap = (spk_start <= word_start < spk_end)
 
-            if overlap:
-                speaker = spk_name
             # 如果 spk_start >= word_end，说明当前说话人区间开始得比字结束还晚，
             # 后续字仍可能匹配这个区间，所以这里不移动 idx。
+
+        if overlap:
+            speaker = spk_name
+        elif n:
+            # diarization 常在相邻说话人间留下短空白，取距离最近的说话人，
+            # 避免为这些字创建一个不存在的默认说话人。
+            nearby = [previous] if previous else []
+            next_idx = idx
+            while next_idx < n:
+                if diar[next_idx][1] - diar[next_idx][0] >= 0.2:
+                    nearby.append(diar[next_idx])
+                    break
+                next_idx += 1
+            if nearby:
+                nearest = min(
+                    nearby,
+                    key=lambda x: max(0, word_start - x[1], x[0] - word_end)
+                )
+                distance = max(0, word_start - nearest[1], nearest[0] - word_end)
+                if distance <= max_gap_s:
+                    speaker = nearest[2]
 
         new_word = dict(word)
         new_word["speaker"] = speaker
