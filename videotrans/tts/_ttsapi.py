@@ -121,7 +121,7 @@ class TTSAPI(BaseTTS):
             return
         kwargs={}
         for it in _args:
-            _kv=it.strip().split('=')
+            _kv=it.strip().split('=', 1)
             _value=str(_kv[1]).strip().lower().strip(',') if len(_kv)>1 else ""
             if len(_kv)!=2 or _value=='none':
                 continue
