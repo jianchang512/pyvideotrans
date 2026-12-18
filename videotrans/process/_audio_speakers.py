@@ -270,6 +270,8 @@ def cam_speakers(*, input_file, subtitles_file: str, speak_file: str, num_speake
         diarizations = _normalize_diarizations(
             [{'start': it[0], 'end': it[1], 'speaker': f'spk{int(it[2])}'} for it in result['text']]
         )
+        if not diarizations:
+            return False, "0 speakers"
         if not _insert_spk_to_words(kw.get("words_file"),diarizations):
             diar_list = [[d['times'], d['speaker']] for d in diarizations]
             output = _assign_speakers(subtitles, diar_list)
@@ -348,6 +350,8 @@ def pyannote_speakers(*, input_file, subtitles_file: str, speak_file: str, num_s
         logger.debug(f'开始说话人分离,使用 pyannote/speaker-diarization-3.1 模型')
         subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
         diarizations = _get_diariz()
+        if not diarizations:
+            return False, "0 speakers"
         if not _insert_spk_to_words(kw.get("words_file"),diarizations):
             diar_list = [[d['times'], d['speaker']] for d in diarizations]
             output = _assign_speakers(subtitles, diar_list)
@@ -437,6 +441,8 @@ def built_speakers(*, input_file, subtitles_file: str, speak_file: str, num_spea
         logger.debug(f'开始说话人分离,使用内置模型 {language=},{num_speakers=}')
         subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
         diarizations = _get_diariz()
+        if not diarizations:
+            return False, "0 speakers"
         if not _insert_spk_to_words(kw.get("words_file"),diarizations):
             diar_list = [[d['times'], d['speaker']] for d in diarizations]
             output = _assign_speakers(subtitles, diar_list)
