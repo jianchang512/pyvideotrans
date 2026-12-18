@@ -184,20 +184,17 @@ class AudiocppRecogn(BaseRecogn):
         if return_code!=0 or not Path(_sub).is_file():
             raise SpeechToTextError("".join(all_logs))
 
-        d=json.loads(Path(_sub).read_text(encoding="utf-8",errors="ignore"))
-        texts=[{
-            "text": "",
-            "start": d[0]["start_sample"]/16000,
-            "end": d[-1]["end_sample"]/1000,
-            "words": []
-        }]
-
-        for it in d:
-            texts[0]['words'].append({"word":it['word'],"start":it['start_sample']/16000,"end":it['end_sample']/16000})
-            # print(f'{d=}')
-
-        if not texts[0]["words"]:
+        words = [
+            {
+                "word": item["word"],
+                "start": item["start_sample"] / 16000,
+                "end": item["end_sample"] / 16000,
+            }
+            for item in json.loads(Path(_sub).read_text(encoding="utf-8", errors="ignore"))
+        ]
+        if not words:
             raise RuntimeError(f'result is empty: {self.detect_language=},{self.model_name=}')
+        texts = [{"text": "", "start": words[0]["start"], "end": words[-1]["end"], "words": words}]
         min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         # 最长片段不得大于25s,并且不得小于 _min_speech
         max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
