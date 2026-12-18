@@ -37,12 +37,16 @@ def fishaudio(monkeypatch):
 
 
 @pytest.mark.parametrize("audio_ms, offsets", [(3600001, [0, 3600]), (1000, [0])])
-def test_chunk_requests_and_timestamps(fishaudio, tmp_path, audio_ms, offsets):
+@pytest.mark.parametrize("is_for_clone", [False, True])
+def test_chunk_requests_and_timestamps(
+    fishaudio, tmp_path, audio_ms, offsets, is_for_clone
+):
     recognizer = fishaudio.FishAudioApiRecogn()
     recognizer.audio_file = str(tmp_path / "input.wav")
     recognizer.cache_folder = str(tmp_path / "cache")
     Path(recognizer.cache_folder).mkdir()
     recognizer.detect_language = "en-US"
+    recognizer.is_for_clone = is_for_clone
     recognizer._exit = lambda: False
     recognizer.signal = MagicMock()
     converted = Path(recognizer.cache_folder) / "fishaudioapi-tmp.mp3"
@@ -71,11 +75,18 @@ def test_chunk_requests_and_timestamps(fishaudio, tmp_path, audio_ms, offsets):
         return response
 
     fishaudio.requests.post.side_effect = post
-    fishaudio._resegment.side_effect = lambda words, *args, **kwargs: words
+    fishaudio.resegment.side_effect = lambda *, texts, **kwargs: texts
+    fishaudio.resegment_for_clone.side_effect = lambda *, texts, **kwargs: texts
 
     result = recognizer._exec()
 
     assert fishaudio.requests.post.call_count == len(offsets)
+    if is_for_clone:
+        fishaudio.resegment_for_clone.assert_called_once()
+        fishaudio.resegment.assert_not_called()
+    else:
+        fishaudio.resegment.assert_called_once()
+        fishaudio.resegment_for_clone.assert_not_called()
     assert result == [{"text": "", "words": [
         {"start": offset + 0.25, "end": offset + 0.75, "word": "Hello"}
         for offset in offsets
