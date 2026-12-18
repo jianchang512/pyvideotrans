@@ -168,7 +168,6 @@ class AppSettings:
         _d = {
             "lang": "",
             "Faster_Whisper_XXL": "",
-            "Whisper_cpp": "",
             "crf": 23,
             "fps_mode": "vfr",
             "hotwords": "",
@@ -186,8 +185,8 @@ class AppSettings:
             "noise_separate_nums": 4,
             "aitrans_temperature": 0.1,
             "batch_nums": 0,
-            "uvr_models": "spleeter",
-            "noise_model": "dpdfnet2.onnx",
+
+
             "verify_ssl":False,
 
             "max_audio_speed_rate": 50,
@@ -230,7 +229,7 @@ class AppSettings:
             "compression_ratio_threshold": 2.4,
 
             "show_more_settings": False,
-            "speaker_type": "built",
+
             "hf_token": "",
             "cjk_len": 15,
             "other_len": 40,

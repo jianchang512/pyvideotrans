@@ -36,7 +36,7 @@ class RecognMixin:
         # 未分离人声背景时才降噪，已分离则不再降噪
         if self.cfg.remove_noise and self.cfg.is_separate:
             logger.warning(f'已进行人声背景声分离，忽略降噪处理')
-        if self.cfg.remove_noise and not self.cfg.is_separate:
+        if self.cfg.remove_noise and self.cfg.noise_model and not self.cfg.is_separate:
             _remove_noise_wav = f"{self.cfg.cache_folder}/remove_noise.wav"
             if vail_file(_remove_noise_wav):
                 self.cfg.source_wav = _remove_noise_wav
@@ -48,7 +48,7 @@ class RecognMixin:
                     "input_file": self.cfg.source_wav if not self.cfg.vocal or not Path(self.cfg.vocal).exists() else self.cfg.vocal,
                     "output_file": _remove_noise_wav,
                     "is_cuda": self.cfg.is_cuda,
-                    "model_name":settings.get('noise_model')
+                    "model_name":self.cfg.noise_model
                 }
                 try:
                     if kw.get('model_name')=='zipenhancer':

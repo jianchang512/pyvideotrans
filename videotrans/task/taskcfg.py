@@ -127,8 +127,10 @@ class TaskCfgSTT(TaskCfgBase):
     model_name: str = None  # 模型名字
     shibie_audio: Union[os.PathLike, str] = None  # 转为 pcm_s16le  16k 作为语音识别的音频文件
     remove_noise: bool = False  # 是否移除噪声
+    noise_model: str = None  # 降噪模型
     enable_diariz: bool = False  # 是否进行说话人识别
     nums_diariz: int = 0  # 说话人数量，0不限制
+    speaker_model: str = "built"  # 说话人分离模型
     rephrase: bool = False  # 是否使用LLM纠错
     fix_punc: int = 0  # 0=默认，1=恢复标点符号，2=移除所有标点
 
@@ -179,4 +181,5 @@ class TaskCfgVTT(TaskCfgSTT, TaskCfgTTS, TaskCfgSTS):
     copysrt_rawvideo: bool = False  # 是否将生成的字幕复制到视频目录下
     loop_backaudio: int = 0  # 0=延长拉伸背景音，1=循环背景音
     backaudio_volume: float = 0.8  # 背景音量倍数
+    uvr_model: str = None  # 背景分哪里模型
     batch: bool = True  # True=批量翻译模式, False=单视频翻译模式

@@ -1,7 +1,7 @@
 import time,re,json,shutil,os
 from pathlib import Path
 
-from videotrans.configure.config import tr, app_cfg, settings, logger
+from videotrans.configure.config import tr, app_cfg, settings, logger, params
 from videotrans.configure.excepts import VideoTransError
 from videotrans.task.simple_runnable_qt import run_in_threadpool
 from videotrans.util.help_ffmpeg import get_video_info, runffmpeg
@@ -229,12 +229,11 @@ class PrepareMixin:
             return
 
         title = tr('Separating vocals and background music, which may take a longer time')
-        uvr_models = settings.get('uvr_models')
         from videotrans.process.prepare_audio import vocal_bgm
         kw = {"input_file": tmpfile, "vocal_file": self.cfg.vocal, "instr_file": self.cfg.instrument,
-              "uvr_models": uvr_models,"is_cuda":self.cfg.is_cuda}
+              "uvr_models": self.cfg.uvr_model,"is_cuda":self.cfg.is_cuda}
         try:
-            if uvr_models in ['mel_band_roformer','bs_roformer']:
+            if self.cfg.uvr_model in ['mel_band_roformer','bs_roformer']:
                 from videotrans.util.help_audiocpp import download_audiocpp_check
                 from videotrans.configure.constants import IS_MAC_INTEL
                 from videotrans.util.gpus import cpp_device

@@ -196,6 +196,8 @@ class WinActionBaseModeMixin:
         self.main.remove_silent_mid.setDisabled(type)
         self.main.align_sub_audio.setDisabled(type)
         self.main.remove_noise.setDisabled(type)
+        self.main.noise_model.setDisabled(type)
+        self.main.speaker_model.setDisabled(type)
         self.main.output_srt.setDisabled(type)
 
         self.main.bgmvolume.setDisabled(type)
@@ -207,5 +209,6 @@ class WinActionBaseModeMixin:
         self.main.select_file_type.setDisabled(type)
         self.main.is_separate.setDisabled(type)
         self.main.embed_bgm.setDisabled(type)
+        self.main.bgm_model.setDisabled(type)
         self.main.addbackbtn.setDisabled(True if self.main.app_mode in ['tiqu'] else type)
         self.main.back_audio.setReadOnly(True if self.main.app_mode in ['tiqu'] else type)

@@ -160,9 +160,10 @@ class BaseTask(BaseCon):
 
 
     def _diariz_common(self,shibieaudio=None):
-
-        speaker_type = settings.get('speaker_type', 'built')
+        if not self.cfg.speaker_model: return
+        speaker_type = self.cfg.speaker_model
         hf_token = settings.get('hf_token')
+
         if speaker_type in ['pyannote', 'reverb'] and not hf_token:
             logger.error(f'当前选择 pyannote 说话人分离模型，但未设置 huggingface.co 的token: {self.cfg.detect_language}')
             return
