@@ -158,7 +158,8 @@ def faster_whisper(
         recogn2_max_speech,recogn2_min_speech=kw.get('recogn2_max_speech'), kw.get('recogn2_min_speech')
         if recogn2_max_speech and recogn2_min_speech:
             logger.debug(f'进入二次识别重新断句:{recogn2_min_speech=},{recogn2_max_speech=},{info.language=}')
-            raws = resegment2(texts, info.language, recogn2_max_speech,recogn2_min_speech, logs_file)
+            raws = resegment2(texts=texts, language=info.language, max_speech_ms=recogn2_max_speech,
+                               min_speech_ms=recogn2_min_speech, logs_file=logs_file)
             logger.debug(f'二次识别断句完成')
         else:
             reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
