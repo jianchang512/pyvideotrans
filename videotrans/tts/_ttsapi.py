@@ -52,7 +52,7 @@ class TTSAPI(BaseTTS):
         # 如果是 gradio api请求
         _gradio_api=f'{ROOT_DIR}/gradio_api.txt'
         if Path(_gradio_api).exists() and Path(_gradio_api).stat().st_size>0:
-            _args=Path(_gradio_api).read_text(encoding='utf-8').strip().split("\n")
+            _args=Path(_gradio_api).read_text(encoding='utf-8-sig').strip().split("\n")
             logger.debug(f'来自 {_gradio_api} 的参数为: {_args}')
             return self._send(_args,data_item,ref_wav,ref_text)
         
@@ -121,7 +121,7 @@ class TTSAPI(BaseTTS):
             return
         kwargs={}
         for it in _args:
-            _kv=it.strip().split('=', 1)
+            _kv=[item.strip() for item in it.strip().split('=', 1)]
             _value=str(_kv[1]).strip().lower().strip(',') if len(_kv)>1 else ""
             if len(_kv)!=2 or _value=='none':
                 continue
