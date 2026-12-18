@@ -2,6 +2,7 @@ import importlib
 import importlib.util
 import sys
 import types
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -35,6 +36,7 @@ def ttsapi_module(monkeypatch):
 def _make_tts(monkeypatch, ttsapi_module, tmp_path):
     tts = object.__new__(ttsapi_module.TTSAPI)
     tts.api_url = "http://tts.example.test"
+    tts.roledict = {}
     tts._exit = lambda: False
     client = Mock()
     client.predict.return_value = str(tmp_path / "missing.wav")
@@ -110,3 +112,38 @@ def test_send_keeps_reference_parameter_conversions(
         audio="file:reference.wav",
         reference_text="Reference transcript",
     )
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        (" seed = -1 ", {"seed": "-1"}),
+        (" speed = 1.0 ", {"speed": 1.0}),
+        (" label = Voice A ", {"label": "Voice A"}),
+        (" enabled = true ", {"enabled": True}),
+        (" count = 2 ", {"count": 2}),
+        (" text = tts_text ", {"text": "Hello world"}),
+        (" equals = left=right ", {"equals": "left=right"}),
+    ],
+)
+def test_send_trims_hand_edited_keys_and_values(
+    monkeypatch, ttsapi_module, tmp_path, line, expected
+):
+    tts, client = _make_tts(monkeypatch, ttsapi_module, tmp_path)
+
+    tts._send([line], DATA_ITEM)
+
+    client.predict.assert_called_once_with(**expected)
+
+
+def test_run_accepts_notepad_utf8_bom_in_first_key(
+    monkeypatch, ttsapi_module, tmp_path
+):
+    tts, client = _make_tts(monkeypatch, ttsapi_module, tmp_path)
+    config = Path(tmp_path, "gradio_api.txt")
+    config.write_text("\ufeffspeed = 1.0\n", encoding="utf-8")
+    monkeypatch.setattr(ttsapi_module, "ROOT_DIR", str(tmp_path))
+
+    tts._run({"text": "Hello", "filename": "unused.wav", "role": "voice"})
+
+    client.predict.assert_called_once_with(speed=1.0)
