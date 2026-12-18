@@ -165,5 +165,5 @@ class TTSAPI(BaseTTS):
                 del thread_local.client
             return str(e)+f"\n{self.api_url=}"
         except Exception as e:
-            return +f"{self.api_url} \n{str(e)}"
+            return f"{self.api_url} \n{str(e)}"
         return
