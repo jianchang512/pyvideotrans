@@ -94,7 +94,7 @@ def test_chunk_requests_and_timestamps(
     assert all(handle.closed for handle in handles)
     if len(offsets) > 1:
         assert [handle.name for handle in handles] == [
-            f"{recognizer.cache_folder}-{i}.mp3" for i in range(2)
+            f"{recognizer.cache_folder}/fishaudio-{i}.mp3" for i in range(2)
         ]
         assert audio.__getitem__.call_args_list == [
             call(slice(0, 3600000)), call(slice(3600000, None))

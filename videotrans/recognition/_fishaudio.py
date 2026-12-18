@@ -42,7 +42,7 @@ class FishAudioApiRecogn(BaseRecogn):
             _total=math.ceil(audio_ms/_chunk_ms)
             audio_data=AudioSegment.from_file(self.audio_file,format="mp3")
             for i in range(_total):
-                _chunk_mp3=f'{self.cache_folder}-{i}.mp3'
+                _chunk_mp3=f'{self.cache_folder}/fishaudio-{i}.mp3'
                 _start_ms=i*_chunk_ms
                 if i==_total-1:
                     audio_data[_start_ms:].export(_chunk_mp3,format="mp3")
