@@ -110,6 +110,9 @@ class AppParams:
             "recogn2pass": False, #是否选中 二次识别
             "rephrase": False,# LLM 纠错
             "clear_cache": True, # 是否清理已生成
+            "uvr_model": "spleeter",
+            "noise_model": "dpdfnet2.onnx",
+            "speaker_model": "built",
 
             "is_cuda": True,#默认
 
@@ -147,11 +150,12 @@ class AppParams:
             "stt_cuda": True,
             "stt_remove_noise": False,
             "stt_enable_diariz": False,
-            "stt_spk_insert": True,
             "stt_rephrase": False,
             "stt_output_data": None,
             "stt_nums_diariz": 0,
+            "stt_noise_model": "dpdfnet2.onnx",
             "stt_fix_punc": 0,
+            "stt_speaker_model": "built",
             "subtitlecover_outformat": "srt",
             # 翻译字幕面板
             "trans_translate_type": 0,

@@ -410,6 +410,25 @@ LLAMA_MODEL_MAP = {
 
 RUBBERBAN_WIN="/mortimerme/repocollect/resolve/main/rubberband-win.zip?download=true"
 
+# 人声背景声分离模型
+SOURCE_SPEARATE_MODELS=[
+            'spleeter',
+            'mel_band_roformer',
+            'bs_roformer',
+            'UVR-MDX-NET-Inst_HQ_4',
+            'UVR-MDX-NET-Inst_HQ_1',
+            'UVR-MDX-NET-Inst_HQ_2',
+            'UVR-MDX-NET-Inst_HQ_3',
+            'UVR-MDX-NET-Inst_HQ_5',
+            'UVR-MDX-NET-Inst_Main',
+            'UVR-MDX-NET-Inst_1',
+            'UVR-MDX-NET-Inst_2',
+            'UVR-MDX-NET-Inst_3'
+        ]
+# 降噪模型
+NOISE_MODELS=["dpdfnet2.onnx","dpdfnet4.onnx","dpdfnet8.onnx","zipenhancer"]
+# 说话人分离模型
+SPEAKER_MODELS=['built','nemotron-3-diarization', 'ali_CAM', 'pyannote']
 # ----------Rubberband 库安装提示------------------
 INSTALL_RUBBERBAND_TIPS = """Windows: For Windows systems, please download the file, extract it, and place it in the ffmpeg folder in the current directory. Use a better audio acceleration algorithm\nhttps://breakfastquay.com/files/releases/rubberband-4.0.0-gpl-executable-windows.zip
 Darwin: `brew install rubberband`  and  `uv add pyrubberband` Use a better audio acceleration algorithm

@@ -15,7 +15,7 @@ from videotrans.util import tools
 class SeparateWorker(QThread):
     finish_event = pyqtSignal(str)
 
-    def __init__(self, *, file=None, out=None, parent=None, uuid=None):
+    def __init__(self, *, file=None, out=None, parent=None, uuid=None,uvr_model=None):
         super().__init__(parent=parent)
         self.file = file
         self.uuid = uuid
@@ -23,6 +23,7 @@ class SeparateWorker(QThread):
         self.vocal=None
         self.instr_file=None
         self.error=None
+        self.uvr_model=uvr_model
 
     def _process_callback(self,data):
         if isinstance(data, str):
@@ -59,8 +60,8 @@ class SeparateWorker(QThread):
                 tools.runffmpeg(cmd)
                 self.file = newfile
             tools.set_process(text='start separate...',uuid=self.uuid)
-            kw={"input_file":self.file,"vocal_file":self.vocal,"instr_file":self.instr_file,"uvr_models":settings.get('uvr_models')}
-            if kw["uvr_models"] in ['mel_band_roformer','bs_roformer']:
+            kw={"input_file":self.file,"vocal_file":self.vocal,"instr_file":self.instr_file,"uvr_models":self.uvr_model}
+            if self.uvr_model in ['mel_band_roformer','bs_roformer']:
                 from videotrans.util.help_audiocpp import download_audiocpp_check
                 from videotrans.util.gpus import cpp_device
                 download_audiocpp_check(callback=self._process_callback)
