@@ -66,7 +66,7 @@ class Gemini(BaseTrans):
                               re.sub(r'<think>(.*?)</think>', '', result.output_text, flags=re.I | re.S), re.S | re.I)
             if match:
                 return match.group(1)
-            raise TranslateSrtError(f"Gemini result is emtpy")
+            raise TranslateSrtError(f"Gemini result is emtpy:\n{result=}")
         except httpx.ConnectTimeout as e:
             raise StopTask(f' {tr("Unable to connect to remote API","Gemini AI")}\n{e}') from e
         except errors.APIError as e:

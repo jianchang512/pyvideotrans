@@ -1147,7 +1147,7 @@
   "llm_chunk_size_notice": "LLM大型語言模型糾錯時，每次傳送多少行字幕，該值越大斷句效果越好，一次性發送全部字幕最佳，但受限於最大輸出token和上下文(max_token)，過長輸入可能導致超出AI限制而失敗，預設40行字幕",
   "llm_ai_type_notice": "LLM糾錯時使用的AI管道",
   "dont_notify_notice": "任務完成或失敗後不顯示桌面通知",
-  "uvr_model": "選擇分離背景聲時所用模型，預設spleeter,除mel_band_roformer外均為onnx模型，cpu執行，效果相近",
+  "uvr_model": "選擇分離背景聲時所用模型，預設 spleeter",
   "noise_separate_nums_notice": "人聲背景聲分離/降噪執行緒數，越大越快但佔用資源越多",
   "batch_nums_notice": "批次翻譯影片時，在此設定每批次同時翻譯幾個，預設0即不限制",
   "show_more_settings_notice": "為避免過多參數造成困擾，主介面預設隱藏大部分參數，如果選取這裡將切換為預設顯示所有參數",
