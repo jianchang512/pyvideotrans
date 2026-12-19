@@ -41,7 +41,7 @@ from videotrans.util.en_tn import EnglishNormalizer
         ("$0.01", "one cent"),
         ("$1,000.50", "one thousand dollars, fifty cents"),
         ("$1.,.50", "one.,.fifty dollars"),
-        ("$5\u00a0each", "five dollarseach"),
+        ("$5\u00a0each", "five dollars each"),
         ("3.05", "three point zero five"),
         ("1\u00a0000", "one thousand"),
         ("1ST Dr. Smith", "first doctor smith"),

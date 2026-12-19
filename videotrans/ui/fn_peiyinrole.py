@@ -677,12 +677,6 @@ class Ui_fn_peiyinrole(QtWidgets.QWidget,_Bottom_btn_layout):
         QtCore.QMetaObject.connectSlotsByName(peiyinrole)
 
 
-    # def update_ui(self):
-    #     if self.tts_type.currentIndex()==tts.AUDIOCPP_TTS:
-    #         self.loglabel.setText(tr('toggle audiocpp model',params.get("audiocpp_model")))
-    # def changeEvent(self, event):
-    #     if event.type() == QEvent.ActivationChange and self.tts_type.currentIndex()==tts.AUDIOCPP_TTS and self.isActiveWindow():
-    #         self.loglabel.setText(tr('toggle audiocpp model',params.get("audiocpp_model")))
 
     def retranslateUi(self, peiyinrole):
         peiyinrole.setWindowTitle(

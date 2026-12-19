@@ -126,7 +126,7 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
         queue_tts_file = Path(f'{cache_folder}/queue_tts.json')
         if queue_tts_file.exists():
             try:
-                self.queue_tts = json.loads(queue_tts_file.read_text(encoding='utf-8'))
+                self.queue_tts = json.loads(queue_tts_file.read_text(encoding='utf-8',errors="ignore"))
             except (json.JSONDecodeError, OSError) as e:
                 logger.warning(f'Failed to load queue_tts.json: {e}')
 

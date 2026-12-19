@@ -61,7 +61,7 @@ class GoogleRecogn(BaseRecogn):
                 except sr.RequestError:
                     raise
 
-            text = re.sub(r'&#\d+;', '', f"{text.capitalize()}. ".replace('&#39;', "'"),flags=re.I | re.S).strip()
+            text = re.sub(r'&#\d+;', '', f"{text[:1].upper()}{text[1:]}. ".replace('&#39;', "'"),flags=re.I | re.S).strip()
             if not text or re.match(r'^[，。、？‘’“”；：（｛｝【】）:;"\'\s \d`!@#$%^&*()_+=.,?/\\-]*$', text):
                 continue
             start = ms_to_time_string(ms=start_time)

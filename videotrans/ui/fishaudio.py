@@ -7,7 +7,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QDialog
 
 from videotrans.configure.config import tr,ROOT_DIR
-from videotrans.configure.constants import ELEVENLABS_TTS_MODELS, FISHAUDIO_TTS_MODELS
+from videotrans.configure.constants import FISHAUDIO_TTS_MODELS
 from videotrans.util.help_misc import open_url
 
 

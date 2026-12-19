@@ -1,13 +1,11 @@
 import platform
-import sys
+import tempfile
 import time
 from pathlib import Path
 import shutil, os
 import zipfile
 
-from videotrans.configure._paths import ROOT_DIR
-from videotrans.configure.config import tr, logger, app_cfg
-from videotrans.configure.constants import FASTER_MODELS_DICT
+from videotrans.configure.config import tr, logger, app_cfg, settings
 from urllib.parse import urlparse
 import threading
 import tqdm
@@ -51,12 +49,6 @@ def check_and_down_hf(model_id, repo_id, local_dir, callback=None, allow_list=No
     Path(local_dir).mkdir(exist_ok=True, parents=True)
     global _original_http_get
     from .help_misc import is_connect_hf
-    ishf = is_connect_hf()
-    if model_id and model_id in FASTER_MODELS_DICT and not ishf:
-        logger.debug(f'从 modelscope.cn 下载模型 {model_id=}')
-        return check_and_down_ms(FASTER_MODELS_DICT[
-                                     model_id] if model_id != 'distil-large-v3.5' else 'iBoostAI/distil-whisper-distil-large-v3.5-ct2',
-                                 callback=callback, local_dir=local_dir)
 
     import huggingface_hub.file_download as hf_fd
     if not _original_http_get:
@@ -131,7 +123,7 @@ def check_and_down_hf(model_id, repo_id, local_dir, callback=None, allow_list=No
                 local_files_only=True
             )
         except LocalEntryNotFoundError:
-
+            is_connect_hf()
             # 线程锁，避免同时多个下载或其他线程也在下载
             if callback:
                 callback(' wait get download lock...')
@@ -240,7 +232,7 @@ def down_file_from_hf(local_dir, urls=None, callback=None) -> bool:
 
                 if 'modelscope.cn' in url:
                     proxy = None
-                with session.get(url, headers=headers, stream=True, timeout=(15, 30), verify=False,
+                with session.get(url, headers=headers, stream=True, timeout=(15, 30), verify=settings.get("verify_ssl",False),
                                  proxies=proxy) as response:
                     # 如果不是 200 (OK) 也不是 206 则抛出异常触发重试
                     if response.status_code not in (200, 206):
@@ -329,7 +321,7 @@ def down_zip(local_dir, zip_url, callback=None) -> bool:
                     headers['Range'] = f'bytes={downloaded_size}-'
 
             with session.get(zip_url, headers=headers, stream=True, timeout=(15, 30), proxies=proxy,
-                             verify=False) as response:
+                             verify=settings.get("verify_ssl",False)) as response:
                 if response.status_code not in (200, 206):
                     response.raise_for_status()
 
@@ -379,13 +371,14 @@ def down_zip(local_dir, zip_url, callback=None) -> bool:
     try:
         if callback:
             callback('Extracting archive...')
+
+        # .gz格式若内层有且仅有一层目录，则会忽略该目录，并将其内所有文件文件夹平铺到 local_dir 内
+        # .zip 仅针对 llama,audio.cpp,crispasr 压缩包平铺
         if filename.endswith(('.tar.gz', '.tgz')):
-            import tarfile
-            with tarfile.open(temp_zip_path, 'r:gz') as tf:
-                tf.extractall(path=local_dir)
+            _extract_tar_gz(temp_zip_path, local_dir)
+
         else:
-            with zipfile.ZipFile(temp_zip_path, 'r') as zf:
-                zf.extractall(path=local_dir)
+            _extral_zip(temp_zip_path,local_dir)
         if callback:
             callback('Downloaded end')
         logger.debug(f'下载并解压完毕:{filename}')
@@ -409,6 +402,124 @@ def down_zip(local_dir, zip_url, callback=None) -> bool:
         if callback:
             callback(f'Error:{msg}')
         raise DownloadModelsError(f"{msg}\n[{zip_url}]\n{e}")
+
+def _safe_tar_members(tf, local_dir):
+    """Validate every member of an untrusted tar before anything is written (CWE-22)."""
+    import ntpath
+    import re
+    import tarfile
+
+    root = os.path.realpath(os.fspath(local_dir))
+    root_path = Path(root)
+
+    def _parts(p):
+        return [x for x in re.split(r'[\\/]', p) if x not in ('', '.')]
+
+    safe = []
+    for m in tf.getmembers():
+        name = m.name
+        if '\x00' in name:
+            raise tarfile.TarError(f'unsafe tar member path: {name!r}')
+        parts = _parts(name)
+        if not parts:
+            continue
+        if '..' in parts or name.startswith(('/', '\\')) or ntpath.splitdrive(name)[0]:
+            raise tarfile.TarError(f'unsafe tar member path: {name!r}')
+        target = os.path.realpath(os.path.join(root, name))
+        if not Path(target).is_relative_to(root_path):
+            raise tarfile.TarError(f'unsafe tar member path: {name!r}')
+        is_link = m.issym() or m.islnk()
+        if is_link:
+            link = m.linkname
+            lp = _parts(link)
+            if '\x00' in link or not lp or '..' in lp or link.startswith(('/', '\\')) or ntpath.splitdrive(link)[0]:
+                raise tarfile.TarError(f'unsafe tar link: {name!r} -> {link!r}')
+            link_base = root if m.islnk() else os.path.dirname(target)
+            link_target = os.path.realpath(os.path.join(link_base, link))
+            if not Path(link_target).is_relative_to(root_path):
+                raise tarfile.TarError(f'unsafe tar link: {name!r} -> {link!r}')
+        elif not (m.isreg() or m.isdir()):
+            raise tarfile.TarError(f'unsafe tar member type: {name!r}')
+        if not is_link:
+            m.mode = 0o755 if m.isdir() else (m.mode & 0o755) | 0o600
+        safe.append(m)
+    return safe
+
+
+def _extract_tar_gz(tar_path, local_dir):
+    import tarfile
+
+    local_dir = Path(local_dir)
+    local_dir.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(tar_path, 'r:gz') as tf:
+        members = _safe_tar_members(tf, local_dir)
+        top_dirs = {m.name.split('/')[0] for m in members if m.name and not m.name.startswith('.')}
+        extract_kwargs = {'members': members}
+        if hasattr(tarfile, 'data_filter'):
+            extract_kwargs['filter'] = 'data'
+        tf.extractall(path=local_dir, **extract_kwargs)
+        if len(top_dirs) == 1:
+            top_dir = local_dir / next(iter(top_dirs))
+            if not top_dir.is_symlink() and top_dir.is_dir() and top_dir != local_dir:
+                stage_dir = Path(tempfile.mkdtemp(prefix='.tar_flatten_', dir=local_dir))
+                try:
+                    staged_top = stage_dir / top_dir.name
+                    top_dir.rename(staged_top)
+                    for item in staged_top.iterdir():
+                        dest = local_dir / item.name
+                        if dest.exists() or dest.is_symlink():
+                            if dest.is_dir() and not dest.is_symlink():
+                                shutil.rmtree(dest)
+                            else:
+                                dest.unlink()
+                        shutil.move(str(item), str(dest))
+                finally:
+                    shutil.rmtree(stage_dir, ignore_errors=True)
+
+
+# 解压zip，针对 llama, audio.cpp, crispasr 几个zip，内部可能存在唯一目录，需平铺
+def _extral_zip(zip_path,local_dir):
+    local_dir = Path(local_dir)
+    FLAT_PREFIXES = ("llama", "crispasr", "audio")
+
+    def _merge_item(item: Path, dest: Path):
+        if item.is_dir():
+            dest.mkdir(parents=True, exist_ok=True)
+            for child in item.iterdir():
+                _merge_item(child, dest / child.name)
+            item.rmdir()
+            return
+        if dest.exists():
+            dest.unlink()
+        shutil.move(str(item), str(dest))
+
+    def _is_single_prefixed_dir(root: Path) -> Path | None:
+        """如果 root 下只有唯一一个条目，且它是目录，且名字以指定前缀开头，返回该目录；否则返回 None。"""
+        entries = list(root.iterdir())
+        if len(entries) != 1:
+            return None
+        candidate = entries[0]
+        if candidate.is_dir() and candidate.name.lower().startswith(FLAT_PREFIXES):
+            return candidate
+        return None
+
+
+    with zipfile.ZipFile(zip_path) as zf, tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        zf.extractall(tmp_path)  # 先老老实实解压，不玩字符串解析
+
+        single_dir = _is_single_prefixed_dir(tmp_path)
+
+        if single_dir:
+            # 平铺：把唯一子目录里的所有内容移到 local_dir
+            local_dir.mkdir(parents=True, exist_ok=True)
+            for item in single_dir.iterdir():
+                _merge_item(item, local_dir / item.name)
+        else:
+            # 不符合条件，直接把临时目录里的内容整体搬过去
+            local_dir.mkdir(parents=True, exist_ok=True)
+            for item in tmp_path.iterdir():
+                _merge_item(item, local_dir / item.name)
 
 
 # 从 modelscope.cn 下载完整模型
@@ -485,31 +596,3 @@ def check_and_down_ms(model_id, callback=None, local_dir=None, allow_patterns=No
         ms_sd._download_file_lists = _orig_download_file_lists
     return True
 
-def down_llamacpp_bin(process_callback=None):
-
-    srv_name = "llama-server.exe" if _os == 'Windows' else 'llama-server'
-    p = Path(f'{ROOT_DIR}/llama_cpp/{srv_name}')
-    if p.exists():
-        return True
-
-    from videotrans.configure.constants import (
-        LLAMA_CPP_LINUX_VULKAN_HF,
-        LLAMA_CPP_WIN_VULKAN_HF,
-        LLAMA_CPP_MAC_HF,
-    )
-    urls = {
-        "Windows": LLAMA_CPP_WIN_VULKAN_HF,
-        "Linux": LLAMA_CPP_LINUX_VULKAN_HF,
-        "Darwin":LLAMA_CPP_MAC_HF
-    }
-    if _os not in urls:
-        return False
-    down_zip(f'{ROOT_DIR}/llama_cpp', urls[_os], callback=process_callback)
-    if _os in ['Linux','Darwin']:
-        for f in Path(f'{ROOT_DIR}/llama_cpp').iterdir():
-            if f.is_file() and not f.is_symlink() and f.name.startswith(('llama', 'ggml')):
-                try:
-                    f.chmod(f.stat().st_mode | 0o755)
-                except OSError:
-                    pass
-    return p.exists()

@@ -120,17 +120,18 @@ class BaseTrans(BaseCon):
                     next_text="\n".join(split_source_text[i+1][:3])
 
                 result =  self._item_task("\n".join( [ f'[{j}] {t}' for j,t in enumerate(it)] ),prev_text=prev_text,next_text=next_text )
+                result = result or ''
                 self._set_cache(it, result)
 
-            sep_res = result.split("\n")
+            sep_res = result.strip().split("\n")
             logger.debug(f'原始行数:{len(it)=},翻译后行数:{len(sep_res)=}')
             for x, result_item in enumerate(sep_res):
                 text=re.sub(r'^\s*?\[\s*?\d{1,3}\s*?]\s?','',result_item.strip())
                 if x < len(it):
                     target_list.append(text)
                     self.signal(text=text + "\n", type='subtitle')
-                else:
-                    target_list[-1]+=' '+re.sub(r'^\s*?\[\s*?\d{1,3}\s*?]\s?','',text)
+                elif text:
+                    target_list[-1]+=' '+text
                     logger.warning(f'译文行数多于原始行数，将多出的并入最后一行: {text=}')
 
             # 行数不匹配填充空行
@@ -149,6 +150,13 @@ class BaseTrans(BaseCon):
             for i in range(_target_len,_text_len):
                 self.text_list[i]['text']=''
                 logger.warning(f'第{i}条字幕缺失译文，置为空')
+        _empty_line = 0
+        for item in self.text_list:
+            if not item['text'].strip():
+                _empty_line += 1
+        if self.text_list and _empty_line >= len(self.text_list):
+            from videotrans.configure.excepts import TranslateSrtError
+            raise TranslateSrtError(tr("Translate result is empty") + f'\n{self=}')
         return self.text_list
 
 
@@ -217,7 +225,11 @@ class BaseTrans(BaseCon):
 
     def _get_key(self, it) -> str:
         it=serial(it)
-        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}')
+        cache_context = ''
+        if self.prompt or self.ainame:
+            effective_prompt = self._get_prompt() if self.ainame else ''
+            cache_context = f'-{self.prompt or ""}-{effective_prompt}'
+        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}{cache_context}')
 
     # 组装提示词 SRT
     def _get_prompt(self,text:str=None,prev_text:str=None,next_text:str=None):

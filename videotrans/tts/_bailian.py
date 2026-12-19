@@ -30,7 +30,7 @@ class QWENTTS(BaseTTS):
         elif spaceid and spaceid.startswith('http'):
             dashscope.base_http_api_url = spaceid.strip().strip('/')
 
-        self.model=params.get('bailian_ttsmodel', 'qwen3-tts-flash')
+        self.model=params.get('bailian_tts_model', 'qwen3-tts-flash')
         if self.model.startswith('qwen-tts'):
             self.model='qwen3-tts-flash'
 

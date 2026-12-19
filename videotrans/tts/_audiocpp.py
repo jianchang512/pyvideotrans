@@ -69,7 +69,7 @@ class AudiocppTTS(BaseTTS):
                 return True
             if self.is_redubb:
                 try:
-                    queue_tts = json.loads(Path(REDUBB_QUEUE_FILE).read_text(encoding='utf-8'))
+                    queue_tts = json.loads(Path(REDUBB_QUEUE_FILE).read_text(encoding='utf-8',errors="ignore"))
                 except (OSError, json.JSONDecodeError) as e:
                     logger.exception(f'audio.cpp: {e}', exc_info=True)
                     raise
@@ -78,6 +78,9 @@ class AudiocppTTS(BaseTTS):
                 if app_cfg.exit_soft or (self.is_redubb and Path(REDUBB_STATUS_FILE).exists()):
                     return True
                 if vail_file(item['filename']):
+                    ok += 1
+                    continue
+                if not item.get('text', '').strip():
                     ok += 1
                     continue
                 ref_wav, ref_text = self.get_ref_wav(item)

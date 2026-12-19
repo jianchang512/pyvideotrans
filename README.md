@@ -4,7 +4,7 @@
 > | :--- | :--- |
 > | [Recall.ai Meeting Transcription API](https://www.recall.ai/product/meeting-transcription-api?utm_source=github&utm_medium=sponsorship&utm_campaign=jianchang512-pyvideotrans)   | If you’re looking for a transcription API for meetings, consider checking out **[Recall.ai](https://www.recall.ai/product/meeting-transcription-api?utm_source=github&utm_medium=sponsorship&utm_campaign=jianchang512-pyvideotrans)** , an API that works with Zoom, Google Meet, Microsoft Teams, and more |
 > | <a  href="https://apixo.ai/?utm_source=github&amp;utm_medium=sponsorship&amp;utm_campaign=pyvideotrans&amp;utm_content=logo"><img width="200"  alt="apixo-card-mcp-en" src="https://github.com/user-attachments/assets/d497d7b9-462c-4553-9775-5d5bf7365476" /></a> | **[APIXO AI](https://apixo.ai/?utm_source=github&utm_medium=sponsorship&utm_campaign=pyvideotrans&utm_content=brand_mention): All-in-One AI Video Maker & Multimodal Creation Platform**<br>Create video covers and illustrations with Seedream 5.5 to help your localized content stand out. **[Seedream 5.5 image API](https://apixo.ai/models/seedream-5-5?utm_source=github&utm_medium=sponsorship&utm_campaign=pyvideotrans&utm_content=seedream_5_5)**: limited-time 30% off, output images from $0.014 each (rates vary by output size; input images billed separately).<br>Create online or connect through API and **[MCP →](https://apixo.ai/mcp?utm_source=github&utm_medium=sponsorship&utm_campaign=pyvideotrans&utm_content=mcp_page)** to fit your workflow.|
-> | [模真真 Mozhenzhen](https://mozhenzhen.com/go/jianchang512) | [模真真 Mozhenzhen](https://mozhenzhen.com/go/jianchang512): 买 AI 别花冤枉钱！比价、验真、查降智免费查<br>Stop overpaying for AI — compare prices & verify models free at [mozhenzhen.com](https://mozhenzhen.com/go/jianchang512)|
+> | [模真真 Mozhenzhen](https://mozhenzhen.com/go/jianchang512) | 买 API 怕买贵？2000+ 模型 · 35 万+ 渠道免费比价找便宜，每天领免费额度（Compare 2,000+ models & 350K+ API channels free, plus daily free credits at [mozhenzhen.com](https://mozhenzhen.com/go/jianchang512)）|
 >
 
 <div align="center">
@@ -216,8 +216,8 @@ This project mainly relies on the following open-source projects (partial):
 * [Confucius4-TTS](https://github.com/netease-youdao/Confucius4-TTS)
 * [OmniVoice](https://github.com/k2-fsa/omnivoice)
 * [CosyVoice](https://github.com/FunAudioLLM/CosyVoice)
-* [Gradio](https://www.gradio.app/) (WebUI)
-
+* [Audio.cpp](https://github.com/0xShug0/audio.cpp)
+* [CrispASR](https://github.com/CrispStrobe/CrispASR)
 ---
 
 *Created by [jianchang512](https://github.com/jianchang512)*

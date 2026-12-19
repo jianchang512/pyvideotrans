@@ -20,7 +20,7 @@ def nemotron_asr(
     try:
         if cut_audio_list and isinstance(cut_audio_list, str):
             cut_audio_list = [item for item in
-                                             json.loads(Path(cut_audio_list).read_text(encoding='utf-8'))]
+                                             json.loads(Path(cut_audio_list).read_text(encoding='utf-8',errors="ignore"))]
         raws = cut_audio_list
         processor = AutoProcessor.from_pretrained(local_dir)
         model = AutoModelForRNNT.from_pretrained(local_dir, device_map=kw.get("device_name"))
@@ -44,7 +44,10 @@ def nemotron_asr(
             if text:
                 raws[i]['text'] = text
                 _write_log(logs_file, json.dumps({"type": "subtitles", "text": f'[{i}] {text}\n'}))
-        return raws, None
+        if not raws:
+            return False, "No STT result"
+        Path(kw.get("out_json")).write_text(json.dumps(raws, ensure_ascii=False), encoding="utf-8")
+        return True, None
     except Exception as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'

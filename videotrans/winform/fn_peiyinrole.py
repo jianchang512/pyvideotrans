@@ -3,7 +3,7 @@
 def openwin():
     # from videotrans.winform import set_device_list
     from videotrans.util.gpus import exists_hard
-    from videotrans.util.help_role import get_audiocpp_rolelist
+    from videotrans.util.help_role import get_audiocpp_rolelist,get_openrouter_role
     from videotrans.util._srt_parse import ass_to_srt
     from videotrans.translator import LANGNAME_DICT
     from videotrans.winform import get_cls
@@ -13,7 +13,7 @@ def openwin():
     from videotrans.util.help_role import role_menu
     from videotrans.task.taskcfg import TaskCfgTTS
     from videotrans.configure.constants import LISTEN_TEXT
-    import json
+    import json,re
     import os,time
     from pathlib import Path
     from PySide6.QtCore import Qt
@@ -132,9 +132,7 @@ def openwin():
 
         winobj.listen_btn.setDisabled(True)
         winobj.listen_btn.setText('load...')
-        model_name=None
-        if tts_type==tts.AUDIOCPP_TTS:
-            model_name=winobj.tts_model.currentText()
+        model_name=winobj.tts_model.currentText()
         from videotrans.util.ListenVoice import ListenVoice
         wk = ListenVoice(parent=winobj, queue_tts=[obj], language=lang, tts_type=tts_type,model_name=model_name)
         wk.uito.connect(feed)
@@ -198,7 +196,7 @@ def openwin():
             "remove_silent_mid": winobj.remove_silent_mid.isChecked(),
             "align_sub_audio": False,
             "is_cuda": is_cuda,
-            "tts_model_name":winobj.tts_model.currentText() if tts_type==tts.AUDIOCPP_TTS else None
+            "tts_model_name":winobj.tts_model.currentText()
         }
         app_cfg.dubbing_role={}
 
@@ -285,12 +283,21 @@ def openwin():
         _rs=tts.is_input_api(tts_type=type)
         if isinstance(_rs,str):
             return show_error(_rs)
-        if type==tts.AUDIOCPP_TTS:
-            model_name=params.get("audiocpp_model")
-            support_languages=get_audiocpp_rolelist(model_name).get('support_languages')
-            if support_languages:
-                winobj.loglabel.setText( f"{model_name} {tr('Only support')} "+(",".join([tr(code) for code in support_languages])))
-            winobj.tts_model.show()
+        if type in tts.SHOW_MODEL_LIST:
+            tts_model_list,default_tts_model= tts.get_ttsmodel_list(tts_type=type)
+            if tts_model_list:
+                winobj.tts_model.clear()
+                winobj.tts_model.addItems(tts_model_list)
+                winobj.tts_model.show()
+            if default_tts_model:
+                winobj.tts_model.setCurrentText(default_tts_model)
+
+
+            if type==tts.AUDIOCPP_TTS:
+                model_name=default_tts_model or params.get("audiocpp_model")
+                support_languages= get_audiocpp_rolelist(model_name).get('support_languages') if model_name else None
+                if support_languages:
+                    winobj.loglabel.setText( f"{model_name} {tr('Only support')} "+(",".join([tr(code) for code in support_languages])))
         else:
             winobj.tts_model.hide()
 
@@ -327,7 +334,7 @@ def openwin():
 
         params['last_opendir'] = os.path.dirname(fname)
         params.save()
-        if fname.endswith(".ass"):
+        if fname.lower().endswith(".ass"):
             fname_new=config.TEMP_ROOT+f"/multi-role-from-ass-{time.time()}.srt"
             ass_to_srt(fname,fname_new,True)
             winobj.parse_and_display_srt(fname_new,fname)
@@ -343,11 +350,27 @@ def openwin():
         winobj.remove_silent_mid.setVisible(not state)
 
     def set_tts_language_tips(model_name):
-        support_languages=get_audiocpp_rolelist(model_name).get('support_languages')
-        if support_languages:
-            winobj.loglabel.setText( f"{model_name} {tr('Only support')} "+(",".join([tr(code) for code in support_languages])))
-        else:
-            winobj.loglabel.setText('')
+        # openrouter.ai 当模型改变时，对应配音角色也应该改变
+        tts_type=winobj.tts_type.currentIndex()
+        if tts_type not in [tts.AUDIOCPP_TTS,tts.OPENROUTER_API]: return
+        if tts_type==tts.AUDIOCPP_TTS:
+            support_languages=get_audiocpp_rolelist(model_name).get('support_languages')
+            if support_languages:
+                winobj.loglabel.setText( f"{model_name} {tr('Only support')} "+(",".join([tr(code) for code in support_languages])))
+            else:
+                winobj.loglabel.setText('')
+            return
+        # tts_type == tts.OPENROUTER_API:
+        new_voice_list=get_openrouter_role(model_name)
+        langcode = translator.get_code(show_text=winobj.hecheng_language.currentText())
+        thelang_voice=[]
+        if langcode and langcode !='-':
+            # 查看是否有专属该语言的角色，例如 `langcode-`|`-langcode`，如果有，则仅显示这些角色，否则显示全部
+            thelang_voice=[v for v in new_voice_list if re.match(rf'^{langcode}[_-].*?|.*?[_-]{langcode}$',v,flags=re.I)]
+            if thelang_voice:
+                thelang_voice.insert(0,'No')
+        winobj.hecheng_role.clear()
+        winobj.hecheng_role.addItems(thelang_voice or new_voice_list)
 
     def open_index_role_emotions():
         from videotrans.tts._index_emotion import (

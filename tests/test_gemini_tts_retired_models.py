@@ -24,8 +24,8 @@ RETIRED_GEMINI_TTS_MODELS = (
 
 
 def test_gemini_tts_default_uses_the_active_model():
-    assert channel_default_params()["gemini_ttsmodel"] == "gemini-3.8-flash-tts"
-    assert AppParams._get_defaults()["gemini_ttsmodel"] == "gemini-3.8-flash-tts"
+    assert channel_default_params()["gemini_tts_model"] == "gemini-3.8-flash-tts"
+    assert AppParams._get_defaults()["gemini_tts_model"] == "gemini-3.8-flash-tts"
     assert GEMINI_TTS_MODELS == "gemini-3.8-flash-tts"
     assert not set(RETIRED_GEMINI_TTS_MODELS) & set(GEMINI_TTS_MODELS.split(","))
 
@@ -52,10 +52,10 @@ def test_non_retired_saved_gemini_tts_model_is_kept(
 def _load_saved_model(monkeypatch, tmp_path, saved_model):
     monkeypatch.setattr(_app_params, "ROOT_DIR", tmp_path.as_posix())
     saved = AppParams._get_defaults()
-    saved["gemini_ttsmodel"] = saved_model
+    saved["gemini_tts_model"] = saved_model
     json_path = tmp_path / "params.json"
     json_path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
-    return AppParams(_json_path=json_path.as_posix()).gemini_ttsmodel
+    return AppParams(_json_path=json_path.as_posix()).gemini_tts_model
 
 
 def _wav_bytes(frames):

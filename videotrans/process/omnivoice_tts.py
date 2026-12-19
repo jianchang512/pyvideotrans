@@ -35,7 +35,7 @@ def omnivoice_fun(
         while 1:
             if is_redubb and Path(REDUBB_STATUS_FILE).exists():
                 return True, None
-            queue_tts = json.loads(Path(queue_tts_file).read_text(encoding='utf-8'))
+            queue_tts = json.loads(Path(queue_tts_file).read_text(encoding='utf-8',errors="ignore"))
             _len = len(queue_tts)
             ok, err = 0, 0
             last_error = ''

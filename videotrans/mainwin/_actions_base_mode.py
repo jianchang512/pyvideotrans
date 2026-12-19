@@ -29,7 +29,7 @@ class WinActionBaseModeMixin:
         self.main.tts_text.show()
         self.main.tts_type.show()
         self.main.tts_type.setDisabled(False)
-        self.main.tts_model.setVisible(self.main.tts_type.currentIndex()== tts.AUDIOCPP_TTS)
+        self.main.tts_model.setVisible(self.main.tts_type.currentIndex() in tts.SHOW_MODEL_LIST)
         self.main.label_4.show()
         self.main.voice_role.show()
         self.main.listen_btn.show()
@@ -197,6 +197,10 @@ class WinActionBaseModeMixin:
         self.main.align_sub_audio.setDisabled(type)
         self.main.remove_noise.setDisabled(type)
         self.main.output_srt.setDisabled(type)
+
+        self.main.noise_model.setDisabled(type)
+        self.main.speaker_model.setDisabled(type)
+        self.main.bgm_model.setDisabled(type)
 
         self.main.bgmvolume.setDisabled(type)
         self.main.fix_punc.setDisabled(type)

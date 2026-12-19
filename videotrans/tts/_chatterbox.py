@@ -50,7 +50,7 @@ class ChatterBoxTTS(BaseTTS):
                 return True
             if self.is_redubb:
                 try:
-                    queue_tts=json.loads(Path(REDUBB_QUEUE_FILE).read_text(encoding='utf-8'))
+                    queue_tts=json.loads(Path(REDUBB_QUEUE_FILE).read_text(encoding='utf-8',errors="ignore"))
                 except (OSError,json.JSONDecodeError) as e:
                     logger.exception(f'supertonic-3: {e}',exc_info=True)
                     raise
@@ -61,6 +61,9 @@ class ChatterBoxTTS(BaseTTS):
                     return True
                 if vail_file(item['filename']):
                     # 配音文件已存在（如来自配音缓存）也计为成功，否则全部字幕都来自缓存时会报配音失败
+                    ok += 1
+                    continue
+                if not item.get('text', '').strip():
                     ok += 1
                     continue
                 ref_wav = None

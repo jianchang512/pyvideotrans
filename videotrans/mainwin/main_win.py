@@ -10,7 +10,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QMainWindow
 from videotrans.configure import config
 config.init_run()
-import videotrans.util.pydub_guard
+
 from videotrans.configure.config import tr, params, settings, app_cfg, logger, ROOT_DIR,REDUBB_STATUS_FILE, IPC_STATUS_FILE
 from videotrans import VERSION
 from videotrans.ui.en import Ui_MainWindow
@@ -140,8 +140,11 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
         self.nums_diariz.setCurrentIndex(int(params.get('nums_diariz', 0)))
         self.is_separate.setChecked(bool(params.get('is_separate', False)))
         self.embed_bgm.setChecked(bool(params.get('embed_bgm', True)))
+        self.bgm_model.setCurrentText(params.get('uvr_model', 'spleeter'))
         self.rephrase.setChecked(bool(params.get('rephrase', False)))
         self.remove_noise.setChecked(bool(params.get('remove_noise')))
+        self.noise_model.setCurrentText(params.get('noise_model'))
+        self.speaker_model.setCurrentText(params.get('speaker_model'))
         self.copysrt_rawvideo.setChecked(bool(params.get('copysrt_rawvideo', False)))
         self.bgmvolume.setText(str(settings.get('backaudio_volume', 0.8)))
         self.is_loop_bgm.setCurrentIndex(int(settings.get('loop_backaudio', 0)))
@@ -161,9 +164,12 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
             if _role in _rolelist:
                 self.voice_role.setCurrentText(_role)
 
-        if _tts_type==tts.AUDIOCPP_TTS:
-            self.tts_model.setCurrentText(params.get("audiocpp_model"))
-            self.tts_model.show()
+        tts_model_list,default_tts_model= tts.get_ttsmodel_list(tts_type=_tts_type)
+        if tts_model_list:
+            self.tts_model.setVisible(True)
+            self.tts_model.addItems(tts_model_list)
+            if default_tts_model:
+                self.tts_model.setCurrentText(default_tts_model)
 
         translate_model_list,default_model= get_model_list(translate_type=_translate_type)
         if translate_model_list:

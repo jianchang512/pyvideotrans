@@ -111,7 +111,7 @@ LANGUAGE_FIRERED3 = {
     "ar": "Arabic",
     "yue": "Cantonese",
     "zh": "Chinese",
-    "cz": "Czech",
+    "cs": "Czech",
     "nl": "Dutch",
     "en": "English",
     "fr": "French",
@@ -481,7 +481,7 @@ LANG_CODE = {
         "PT-BR",  # deepl
         "pt",  # 腾讯
         "pt",  # ott
-        "pt",  # 微软
+        "pt-br",  # 微软
         "Portuguese (Brazilian)",  # AI
         "pt",  # 阿里
         "pt",  # qwen-mt
@@ -770,7 +770,7 @@ LANG_CODE = {
     # 中东 中亚
     "ar": [
         "ar",
-        "are",
+        "ara",
         "ara",
         "AR",
         "ar",
@@ -900,7 +900,7 @@ def _merge_newlang():
     _f = f'{ROOT_DIR}/videotrans/languages.json'
     if Path(_f).exists():
         try:
-            _newlang = json.loads(Path(_f).read_text(encoding='utf-8'))
+            _newlang = json.loads(Path(_f).read_text(encoding='utf-8',errors="ignore"))
             if _newlang:
                 LANG_CODE.update(_newlang)
         except Exception as e:

@@ -240,7 +240,7 @@ def openwin():
         else:
             path_to_file = dialog.selectedFiles()[0]
         ext = ".srt"
-        if path_to_file.endswith('.srt') or path_to_file.endswith('.txt'):
+        if path_to_file.lower().endswith(('.srt', '.txt')):
             path_to_file = path_to_file[:-4] + ext
         else:
             path_to_file += ext

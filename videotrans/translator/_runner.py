@@ -24,7 +24,7 @@ def _check_gorm(name='google'):
             "sec-ch-ua-platform": "iOS",
             "sec-ch-ua-platform-version": "18.5"
         }
-        res=requests.get(f"https://translate.google.com/m", timeout=5,verify=False,headers=headers)
+        res=requests.get(f"https://translate.google.com/m", timeout=5,verify=settings.get("verify_ssl",False),headers=headers)
         return res.status_code
     except Exception as e:
         logger.exception(f'检测 {name} 翻译失败:{e}', exc_info=True)
@@ -97,15 +97,20 @@ def get_model_list(*,translate_type=0):
     if translate_type not in SHOW_MODEL_LIST:return None,None
     model_list,current_model=None,None
 
+    set_key_name=f'{ID_NAME_DICT.get(translate_type).win}_model'
+    current_model = params.get("translate_model_name")
     if translate_type==LLAMA_CPP_INDEX:
         model_list = list(LLAMA_MODEL_MAP.keys())
-        current_model = params.get("translate_model_name")
-        return model_list,current_model if current_model in model_list else None
 
-    set_key_name=f'{ID_NAME_DICT.get(translate_type).win}_model'
-    if isinstance(settings.get(set_key_name),str):
+    elif isinstance(settings.get(set_key_name),str):
         model_list=settings.get(set_key_name).strip().split(',')
+    # 被设置为默认的模型
+
     if isinstance(params.get(set_key_name),str):
         current_model=params.get(set_key_name).strip()
 
+    # 保存上次使用的模型
+    _last_translate_model_name=params.get('translate_model_name')
+    if _last_translate_model_name and model_list and _last_translate_model_name in model_list:
+        current_model=_last_translate_model_name
     return model_list,current_model if current_model and model_list and current_model in model_list else None

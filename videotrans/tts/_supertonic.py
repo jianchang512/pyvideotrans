@@ -42,7 +42,7 @@ class SupertonicTTS(BaseTTS):
                 return True
             if self.is_redubb:
                 try:
-                    queue_tts=json.loads(Path(REDUBB_QUEUE_FILE).read_text(encoding='utf-8'))
+                    queue_tts=json.loads(Path(REDUBB_QUEUE_FILE).read_text(encoding='utf-8',errors="ignore"))
                 except (OSError,json.JSONDecodeError) as e:
                     logger.exception(f'supertonic-3: {e}',exc_info=True)
                     raise
@@ -54,6 +54,9 @@ class SupertonicTTS(BaseTTS):
                 try:
                     if vail_file(item['filename']):
                         ok+=1
+                        continue
+                    if not item.get('text', '').strip():
+                        ok += 1
                         continue
                     role=item.get('role','F1')
                     style = load_voice_style([f"{self.local_dir}/voice_styles/{role}.json"], verbose=False)

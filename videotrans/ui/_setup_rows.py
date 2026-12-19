@@ -1,9 +1,9 @@
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt, QMargins
-from PySide6.QtWidgets import QSizePolicy, QComboBox
+from PySide6.QtWidgets import QSizePolicy
 
 from videotrans.configure.config import tr, settings
-from videotrans.util.help_role import get_audiocpp_rolelist
+
 
 _channel_com = 200
 
@@ -92,10 +92,7 @@ def _create_asr_row(ui, parent):
     ui.rephrase.setText(tr("LLM Rephrase"))
     ui.rephrase.setToolTip(tr("re-segment the sentence.the original segmentation will be used"))
 
-    ui.remove_noise = QtWidgets.QCheckBox()
-    ui.remove_noise.setText(tr("Noise reduction"))
-    ui.remove_noise.setToolTip(
-        tr("Select to form noise reduction processing from modelscope.cn, which takes a long time"))
+
 
     ui.recogn2pass = QtWidgets.QCheckBox()
     ui.recogn2pass.setToolTip(tr("Secondary speech recognition of dubbing files"))
@@ -182,7 +179,7 @@ def _create_tts_row(ui, parent):
     ui.tts_model.setMinimumSize(QtCore.QSize(_channel_com, 30))
     ui.tts_model.setObjectName("tts_model")
     ui.tts_model.setVisible(False)
-    ui.tts_model.addItems(list(get_audiocpp_rolelist().keys()) )
+
 
     ui.label_4 = QtWidgets.QPushButton(parent)
     ui.label_4.setObjectName("label_4")
@@ -201,6 +198,10 @@ def _create_tts_row(ui, parent):
     ui.glossary.setStyleSheet("""background-color:transparent;border:1px solid #455364""")
     ui.glossary.setCursor(Qt.PointingHandCursor)
     ui.glossary.setToolTip(tr("Click to set up and modify the glossary"))
+    ui.set_ass = QtWidgets.QPushButton()
+    ui.set_ass.setText(tr('Modify hard subtitle style'))
+    ui.set_ass.setCursor(Qt.PointingHandCursor)
+    ui.set_ass.setStyleSheet("""background-color:transparent;border:1px solid #455364""")
 
     layout.addWidget(ui.tts_text)
     layout.addWidget(ui.tts_type)
@@ -210,6 +211,7 @@ def _create_tts_row(ui, parent):
     layout.addWidget(ui.listen_btn)
     layout.addStretch()
     layout.addWidget(ui.glossary)
+    layout.addWidget(ui.set_ass)
     return layout
 
 
@@ -267,6 +269,9 @@ def _create_alignment_row(ui, parent):
     ])
     ui.output_srt.setVisible(False)
     ui.output_srt_label.setVisible(False)
+
+
+
 
     layout.addWidget(ui.output_srt_label)
     layout.addWidget(ui.output_srt)

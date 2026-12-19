@@ -44,12 +44,19 @@ def openai_params():
         params[key] = value
 
 
-def _run(tmp_path, model, create, api_url="https://api.openai.com/v1", clips=2):
+def _run(
+    tmp_path,
+    model,
+    create,
+    api_url="https://api.openai.com/v1",
+    clips=2,
+    detect_language="en-US",
+):
     source = tmp_path / "source.wav"
     source.write_bytes(b"RIFF" + bytes(2048))
     params["openairecognapi_api"] = api_url
     rec = OpenaiAPIRecogn(
-        detect_language="en-US",
+        detect_language=detect_language,
         model_name=model,
         audio_file=str(source),
     )
@@ -73,6 +80,56 @@ def _run(tmp_path, model, create, api_url="https://api.openai.com/v1", clips=2):
 
 
 class TestOpenaiRecognFormats:
+    @pytest.mark.parametrize(
+        "model",
+        [
+            pytest.param("whisper-1", id="exec"),
+            pytest.param("gpt-4o-mini-transcribe", id="third-api"),
+            pytest.param("gpt-4o-transcribe-diarize", id="diarize"),
+        ],
+    )
+    @pytest.mark.parametrize(
+        "detect_language, expected_language",
+        [
+            pytest.param("", None, id="unset"),
+            pytest.param("auto", None, id="auto"),
+            pytest.param("AUTO", None, id="uppercase-auto"),
+            pytest.param("zh-cn", "zh", id="regional"),
+            pytest.param("en", "en", id="en"),
+        ],
+    )
+    def test_language_request_argument(
+        self, tmp_path, openai_params, model, detect_language, expected_language
+    ):
+        if model == "whisper-1":
+            response = MagicMock(
+                segments=[MagicMock(start=0.0, end=1.0, text="text")]
+            )
+        elif model == "gpt-4o-transcribe-diarize":
+            response = MagicMock(
+                segments=[
+                    MagicMock(start=0.0, end=1.0, text="text", speaker="A")
+                ]
+            )
+        else:
+            response = MagicMock(text="text")
+        create = MagicMock(return_value=response)
+
+        _run(
+            tmp_path,
+            model,
+            create,
+            clips=1,
+            detect_language=detect_language,
+        )
+
+        assert create.call_count == 1
+        kwargs = create.call_args.kwargs
+        if expected_language is None:
+            assert "language" not in kwargs
+        else:
+            assert kwargs["language"] == expected_language
+
     @pytest.mark.parametrize(
         "model",
         [

@@ -42,7 +42,7 @@ class XiaoMiTTS(BaseTTS):
                 base_url=self.api_url
             )
             completion = self.client.chat.completions.create(
-                model=params.get("xiaomi_ttsmodel"),
+                model=params.get("xiaomi_tts_model"),
                 messages=post_message,
                 audio={
                     "format": "wav",

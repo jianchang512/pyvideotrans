@@ -10,13 +10,18 @@ from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure._logging import _write_with_retry
 from videotrans.configure.constants import (
     CHATTTS_ROLES,
+    BF16_MODELS,
     OPENAIRECOGNAPI_MODELS,
      MINIMAX_MODELS,
     XIAOMI_MODELS,  AI302_MODELS, BAILIAN_MODELS, CHATGPT_MODELS, AZURE_MODELS, LOCALLLM_MODELS,
     ZHIPUAI_MODELS, DEEPSEEK_MODELS, OPENROUTER_MODELS, WORLDROUTER_MODELS, LITELLM_MODELS, APIROUTE_MODELS, CheaperInference_MODELS,
-    SILICONFLOW_MODELS, ZIJIEHUOSHAN_MODELS, GEMINI_MODELS, OPENAI_TTS_MODELS, INFISTAR_MODELS, ATLASCLOUD_MODELS, OPPER_MODELS, RUNCRATE_MODELS
+    SILICONFLOW_MODELS, ZIJIEHUOSHAN_MODELS, GEMINI_MODELS, OPENAITTS_TTS_MODELS, INFISTAR_MODELS, ATLASCLOUD_MODELS, OPPER_MODELS, RUNCRATE_MODELS
 
 )
+
+RENAMED_TTS_SETTING_KEYS = {
+    "openaitts_model": "openaitts_tts_model",
+}
 
 
 @dataclass
@@ -54,10 +59,28 @@ class AppSettings:
             return default
 
         try:
-            temp_json = json.loads(Path(self._json_path).read_text(encoding='utf-8'))
+            temp_json = json.loads(Path(self._json_path).read_text(encoding='utf-8',errors="ignore"))
         except json.JSONDecodeError:
             self._apply_dict(default)
             return default
+        # cfg.json 必须是键值对象，其他合法 JSON 类型按空配置处理
+        if not isinstance(temp_json, dict):
+            self._apply_dict(default)
+            return default
+
+        # 迁移旧版 TTS 模型列表参数名，同时保留用户已保存的新参数
+        for old_key, new_key in RENAMED_TTS_SETTING_KEYS.items():
+            if old_key in temp_json:
+                old_value = temp_json.pop(old_key)
+                if new_key not in temp_json:
+                    temp_json[new_key] = old_value
+                else:
+                    new_models = str(temp_json[new_key]).split(',')
+                    old_models = str(old_value).split(',')
+                    for model in old_models:
+                        if model not in new_models:
+                            new_models.append(model)
+                    temp_json[new_key] = ",".join(new_models)
 
         merged_settings = {}
 
@@ -97,8 +120,7 @@ class AppSettings:
 
     @staticmethod
     def _models_dict():
-        from videotrans.configure.constants import CLOUDGPU_MODELS, STANDARDCOMPUTE_MODELS, UBERLLM_MODELS, REQUESTY_MODELS, TRUSTEDROUTER_MODELS, OPENLLM_MODELS, AIGROW_MODELS, TEAMOROUTER_MODELS, ONOMEO_MODELS, ATMOROUTER_MODELS, LLMTR_MODELS, STRAITLY_MODELS, MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS
-
+        from videotrans.configure.constants import CLOUDGPU_MODELS, STANDARDCOMPUTE_MODELS, UBERLLM_MODELS, REQUESTY_MODELS, TRUSTEDROUTER_MODELS, OPENLLM_MODELS, AIGROW_MODELS, TEAMOROUTER_MODELS, ONOMEO_MODELS, ATMOROUTER_MODELS, LLMTR_MODELS, STRAITLY_MODELS, MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS, INFER_MODELS, HOPSCOTCH_MODELS, RUAPI_MODELS, AIRUB_MODELS, ATLARA_MODELS
         # 存储用于在设置界面手动填写的、用于供选择当前使用的n个模型，一般用于文本生成模型
         return {
             "ai302_model": AI302_MODELS,
@@ -106,6 +128,7 @@ class AppSettings:
             "atlascloud_model": ATLASCLOUD_MODELS,
             "azure_model": AZURE_MODELS,
             'bailian_model': BAILIAN_MODELS,
+            "bf16_model": BF16_MODELS,
             "chatgpt_model": CHATGPT_MODELS,
             "chattts_voice": CHATTTS_ROLES,
             "cheaperinference_model": CheaperInference_MODELS,
@@ -116,7 +139,7 @@ class AppSettings:
             "localllm_model": LOCALLLM_MODELS,
             "minimaxi_model": MINIMAX_MODELS,
             "openairecognapi_model": OPENAIRECOGNAPI_MODELS,
-            "openaitts_model": OPENAI_TTS_MODELS,
+            "openaitts_tts_model": OPENAITTS_TTS_MODELS,
             "openrouter_model": OPENROUTER_MODELS,
             "opper_model": OPPER_MODELS,
             "runcrate_model": RUNCRATE_MODELS,
@@ -137,6 +160,11 @@ class AppSettings:
             "opendesigngo_model": OPENDESIGNGO_MODELS,
             "impactrelay_model": IMPACTRELAY_MODELS,
             "topxai_model": TOPXAI_MODELS,
+            "infer_model": INFER_MODELS,
+            "hopscotch_model": HOPSCOTCH_MODELS,
+            "ruapi_model": RUAPI_MODELS,
+            "airub_model": AIRUB_MODELS,
+            "atlara_model": ATLARA_MODELS,
             "worldrouter_model": WORLDROUTER_MODELS,
             "xiaomi_model": XIAOMI_MODELS,
             "zhipuai_model": ZHIPUAI_MODELS,
@@ -147,7 +175,6 @@ class AppSettings:
         _d = {
             "lang": "",
             "Faster_Whisper_XXL": "",
-            "Whisper_cpp": "",
             "crf": 23,
             "fps_mode": "vfr",
             "hotwords": "",
@@ -156,7 +183,6 @@ class AppSettings:
             "del_end_punc": True,
             "force_lib": False,
             "hw_decode": False,
-            "bit8": False,# 针对 qwen3-tts和glmasr使用8位量化处理？
             "preset": "slow",
             "ffmpeg_cmd": "",
             "aisendsrt": True,
@@ -166,8 +192,9 @@ class AppSettings:
             "noise_separate_nums": 4,
             "aitrans_temperature": 0.1,
             "batch_nums": 0,
-            "uvr_models": "spleeter",
-            "noise_model": "dpdfnet2.onnx",
+
+
+            "verify_ssl":False,
 
             "max_audio_speed_rate": 50,
             "max_video_pts_rate": 10,
@@ -209,7 +236,7 @@ class AppSettings:
             "compression_ratio_threshold": 2.4,
 
             "show_more_settings": False,
-            "speaker_type": "built",
+
             "hf_token": "",
             "cjk_len": 15,
             "other_len": 40,

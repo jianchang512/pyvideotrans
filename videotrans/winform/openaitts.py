@@ -25,7 +25,7 @@ def openwin():
     def test():
         params["openaitts_key"] = winobj.openaitts_key.text().strip()
         params["openaitts_api"] = process_openai_api(winobj.openaitts_api.text().strip())
-        params["openaitts_model"] = winobj.openaitts_model.currentText().strip()
+        params["openaitts_tts_model"] = winobj.openaitts_model.currentText().strip()
         params["openaitts_instructions"] = winobj.openaitts_instructions.text()
         params.save()
         winobj.test_openaitts.setText(tr("Testing..."))
@@ -45,7 +45,7 @@ def openwin():
     def save():
         params["openaitts_key"] = winobj.openaitts_key.text().strip()
         params["openaitts_api"] = process_openai_api(winobj.openaitts_api.text().strip())
-        params["openaitts_model"] = winobj.openaitts_model.currentText().strip()
+        params["openaitts_tts_model"] = winobj.openaitts_model.currentText().strip()
         params["openaitts_instructions"] = winobj.openaitts_instructions.text()
         params.save()
         set_process(text='', type="refreshtts")
@@ -57,6 +57,6 @@ def openwin():
 
     winobj.set_openaitts.clicked.connect(save)
     winobj.test_openaitts.clicked.connect(test)
-    winobj.edit_allmodels.textChanged.connect(make_setallmodels(winobj, 'openaitts_model', 'openaitts_model'))
+    winobj.edit_allmodels.textChanged.connect(make_setallmodels(winobj, 'openaitts_model', 'openaitts_tts_model'))
     winobj.edit_roles.textChanged.connect(setedit_roles)
     return winobj

@@ -81,6 +81,9 @@ class ZipVoice(BaseTTS):
                 if vail_file(item['filename']):
                     ok+=1
                     continue
+                if not item.get('text', '').strip():
+                    ok += 1
+                    continue
                 try:
                     reference_audio_file,reference_text=self.get_ref_wav(item)
                     if not Path(reference_audio_file).is_file():

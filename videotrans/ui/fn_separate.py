@@ -6,6 +6,7 @@ from PySide6.QtCore import QObject, QEvent, QUrl, Qt
 from PySide6.QtGui import QDesktopServices, QIcon
 
 from videotrans.configure.config import tr, ROOT_DIR
+from videotrans.configure.constants import SOURCE_SPEARATE_MODELS
 from videotrans.ui._bottom_btn import _Bottom_btn_layout
 
 
@@ -108,7 +109,13 @@ class Ui_fn_separate(QtWidgets.QWidget,_Bottom_btn_layout):
 
         self.formLayout.setLayout(0, QtWidgets.QFormLayout.FieldRole, self.verticalLayout_2)
 
+        self.bgm_model=QtWidgets.QComboBox()
+        self.bgm_model.addItems(SOURCE_SPEARATE_MODELS)
+        self.bgm_model.setToolTip(tr("uvr_model"))
+
+
         v1.addLayout(self.formLayout)
+        v1.addWidget(self.bgm_model)
         v1.addWidget(self.set)
 
         self.logs = QtWidgets.QLabel()

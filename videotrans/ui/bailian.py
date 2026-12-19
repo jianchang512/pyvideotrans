@@ -96,7 +96,7 @@ class Ui_bailian(QDialog):
         label_tts.setText('TTS '+tr("Model"))
         self.bailian_ttsmodel = QtWidgets.QComboBox()
         self.bailian_ttsmodel.setMinimumSize(QtCore.QSize(0, 35))
-        self.bailian_ttsmodel.setObjectName("bailian_ttsmodel")
+        self.bailian_ttsmodel.setObjectName("bailian_tts_model")
         self.bailian_ttsmodel.addItems(BAILIAN_TTS_MODELS.split(','))
         h_tts.addWidget(label_tts)
         h_tts.addWidget(self.bailian_ttsmodel)
@@ -162,7 +162,7 @@ class Ui_bailian(QDialog):
             params.save()
 
         self.bailian_model.setCurrentText(params.get("bailian_model"))
-        self.bailian_ttsmodel.setCurrentText(params.get("bailian_ttsmodel",''))
+        self.bailian_ttsmodel.setCurrentText(params.get("bailian_tts_model",''))
         self.reasoning_effort.setCurrentText(params.get("bailian_reasoning_effort",'none'))
 
     def retranslateUi(self, form):

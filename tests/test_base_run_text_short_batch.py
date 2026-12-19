@@ -1,3 +1,6 @@
+import pytest
+
+from videotrans.configure.excepts import TranslateSrtError
 from videotrans.task.taskcfg import SrtItem
 from videotrans.translator._base import BaseTrans
 
@@ -99,3 +102,25 @@ def test_short_cached_batch_keeps_later_batch_aligned():
         ["trois\nquatre"],
         cached_results=["un", None],
     ) == ["un", "", "trois", "quatre"]
+
+
+@pytest.mark.parametrize(
+    "results",
+    [
+        ["", ""],
+        ["   \n  ", "\t"],
+        ["[0]\n[1]", "[0]"],
+    ],
+)
+def test_all_empty_batches_raise_translate_srt_error(results):
+    with pytest.raises(TranslateSrtError):
+        _run_text([2, 1], results)
+
+
+def test_none_result_from_item_task_raises_translate_srt_error():
+    with pytest.raises(TranslateSrtError):
+        _run_text([2], [None])
+
+
+def test_partial_empty_translation_does_not_raise():
+    assert _run_text([2, 2], ["", "trois\n"]) == ["", "", "trois", ""]

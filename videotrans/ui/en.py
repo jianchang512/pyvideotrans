@@ -3,6 +3,7 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QSizePolicy, QPlainTextEdit
 from videotrans.configure.config import tr
+from videotrans.configure.constants import SOURCE_SPEARATE_MODELS, NOISE_MODELS, SPEAKER_MODELS
 from videotrans.ui._setup_menus import _setup_actions_and_menus
 
 from videotrans.ui._setup_rows import (
@@ -55,6 +56,14 @@ class Ui_MainWindow(object):
         self.is_separate.setMinimumSize(QtCore.QSize(0, 30))
         self.is_separate.setObjectName("is_separate")
         self.is_separate.setVisible(False)
+
+        self.bgm_model=QtWidgets.QComboBox()
+        self.bgm_model.addItems(SOURCE_SPEARATE_MODELS)
+        self.bgm_model.setToolTip(tr("uvr_model"))
+        self.bgm_model.setVisible(False)
+
+
+
         self.embed_bgm = QtWidgets.QCheckBox(self.layoutWidget)
         self.embed_bgm.setMinimumSize(QtCore.QSize(0, 30))
         self.embed_bgm.setObjectName("embed_bgm")
@@ -84,12 +93,10 @@ class Ui_MainWindow(object):
         self.bgmvolume.setToolTip(
             tr("BGM volume is a multiple of the original volume, greater than 1 increases, less than decreases"))
 
-        self.set_ass = QtWidgets.QPushButton()
-        self.set_ass.setText(tr('Modify hard subtitle style'))
-        self.set_ass.setCursor(Qt.PointingHandCursor)
-        self.set_ass.setVisible(False)
+
 
         self.bgm_layout.addWidget(self.is_separate)
+        self.bgm_layout.addWidget(self.bgm_model)
         self.bgm_layout.addWidget(self.embed_bgm)
         self.bgm_layout.addWidget(self.is_loop_bgm)
         self.bgm_layout.addWidget(self.bgmvolume_label)
@@ -97,7 +104,7 @@ class Ui_MainWindow(object):
 
         self.bgm_layout.addWidget(self.addbackbtn)
         self.bgm_layout.addWidget(self.back_audio)
-        self.bgm_layout.addWidget(self.set_ass)
+
 
         self.enable_diariz = QtWidgets.QCheckBox()
         self.enable_diariz.setToolTip(tr("Speaker classification language"))
@@ -147,6 +154,22 @@ class Ui_MainWindow(object):
         self.pitch_rate.setMinimumWidth(60)
         self.pitch_rate.setObjectName("pitch_rate")
 
+        self.remove_noise = QtWidgets.QCheckBox()
+        self.remove_noise.setText(tr("Noise reduction"))
+        self.remove_noise.setToolTip(
+        tr("noise model"))
+        self.remove_noise.setVisible(False)
+
+        self.noise_model=QtWidgets.QComboBox()
+        self.noise_model.addItems(NOISE_MODELS)
+        self.noise_model.setToolTip(tr("noise model"))
+        self.noise_model.setVisible(False)
+
+        self.speaker_model=QtWidgets.QComboBox()
+        self.speaker_model.addItems(SPEAKER_MODELS)
+        self.speaker_model.setToolTip(tr("speaker_model"))
+        self.speaker_model.setVisible(False)
+
         self.dubb_thread_layout = QtWidgets.QHBoxLayout()
         self.dubb_thread_layout.addWidget(self.label_6)
         self.dubb_thread_layout.addWidget(self.voice_rate)
@@ -158,8 +181,11 @@ class Ui_MainWindow(object):
 
         self.dubb_thread_layout.addWidget(self.fix_punc)
         self.dubb_thread_layout.addWidget(self.remove_noise)
+        self.dubb_thread_layout.addWidget(self.noise_model)
+
         self.dubb_thread_layout.addWidget(self.enable_diariz)
         self.dubb_thread_layout.addWidget(self.nums_diariz)
+        self.dubb_thread_layout.addWidget(self.speaker_model)
 
         self.adv_layout_outer = QtWidgets.QVBoxLayout()
         self.advcontainer = QtWidgets.QWidget()

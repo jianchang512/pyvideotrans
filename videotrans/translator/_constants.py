@@ -65,7 +65,13 @@ ATMOROUTER_INDEX = 44
 MORSE_INDEX = 45
 OPENDESIGNGO_INDEX = 46
 IMPACTRELAY_INDEX = 47
-TOPXAI_INDEX = 48
+ATLARA_INDEX = 48
+AIRUB_INDEX = 49
+RUAPI_INDEX = 50
+HOPSCOTCH_INDEX = 51
+INFER_INDEX = 52
+BF16_INDEX = 53
+TOPXAI_INDEX = 54
 
 # AI 翻译渠道
 AI_TRANS_CHANNELS = [
@@ -107,6 +113,12 @@ AI_TRANS_CHANNELS = [
     OPENDESIGNGO_INDEX,
     IMPACTRELAY_INDEX,
     TOPXAI_INDEX,
+    BF16_INDEX,
+    INFER_INDEX,
+    HOPSCOTCH_INDEX,
+    ATLARA_INDEX,
+    AIRUB_INDEX,    
+    RUAPI_INDEX,
 ]
 
 SHOW_MODEL_LIST=AI_TRANS_CHANNELS
@@ -306,6 +318,30 @@ ID_NAME_DICT = {
                                        key_name="impactrelay_key",
                                        win="impactrelay",
                                        imp="._impactrelay"),
+    ATLARA_INDEX: ChannelProvider("Atlara",
+                                  key_name="atlara_key",
+                                  win="atlara",
+                                  imp="._atlara"),
+    AIRUB_INDEX: ChannelProvider("airub",
+                                 key_name="airub_key",
+                                 win="airub",
+                                 imp="._airub"),
+    RUAPI_INDEX: ChannelProvider("RuAPI",
+                                 key_name="ruapi_key",
+                                 win="ruapi",
+                                 imp="._ruapi"),
+    HOPSCOTCH_INDEX: ChannelProvider("Hopscotch",
+                                     key_name="hopscotch_key",
+                                     win="hopscotch",
+                                     imp="._hopscotch"),    
+    INFER_INDEX: ChannelProvider("Infer",
+                                 key_name="infer_key",
+                                 win="infer",
+                                 imp="._infer"),
+    BF16_INDEX: ChannelProvider("bf16.ai",
+                                key_name="bf16_key",
+                                win="bf16",
+                                imp="._bf16"),
     TOPXAI_INDEX: ChannelProvider("TopxAI",
                                   key_name="topxai_key",
                                   win="topxai",

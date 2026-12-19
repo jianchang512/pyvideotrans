@@ -11,7 +11,7 @@ from pydub import AudioSegment
 
 from videotrans.configure.config import tr, params, settings, logger
 from videotrans.configure.excepts import SpeechToTextError
-from videotrans.process._stt_utils import _resegment
+from videotrans.process._stt_utils import resegment,resegment_for_clone
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util._ffmpeg_runner import runffmpeg
@@ -42,7 +42,7 @@ class FishAudioApiRecogn(BaseRecogn):
             _total=math.ceil(audio_ms/_chunk_ms)
             audio_data=AudioSegment.from_file(self.audio_file,format="mp3")
             for i in range(_total):
-                _chunk_mp3=f'{self.cache_folder}-{i}.mp3'
+                _chunk_mp3=f'{self.cache_folder}/fishaudio-{i}.mp3'
                 _start_ms=i*_chunk_ms
                 if i==_total-1:
                     audio_data[_start_ms:].export(_chunk_mp3,format="mp3")
@@ -85,4 +85,5 @@ class FishAudioApiRecogn(BaseRecogn):
         max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
         if max_speech<=min_speech:
             max_speech=min_speech+1000
-        return _resegment(text_words, language, max_speech, min_speech, logs_file=None)
+        reseg_fun=resegment_for_clone if self.is_for_clone else resegment
+        return reseg_fun(texts=text_words, language=language, max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')

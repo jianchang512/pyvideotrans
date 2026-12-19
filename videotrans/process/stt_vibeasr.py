@@ -26,7 +26,7 @@ def videasr_fun(
         processor = AutoProcessor.from_pretrained(local_dir)
         model = VibeVoiceAsrForConditionalGeneration.from_pretrained(local_dir, device_map=kw.get("device_name"))
         
-        srts = [item for item in json.loads(Path(cut_audio_list).read_text(encoding='utf-8'))]
+        srts = [item for item in json.loads(Path(cut_audio_list).read_text(encoding='utf-8',errors="ignore"))]
 
         msg = f'Load {model_name} running on {model.device}'
         _write_log(logs_file, json.dumps({"type": "logs", "text": msg}))
@@ -60,7 +60,10 @@ def videasr_fun(
               _write_log(logs_file, json.dumps({"type": "subtitle", "text": f"{t['text']}\n"}))
                 
 
-        return raws, None
+        if not raws:
+            return False,"No STT result"
+        Path(kw.get("out_json")).write_text(json.dumps(raws,ensure_ascii=False),encoding="utf-8")
+        return True, None
     except BaseException as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'

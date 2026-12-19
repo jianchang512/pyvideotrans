@@ -161,7 +161,7 @@ class Worker(QThread):
                         time.sleep(1)
                         app_cfg.set_countdown(app_cfg.task_countdown - 1)
                     trk.queue_tts = json.loads(
-                        Path(f'{trk.cfg.cache_folder}/queue_tts.json').read_text(encoding='utf-8'))
+                        Path(f'{trk.cfg.cache_folder}/queue_tts.json').read_text(encoding='utf-8',errors="ignore"))
                     trk.cfg.voice_autorate = app_cfg.onlyone_voice_autorate
                     trk.cfg.video_autorate = app_cfg.onlyone_video_autorate
                     trk.cfg.remove_silent_mid = app_cfg.onlyone_remove_silent_mid

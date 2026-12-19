@@ -33,12 +33,25 @@ POUND_RE = re.compile(
     re.IGNORECASE,
 )
 
+DOLLAR_RE = re.compile(
+    rf"\$({_CURRENCY_NUMBER})"
+    r"(?:\s*(k|m|bn|thousand|million|billion|trillion)\b)?([\u00a0\u202f])?",
+    re.IGNORECASE,
+)
+
+_INVALID_DOLLAR_RE = re.compile(r"\$((?=[0-9.,]*\.[0-9.,]*\.[0-9])[0-9.,]*[0-9]+)")
+
 EURO_RE = re.compile(
     rf"(?<![\u20ac0-9])\u20ac({_CURRENCY_NUMBER})"
     r"(?:\s*(k|m|bn|thousand|million|billion|trillion)\b)?([\u00a0\u202f])?"
     r"(?![0-9\u20ac]|\.[0-9])|"
     rf"(?<![0-9.\u20ac])({_TRAILING_EURO_NUMBER})(?:[ \u00a0\u202f]*)\u20ac"
     r"([\u00a0\u202f])?(?![0-9\u20ac])",
+    re.IGNORECASE,
+)
+
+DOLLAR_MAGNITUDE_RE = re.compile(
+    rf"\$({_CURRENCY_NUMBER})\s*(k|m|bn|thousand|million|billion|trillion)\b",
     re.IGNORECASE,
 )
 
@@ -210,7 +223,15 @@ class EnglishNormalizer:
 
     @staticmethod
     def _expand_dollars(m: str) -> str:
-        return EnglishNormalizer._expand_currency(m.group(1), "dollar", "dollars", "cent", "cents")
+        return EnglishNormalizer._expand_currency_amount(
+            m.group(1), m.group(2), m.group(3), "dollar", "dollars", "cent", "cents"
+        )
+
+    @staticmethod
+    def _expand_invalid_dollars(m: str) -> str:
+        return EnglishNormalizer._expand_currency(
+            m.group(1), "dollar", "dollars", "cent", "cents"
+        )
 
     @staticmethod
     def _expand_currency_amount(amount: str, magnitude: str | None, trailing_space: str | None,
@@ -229,6 +250,12 @@ class EnglishNormalizer:
                 amount, major_singular, major_plural, minor_singular, minor_plural
             )
         return expanded + (" " if trailing_space else "")
+
+    @staticmethod
+    def _expand_dollar_magnitude(m: str) -> str:
+        return EnglishNormalizer._expand_currency_amount(
+            m.group(1), m.group(2), None, "dollar", "dollars", "cent", "cents"
+        )
 
     @staticmethod
     def _expand_pounds(m: str) -> str:
@@ -317,14 +344,20 @@ class EnglishNormalizer:
 
     # 此方法用于规范化文本中的数字，如将数字转换为单词，移除逗号等操作。
     def normalize_numbers(self, text: str) -> str:
+        # 仅在文本开头或空白、左括号、赋值符、引号后处理负号和省略整数位的小数
+        number_start = r"(?<![^\s(\[{=\"'])"
+        text = re.sub(number_start + r"-(?=\.?[0-9])", "minus ", text)
+        text = re.sub(number_start + r"\.(?=[0-9])", "0.", text)
         # 在通用逗号移除前替换欧元金额，以保留小数逗号
         text = re.sub(EURO_RE, self._expand_euros, text)
         # 使用正则表达式替换匹配的数字和逗号，调用 self._remove_commas 方法
         text = re.sub(re.compile(r"([0-9][0-9,]+[0-9])"), self._remove_commas, text)
         # 替换匹配的英镑金额为其完整的金额表达形式
         text = re.sub(POUND_RE, self._expand_pounds, text)
+        text = re.sub(DOLLAR_MAGNITUDE_RE, self._expand_dollar_magnitude, text)
         # 替换匹配的美元金额为其完整的金额表达形式，调用 self._expand_dollars 方法
-        text = re.sub(re.compile(r"\$([0-9.,]*[0-9]+)"), self._expand_dollars, text)
+        text = re.sub(_INVALID_DOLLAR_RE, self._expand_invalid_dollars, text)
+        text = re.sub(DOLLAR_RE, self._expand_dollars, text)
         # 将数字后的百分号替换为 percent
         text = re.sub(PERCENT_RE, self._expand_percent, text)
         # 替换匹配的小数形式为其完整的数值表达形式，调用 self._expand_decimal_point 方法
@@ -354,8 +387,13 @@ class EnglishNormalizer:
     def __call__(self, text):
         # 在 ASCII 转换移除英镑符号前扩展英镑金额
         text = re.sub(POUND_RE, self._expand_pounds, text)
+        # 在 ASCII 转换移除不间断空格前扩展美元金额
+        text = re.sub(_INVALID_DOLLAR_RE, self._expand_invalid_dollars, text)
+        text = re.sub(DOLLAR_RE, self._expand_dollars, text)
         # 在 ASCII 转换移除欧元符号前扩展欧元金额
         text = re.sub(EURO_RE, self._expand_euros, text)
+        # 先保留数学负号，避免 ASCII 转换丢失负号或拼接两侧的数字
+        text = text.replace("\u2212", "-")
         # 将文本转换为 ASCII 码表示形式
         text = self.convert_to_ascii(text)
         # 将文本转换为小写形式

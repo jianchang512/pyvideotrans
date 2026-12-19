@@ -1,4 +1,4 @@
-from videotrans.process._stt_utils import _resegment2
+from videotrans.process._stt_utils import resegment2
 
 
 def _words(pairs):
@@ -23,7 +23,9 @@ def test_a_decimal_split_across_words_stays_one_cue():
         ("14", 0.3, 0.05),
         ("dollars.", 0.4, 0.0),
     ])
-    result = _resegment2(texts, "en", 6000, 3000)
+    result = resegment2(
+        texts=texts, language="en", max_speech_ms=6000, min_speech_ms=3000
+    )
     assert _texts(result) == ["It costs 3. 14 dollars."]
 
 
@@ -33,7 +35,9 @@ def test_a_short_gap_inside_a_decimal_does_not_split():
         ("3.", 0.2, 0.15),
         ("14", 0.3, 0.0),
     ])
-    result = _resegment2(texts, "en", 6000, 3000)
+    result = resegment2(
+        texts=texts, language="en", max_speech_ms=6000, min_speech_ms=3000
+    )
     assert len(result) == 1
     assert "3." in result[0]["text"] and "14" in result[0]["text"]
 
@@ -43,7 +47,9 @@ def test_a_decimal_does_not_override_the_maximum_duration():
         ("3.", 0.9, 0.05),
         ("14", 0.2, 0.0),
     ])
-    result = _resegment2(texts, "en", 500, 200)
+    result = resegment2(
+        texts=texts, language="en", max_speech_ms=500, min_speech_ms=200
+    )
     assert _texts(result) == ["3.", "14"]
 
 
@@ -52,5 +58,7 @@ def test_a_real_sentence_end_still_splits():
         ("Hello.", 0.4, 0.05),
         ("World", 0.4, 0.0),
     ])
-    result = _resegment2(texts, "en", 6000, 3000)
+    result = resegment2(
+        texts=texts, language="en", max_speech_ms=6000, min_speech_ms=3000
+    )
     assert _texts(result) == ["Hello.", "World"]

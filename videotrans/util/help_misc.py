@@ -353,10 +353,8 @@ def set_process(*, text="", type="logs", uuid=None):
 def set_proxy(set_val=''):
     if set_val == 'del':
         app_cfg.proxy = ''
-        if os.environ.get('HTTP_PROXY'):
-            del os.environ['HTTP_PROXY']
-        if os.environ.get('HTTPS_PROXY'):
-            del os.environ['HTTPS_PROXY']
+        for key in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'):
+            os.environ.pop(key, None)
         return
 
     if set_val:
@@ -403,20 +401,20 @@ def process_openai_api(url=""):
 
     # 删除末尾 /
     url = url.rstrip('/')
-    url_lower = url.lower()
-    if url_lower.find(".openai.com") > -1:
+    lower_url = url.lower()
+    if lower_url.find(".openai.com") > -1:
         # 以 /responses 结尾时 ChatGPT 渠道使用 Responses 接口(translator/_chatgpt.py)，需保留该结尾
-        if url_lower.endswith('/responses'):
+        if lower_url.endswith('/responses'):
             return "https://api.openai.com/v1/responses"
         return "https://api.openai.com/v1"
 
-    if url_lower.endswith('/v1'):
+    if lower_url.endswith('/v1'):
         return url
 
     # 存在 /v1/xx的，改为 /v1
-    if url_lower.find('/v1/chat/') > -1:
+    if lower_url.find('/v1/chat/') > -1:
         return re.sub(r'/v1.*$', '/v1', url, flags=re.I | re.S)
-
+      
     return url
 
 
@@ -473,14 +471,12 @@ def get_tts_type(type_index=None):
 def is_connect_hf()->bool:
     # 强制使用 huggingface.co
     if Path(f'{ROOT_DIR}/huggingface.txt').exists():
+        os.environ['HF_ENDPOINT'] = 'https://huggingface.co'
         return True
     try:
         import requests
         logger.debug(f'{app_cfg.proxy=}')
-        if app_cfg.proxy:
-            requests.head('https://huggingface.co', timeout=5,proxies={"http":app_cfg.proxy,"https":app_cfg.proxy})
-        else:
-            requests.head('https://huggingface.co', timeout=5)
+        requests.head('https://huggingface.co', timeout=5,proxies={"http":app_cfg.proxy,"https":app_cfg.proxy} if app_cfg.proxy else None)
     except Exception as e:
         os.environ['HF_ENDPOINT'] = 'https://hf-mirror.com'
         logger.debug(f'无法连接 huggingface.co, 使用镜像替换: hf-mirror.com')
@@ -547,7 +543,10 @@ def check_and_clean_stem(stem: str) -> Tuple[bool, str]:
         else:
             cleaned_chars.append(char)
 
-    cleaned_stem = "".join(cleaned_chars).strip(" ._")
+    unstripped_stem = "".join(cleaned_chars)
+    cleaned_stem = unstripped_stem.strip(" ._")
+    if unstripped_stem != unstripped_stem.strip(" ."):
+        has_problem = True
 
     # 如果文件名被全部过滤完（比如原名叫 "🔥🔥🔥.mp4"）
     if not cleaned_stem:
@@ -587,9 +586,9 @@ def ensure_safe_media_file(file_path: Union[str, Path]) -> str:
     except (OSError, NotImplementedError, PermissionError):
         pass
 
-    # 2：exFAT 分区不支持硬链接，直接原地改名
+    # 2：exFAT 分区不支持硬链接，复制一份安全文件
     try:
-        os.replace(src_path, target_path)
+        shutil.copy2(src_path, target_path)
         return target_path.as_posix()
     except Exception as e:
         logger.error(f"创建安全文件名失败 {src_path} -> {target_path}: {e}")
@@ -648,3 +647,39 @@ def make_executable(path: str) -> bool:
         # 兜底：绝不让异常传播（例如 PathLike 的 __fspath__ 抛奇怪异常）
         logger.exception("为 %s 添加可执行权限时发生未预期错误", path)
         return False
+
+
+
+
+
+
+def is_ac1_16k_wav(file_path: str) -> bool:
+    """
+    判断音频文件是否满足以下全部条件：
+      1. 扩展名为 .wav（大小写不敏感）
+      2. 单声道
+      3. 采样率 16000 Hz
+      4. 编码为 pcm_s16le（soundfile 中对应 subtype == 'PCM_16'）
+
+    只读取文件头元数据，不加载完整音频，适合大文件。
+
+    :param file_path: 音频文件的绝对路径
+    :return: 全部满足返回 True，否则返回 False
+    """
+    # 1. 扩展名判断（大小写不敏感）
+    if os.path.splitext(file_path)[1].lower() != ".wav":
+        return False
+
+    # 2. 读取头部元信息并判断其余条件
+    try:
+        import soundfile as sf
+        info = sf.info(file_path)
+    except Exception:
+        # 文件不存在、损坏、非音频等异常情况，一律视为不满足
+        return False
+
+    return (
+        info.channels == 1
+        and info.samplerate == 16000
+        and info.subtype == "PCM_16"
+    )

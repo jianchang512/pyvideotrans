@@ -151,6 +151,9 @@ class VitsCNEN(BaseTTS):
                 if vail_file(item['filename']):
                     ok+=1
                     continue
+                if not item.get('text', '').strip():
+                    ok += 1
+                    continue
                 try:
                     _key = f'{item["role"]}-cpu'
                     if _key in _model_obj:

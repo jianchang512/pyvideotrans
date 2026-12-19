@@ -33,6 +33,7 @@ deps/
 g2pW/
 output/
 whisper-cpp/
+crispasr/
 
 
 tmp

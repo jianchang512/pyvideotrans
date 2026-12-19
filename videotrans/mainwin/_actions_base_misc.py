@@ -52,7 +52,7 @@ class WinActionBaseMiscMixin:
         volume = int(self.main.volume_rate.value())
         volume = f'+{volume}%' if volume >= 0 else f'{volume}%'
         pitch = int(self.main.pitch_rate.value())
-        pitch = f'+{pitch}Hz' if pitch >= 0 else f'{volume}Hz'
+        pitch = f'+{pitch}Hz' if pitch >= 0 else f'{pitch}Hz'
         tts_type=self.main.tts_type.currentIndex()
         voice_file = f"{voice_dir}/{tts_type}-{time.time()}.wav"
         obj = {
@@ -78,10 +78,7 @@ class WinActionBaseMiscMixin:
 
         self.main.listen_btn.setDisabled(True)
         self.main.listen_btn.setText('load...')
-        model_name=None
-        from videotrans import tts
-        if obj['tts_type']==tts.AUDIOCPP_TTS:
-            model_name=self.main.tts_model.currentText()
+        model_name=self.main.tts_model.currentText()
         wk = ListenVoice(parent=self.main, queue_tts=[obj], language=lang, tts_type=obj['tts_type'],model_name=model_name)
         wk.uito.connect(feed)
         wk.start()

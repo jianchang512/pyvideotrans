@@ -71,12 +71,25 @@ def test_default_voice_addition(new_name, new_id):
     assert voice == {"name": new_name, "voice_id": new_id}
 
 
-def test_new_voices_are_listed_and_shipped_voices_are_preserved():
+def test_new_voices_are_listed_and_other_shipped_voices_are_preserved():
     # Check the shipped file; "Test & update role" rewrites it locally.
     voices = _load_voices()
     roles = get_elevenlabs_role()
+    preserved_voices = SHIPPED_VOICES.copy()
+    preserved_voices.pop("Callum - Husky Trickster")
     assert all(new_name in roles for new_name, _ in NEW_VOICES)
     assert {
-        key: voices[key]["voice_id"] for key in SHIPPED_VOICES
-    } == SHIPPED_VOICES
+        key: voices[key]["voice_id"] for key in preserved_voices
+    } == preserved_voices
     assert {new_id for _, new_id in NEW_VOICES}.isdisjoint(SHIPPED_VOICES.values())
+
+
+def test_expiring_callum_is_replaced():
+    voices = _load_voices()
+
+    assert "Callum - Husky Trickster" not in voices
+    assert all(voice["voice_id"] != "N2lVS1w4EtoT3dr4eOWO" for voice in voices.values())
+    assert voices["Callum - Husky Trickster Infinity"] == {
+        "name": "Callum - Husky Trickster Infinity",
+        "voice_id": "fs2OqxduwXgp9foh2xjK",
+    }

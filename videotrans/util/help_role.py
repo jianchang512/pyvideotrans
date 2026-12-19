@@ -432,6 +432,9 @@ def role_menu(tts_type, langcode=None) -> List:
     if tts_type == tts.XAI_TTS:
         return ['No'] + constants.XAITTS_ROLES.split(',')
 
+    if tts_type == tts.LOKUTOR_TTS:
+        return ['No'] + constants.LOKUTOR_ROLES.split(',')
+
     if tts_type == tts.XIAOMI_TTS:
         return ['No'] + constants.MITTS_ROLES.split(',')
 
@@ -456,7 +459,7 @@ def role_menu(tts_type, langcode=None) -> List:
         return get_camb_role()
 
     if tts_type == tts.CLONE_VOICE_TTS:
-        _list = params.get("clone_voicelist",'').split(',')
+        _list = str(params.get("clone_voicelist",'')).split(',')
         return _list
 
     if tts_type == tts.CHATTTS:
