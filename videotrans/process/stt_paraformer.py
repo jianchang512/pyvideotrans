@@ -4,7 +4,7 @@
 # 成功，第一个值存在需要的返回值，不需要时返回True，第二个值为None
 import json, traceback
 from pathlib import Path
-from videotrans.configure.config import logger,ROOT_DIR
+from videotrans.configure.config import logger,ROOT_DIR,tr
 
 
 def paraformer(
@@ -69,7 +69,7 @@ def paraformer(
         if speaker_list:
             Path(f'{cache_folder}/speaker.json').write_text(json.dumps(speaker_list), encoding='utf-8')
         if not raw:
-            return False, "No STT result"
+            return False, tr("No speech was detected")
         Path(kw.get("out_json")).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
         return True, None
     except BaseException as e:

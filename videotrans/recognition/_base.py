@@ -101,7 +101,7 @@ class BaseRecogn(BaseCon):
             if not res:
                 from videotrans.configure.excepts import SpeechToTextError
                 raise SpeechToTextError(
-                    tr('No speech was detected, please make sure there is human speech in the selected audio/video and that the language is the same as the selected one.'))
+                    tr('No speech was detected'))
             if self.recogn2pass:
                 return res
             return self._post_fix(res)

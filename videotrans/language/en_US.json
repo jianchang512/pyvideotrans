@@ -197,7 +197,7 @@
   "No reference audio {} exists": "Reference audio {} not found",
   "No result, no need to save": "No translation output to save",
   "No select videos": "No videos selected",
-  "No speech was detected, please make sure there is human speech in the selected audio/video and that the language is the same as the selected one.": "No speech detected. Please verify media contains audible speech matching the selected language.",
+  "No speech was detected": "No speech detected. Please verify media contains audible speech matching the selected language.",
   "No subtitles required": "No subtitles available for dubbing",
   "No valid audio address or base64 audio data returned": "No valid audio URL or Base64 data returned",
   "No valid audio address returned": "No valid audio URL returned",

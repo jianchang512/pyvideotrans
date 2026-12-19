@@ -123,7 +123,7 @@ def qwen3asr_fun(
         reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
         raws = reseg_fun(texts=texts, language="zh" if language in ["Chinese", "Cantonese", "Japanese", "Korean"] else 'en', max_speech_ms=max_speech_ms, min_speech_ms=min_speech_ms, logs_file=logs_file,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
         if not raws:
-            return False,"No STT result"
+            return False,tr("No speech was detected")
         Path(kw.get("out_json")).write_text(json.dumps(raws,ensure_ascii=False),encoding="utf-8")
         return True, None
     except BaseException as e:

@@ -5,7 +5,7 @@
 import json, traceback
 from pathlib import Path
 from videotrans.configure._paths import TEMP_ROOT,ROOT_DIR
-from videotrans.configure.config import logger
+from videotrans.configure.config import logger,tr
 
 
 def faster_whisper(
@@ -149,7 +149,7 @@ def faster_whisper(
                 compression_ratio_threshold=compression_ratio_threshold,
                 initial_prompt=prompt
             )
-            msg=f"No human voice detected. Please confirm that human speech is present in the original file. [{info.duration_after_vad=}s].\n{_kw=}\n{info=}"
+            msg=tr("No speech was detected")+f"[{info.duration_after_vad=}s]\n{_kw=}\n{info=}"
             logger.error(msg)
             return False, msg
         recogn2_max_speech,recogn2_min_speech=kw.get('recogn2_max_speech'), kw.get('recogn2_min_speech')
@@ -157,7 +157,6 @@ def faster_whisper(
             logger.debug(f'进入二次识别重新断句:{recogn2_min_speech=},{recogn2_max_speech=},{info.language=}')
             raws = resegment2(texts=texts, language=info.language, max_speech_ms=recogn2_max_speech,
                                min_speech_ms=recogn2_min_speech, logs_file=logs_file)
-            logger.debug(f'二次识别断句完成')
         else:
             reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
             raws = reseg_fun(texts=texts, language=info.language, max_speech_ms=max_speech_ms,min_speech_ms=min_speech_ms, logs_file=logs_file,no_resegment=no_resegment,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
@@ -165,12 +164,10 @@ def faster_whisper(
             logger.debug('由字级时间戳重新断句完毕' if not no_resegment else '未重新断句，直接使用 faster-whisper 模型返回句子')
         if not raws:
             logger.error(f'重新断句失败，原始结果:{texts=}')
-            return False,f"re-segment result is empty, original result: {texts[:2]}..."
+            return False,f'{tr("No speech was detected")}: {texts[:2]}...'
         if jianfan and raws:
             for it in raws:
                 it['text'] = zhconv.convert(it['text'], 'zh-hans')
-        if not raws:
-            return False,"No STT result"
         Path(kw.get("out_json")).write_text(json.dumps(raws,ensure_ascii=False),encoding="utf-8")
         return True, None
     except BaseException as e:

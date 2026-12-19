@@ -197,7 +197,7 @@
   "No reference audio {} exists": "不存在參考音訊 {}",
   "No result, no need to save": "沒有翻譯結果，無需儲存",
   "No select videos": "尚未選擇影片",
-  "No speech was detected, please make sure there is human speech in the selected audio/video and that the language is the same as the selected one.": "沒有辨識到任何說話聲,請確認所選影音中是否包含人類說話聲，以及說話語言是否同所選一致",
+  "No speech was detected": "沒有辨識到任何說話聲,請確認所選影音中是否包含人類說話聲，以及說話語言是否同所選一致",
   "No subtitles required": "沒有需要配音的字幕",
   "No valid audio address or base64 audio data returned": "未返回有效音訊地址或音訊base64資料",
   "No valid audio address returned": "未返回有效音訊地址",

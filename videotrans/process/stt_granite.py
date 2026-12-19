@@ -4,7 +4,7 @@
 # 成功，第一个值存在需要的返回值，不需要时返回True，第二个值为None
 import json, traceback
 from pathlib import Path
-from videotrans.configure.config import logger as vt_logger
+from videotrans.configure.config import logger as vt_logger,tr
 from videotrans.process._stt_utils import _write_log
 
 
@@ -67,7 +67,7 @@ def granite_asr(
             _write_log(logs_file, json.dumps({"type": "logs", "text": f"Subtitles {i + 1}/{total}..."}))
 
         if not raws:
-            return False, "No STT result"
+            return False, tr("No speech was detected")
         Path(kw.get("out_json")).write_text(json.dumps(raws, ensure_ascii=False), encoding="utf-8")
         return True, None
     except Exception as e:
