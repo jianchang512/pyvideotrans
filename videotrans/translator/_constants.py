@@ -65,8 +65,9 @@ ATMOROUTER_INDEX = 44
 MORSE_INDEX = 45
 OPENDESIGNGO_INDEX = 46
 IMPACTRELAY_INDEX = 47
-AIRUB_INDEX = 49
 ATLARA_INDEX = 48
+AIRUB_INDEX = 49
+RUAPI_INDEX = 50
 
 # AI 翻译渠道
 AI_TRANS_CHANNELS = [
@@ -107,8 +108,9 @@ AI_TRANS_CHANNELS = [
     MORSE_INDEX,
     OPENDESIGNGO_INDEX,
     IMPACTRELAY_INDEX,
-    AIRUB_INDEX,
     ATLARA_INDEX,
+    AIRUB_INDEX,    
+    RUAPI_INDEX,
 ]
 
 SHOW_MODEL_LIST=AI_TRANS_CHANNELS
@@ -308,6 +310,10 @@ ID_NAME_DICT = {
                                        key_name="impactrelay_key",
                                        win="impactrelay",
                                        imp="._impactrelay"),
+    RUAPI_INDEX: ChannelProvider("RuAPI",
+                                 key_name="ruapi_key",
+                                 win="ruapi",
+                                 imp="._ruapi"),
     AIRUB_INDEX: ChannelProvider("airub",
                                  key_name="airub_key",
                                  win="airub",

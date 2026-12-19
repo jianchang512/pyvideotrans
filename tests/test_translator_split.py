@@ -241,6 +241,16 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[IMPACTRELAY_INDEX].imp == "._impactrelay"
 
 
+    def test_ruapi_index(self):
+        from videotrans.translator import RUAPI_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert RUAPI_INDEX == 50
+        assert RUAPI_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[RUAPI_INDEX].name == "RuAPI"
+        assert ID_NAME_DICT[RUAPI_INDEX].key_name == "ruapi_key"
+        assert ID_NAME_DICT[RUAPI_INDEX].win == "ruapi"
+        assert ID_NAME_DICT[RUAPI_INDEX].imp == "._ruapi"
+
+
     def test_airub_index(self):
         from videotrans.translator import AIRUB_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
         assert AIRUB_INDEX == 49

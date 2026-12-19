@@ -426,7 +426,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, AIRUB_MODELS, ATLARA_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, AIRUB_MODELS, ATLARA_MODELS, RUAPI_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -449,7 +449,12 @@ _default["impactrelay"] = {
     "impactrelay_max_token": 16384,
 }
 
-
+_default["ruapi"] = {
+    # ruapi.ai
+    "ruapi_key": "",
+    "ruapi_model": RUAPI_MODELS.split(',')[0],
+    "ruapi_max_token": 16384,
+}
 _default["airub"] = {
     # airub.ru
     "airub_key": "",

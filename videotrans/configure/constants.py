@@ -216,6 +216,8 @@ OPENDESIGNGO_MODELS = "deepseek-v4.1-flash,deepseek-v4.1-flash-eco,deepseek-v4-p
 # Chat model ids from GET https://api.atlara.ai/v1/models (2026-12-12); ids are case-sensitive.
 ATLARA_MODELS = "DeepSeek-V4.1-Flash,GLM-5.3,qwen/qwen3.8-27b,claude-haiku-5.5,gpt-6-luna,sonnet-5.5,gpt-sol-6.2"
 IMPACTRELAY_MODELS = "deepseek-v4.1-flash-free,qwen3.8-27b-free,gpt-6-luna,gpt-6.1-terra,claude-haiku-5-5,gemini-3.5-flash-lite,gemini-3.8-flash,grok-4.7,claude-sonnet-5-5,gpt-6.2-sol"
+# Model ids from https://www.ruapi.ai/pricing?lng=en (2026-12-15).
+RUAPI_MODELS = "deepseek-flash,claude-haiku-5-5,gpt-6-luna,gemini-3.8-flash,claude-sonnet-5-5,gpt-6.2-sol,deepseek-v4-pro,qwen4-max"
 # Chat Completions model ids listed at https://airub.ru/models (gpt-5.4 is Responses-only, so it is left out).
 AIRUB_MODELS = "gpt-5.4-mini,gpt-5.5,gpt-5.6-terra,gpt-5.6-sol,gpt-6-sol,gpt-6.2-sol,gpt-6.2-astra,claude-haiku-5-5,claude-sonnet-5-5,claude-opus-5-5,claude-fable-5-2,claude-sonnet-5,claude-opus-5,gemini-4-argon,grok-4.7"
 WORLDROUTER_MODELS = "deepseek-v4-flash,gpt-5.4-mini,gpt-5.4,claude-sonnet-4-6,claude-fable-5,claude-fable-5-1,claude-haiku-4-5,claude-haiku-5-5,claude-opus-4-6,claude-opus-4-7,claude-opus-4-8,claude-opus-5,claude-opus-5-5,claude-sonnet-5,claude-sonnet-5-5,deepseek-v3.2,deepseek-v4-pro,deepseek-v4-1-flash,ernie-5.0,glm-4.5-air,glm-4.6,glm-4.7,glm-4.7-flash,glm-5,glm-5.1,glm-5.2,glm-5.3,glm-5.3-flash,gpt-5.4-nano,gpt-5.4-pro,gpt-5.5,gpt-5.6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-6-astra,gpt-6-luna,gpt-6-sol,gpt-6.1-sol,gpt-6.1-terra,kimi-k2.6,kimi-k2.7-code,kimi-k3,MiniMax-M2.5,MiniMax-M2.7,MiniMax-M2.7-highspeed,MiniMax-M3"
