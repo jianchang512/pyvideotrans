@@ -216,6 +216,8 @@ OPENDESIGNGO_MODELS = "deepseek-v4.1-flash,deepseek-v4.1-flash-eco,deepseek-v4-p
 # Chat model ids from GET https://api.atlara.ai/v1/models (2026-12-12); ids are case-sensitive.
 ATLARA_MODELS = "DeepSeek-V4.1-Flash,GLM-5.3,qwen/qwen3.8-27b,claude-haiku-5.5,gpt-6-luna,sonnet-5.5,gpt-sol-6.2"
 IMPACTRELAY_MODELS = "deepseek-v4.1-flash-free,qwen3.8-27b-free,gpt-6-luna,gpt-6.1-terra,claude-haiku-5-5,gemini-3.5-flash-lite,gemini-3.8-flash,grok-4.7,claude-sonnet-5-5,gpt-6.2-sol"
+# Provider-pinned ids from GET https://api.hopscotchlabs.ai/v1/models (2026-12-17; listing needs a key).
+HOPSCOTCH_MODELS = "z-ai/glm-5.3,google-aistudio/gemini-4-neon,google-aistudio/gemini-3.8-flash,anthropic/claude-haiku-4-5-20251001"
 # Model ids from https://www.ruapi.ai/pricing?lng=en (2026-12-15).
 RUAPI_MODELS = "deepseek-flash,claude-haiku-5-5,gpt-6-luna,gemini-3.8-flash,claude-sonnet-5-5,gpt-6.2-sol,deepseek-v4-pro,qwen4-max"
 # Chat Completions model ids listed at https://airub.ru/models (gpt-5.4 is Responses-only, so it is left out).

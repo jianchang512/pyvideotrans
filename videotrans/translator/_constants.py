@@ -68,6 +68,7 @@ IMPACTRELAY_INDEX = 47
 ATLARA_INDEX = 48
 AIRUB_INDEX = 49
 RUAPI_INDEX = 50
+HOPSCOTCH_INDEX = 51
 
 # AI 翻译渠道
 AI_TRANS_CHANNELS = [
@@ -108,6 +109,7 @@ AI_TRANS_CHANNELS = [
     MORSE_INDEX,
     OPENDESIGNGO_INDEX,
     IMPACTRELAY_INDEX,
+    HOPSCOTCH_INDEX,
     ATLARA_INDEX,
     AIRUB_INDEX,    
     RUAPI_INDEX,
@@ -310,18 +312,22 @@ ID_NAME_DICT = {
                                        key_name="impactrelay_key",
                                        win="impactrelay",
                                        imp="._impactrelay"),
-    RUAPI_INDEX: ChannelProvider("RuAPI",
-                                 key_name="ruapi_key",
-                                 win="ruapi",
-                                 imp="._ruapi"),
-    AIRUB_INDEX: ChannelProvider("airub",
-                                 key_name="airub_key",
-                                 win="airub",
-                                 imp="._airub"),
     ATLARA_INDEX: ChannelProvider("Atlara",
                                   key_name="atlara_key",
                                   win="atlara",
                                   imp="._atlara"),
+    AIRUB_INDEX: ChannelProvider("airub",
+                                 key_name="airub_key",
+                                 win="airub",
+                                 imp="._airub"),
+    RUAPI_INDEX: ChannelProvider("RuAPI",
+                                 key_name="ruapi_key",
+                                 win="ruapi",
+                                 imp="._ruapi"),
+    HOPSCOTCH_INDEX: ChannelProvider("Hopscotch",
+                                     key_name="hopscotch_key",
+                                     win="hopscotch",
+                                     imp="._hopscotch"),
 }
 
 # 菜单--工具/选项--高级选项-通用设置--LLM纠错所用渠道的显示数据
