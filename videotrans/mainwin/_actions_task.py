@@ -235,6 +235,23 @@ class WinActionTaskMixin:
             self.main.startbtn.setDisabled(True)
             self.main.startbtn.setStyleSheet("""color:#ff0000""")
             return
+        if d['type'] == 'refresh_translation_models':
+            from videotrans.translator import get_model_list
+            channel = int(d['text'])
+            models, selected = get_model_list(translate_type=channel)
+            for form, selector in ((self.main, 'translate_type'),
+                                   (app_cfg.child_forms.get('fn_fanyisrt'), 'fanyi_translate_type')):
+                if form is None or getattr(form, selector).currentIndex() != channel:
+                    continue
+                combo = form.translate_model_name
+                combo.clear()
+                combo.addItems(models or [])
+                if selected:
+                    combo.setCurrentText(selected)
+                else:
+                    combo.setCurrentIndex(-1)
+                combo.setVisible(bool(models))
+            return
         if d['type'] == 'refreshtts':
             currentIndex = self.main.tts_type.currentIndex()
             if currentIndex > 0:

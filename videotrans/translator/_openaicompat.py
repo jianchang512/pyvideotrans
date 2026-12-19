@@ -1,24 +1,79 @@
 # -*- coding: utf-8 -*-
+import html
 import logging
 import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List
-from openai import OpenAI, NotFoundError, AuthenticationError, PermissionDeniedError,BadRequestError,APIConnectionError,APIError
+import httpx
+from openai import OpenAI, NotFoundError, AuthenticationError, PermissionDeniedError, BadRequestError, APIConnectionError, APIError
 from tenacity import before_log, retry_if_not_exception_type, wait_fixed, stop_after_attempt, after_log, retry
 
+from videotrans.configure._redact import redact
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopTask
 from videotrans.configure.config import logger, settings, ROOT_DIR, tr
 
 from videotrans.task.taskcfg import SrtItem
 from videotrans.translator._base import BaseTrans
 from videotrans.util._srt_parse import get_subtitle_from_srt, ms_to_time_string
-from videotrans.util.help_misc import  get_tanslate_type
+from videotrans.util.help_misc import get_tanslate_type
+
+_OPENAI_CLS = OpenAI
+_PERMANENT_STATUS_CODES = frozenset({301, 302, 303, 307, 308, 400, 401, 402, 403, 404, 422})
+
+
+def _new_http_client(**kwargs):
+    """Build an HTTP client that refuses redirects so Bearer credentials and
+    subtitle payloads are never replayed to another endpoint or scheme."""
+    kwargs.setdefault("follow_redirects", False)
+    return httpx.Client(**kwargs)
+
+
+def _sanitize_error_text(text: str, api_key: str = "") -> str:
+    cleaned = str(text or "")
+    secret = (api_key or "").strip()
+    if secret:
+        cleaned = cleaned.replace(secret, "***")
+    return redact(cleaned)
+
+
+def _format_api_error(exc: BaseException, api_key: str = "") -> str:
+    status = getattr(exc, "status_code", None)
+    body = getattr(exc, "body", None)
+    raw = ""
+    if isinstance(body, dict):
+        nested = body.get("error")
+        err_dict = nested if isinstance(nested, dict) else None
+        code = body.get("code") or (err_dict.get("code") if err_dict else None)
+        msg = body.get("message") or (err_dict.get("message") if err_dict else None)
+        if not msg and isinstance(nested, str):
+            msg = nested
+        if not msg and isinstance(body.get("detail"), str):
+            msg = body.get("detail")
+        if code and msg and str(code) not in str(msg):
+            raw = f"{code}: {msg}"
+        elif msg:
+            raw = str(msg)
+        elif code:
+            raw = str(code)
+    elif isinstance(body, str) and body.strip():
+        lower = body.lower()
+        if "<html" in lower or "<!doctype" in lower:
+            title_match = re.search(r"<title[^>]*>(.*?)</title>", body, flags=re.I | re.S)
+            snippet = title_match.group(1) if title_match else re.sub(r"<[^>]+>", " ", body)
+            snippet = re.sub(r"\s+", " ", html.unescape(snippet)).strip()[:200]
+            raw = f"HTTP {status}: {snippet}" if status and str(status) not in snippet else (snippet or f"HTTP {status}")
+        else:
+            raw = re.sub(r"\s+", " ", body).strip()[:300]
+    if not raw:
+        raw = getattr(exc, "message", "") or str(exc) or (f"HTTP {status}" if status else "API error")
+    return _sanitize_error_text(raw, api_key)
 
 
 @dataclass(repr=False)
 class OpenAICampat(BaseTrans):
+    use_responses_api: bool = False
 
     def __post_init__(self):
         super().__post_init__()
@@ -29,21 +84,37 @@ class OpenAICampat(BaseTrans):
             logger.error(f'当前渠道{self.ainame}设置的最大输出tokens错误，应填写整数，实际填写的是`{self.max_tokens}`\n{e}')
             self.max_tokens=8192
 
+    def _use_responses_api(self) -> bool:
+        return bool(
+            getattr(self, "use_responses_api", False)
+            or (self.ainame == "chatgpt" and self.api_url.rstrip("/").lower().endswith("/responses"))
+        )
+
     def _create_completion(self, kwargs):
         """Issue the chat completion. Overridable so channels can swap the
         transport (e.g. the LiteLLM channel routes through the litellm SDK)
         while reusing the shared prompt building, parsing and error handling.
         """
+        if OpenAI is _OPENAI_CLS:
+            with _new_http_client() as http_client:
+                model = OpenAI(api_key=self.api_key, base_url=self.api_url, http_client=http_client)
+                return model.chat.completions.create(**kwargs, extra_body=self.extra_body)
         model = OpenAI(api_key=self.api_key, base_url=self.api_url)
         return model.chat.completions.create(**kwargs, extra_body=self.extra_body)
 
     def _create_responses(self, kwargs):
-        """Issue the chat completion. Overridable so channels can swap the
-        transport (e.g. the LiteLLM channel routes through the litellm SDK)
-        while reusing the shared prompt building, parsing and error handling.
+        """Issue the Responses API request. Overridable so channels can swap the
+        transport while reusing the shared prompt building, parsing and error handling.
         """
-        client = OpenAI(api_key=self.api_key, base_url=self.api_url[:-10])
-        logger.debug(f'使用响应式端点(responses):{self.api_url[:-10]}')
+        base_url = self.api_url.rstrip("/")
+        if base_url.lower().endswith("/responses"):
+            base_url = base_url[:-10]
+        logger.debug(f'使用响应式端点(responses):{base_url}')
+        if OpenAI is _OPENAI_CLS:
+            with _new_http_client() as http_client:
+                client = OpenAI(api_key=self.api_key, base_url=base_url, http_client=http_client)
+                return client.responses.create(**kwargs)
+        client = OpenAI(api_key=self.api_key, base_url=base_url)
         return client.responses.create(**kwargs)
 
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(2), before=before_log(logger, logging.INFO),after=after_log(logger, logging.INFO))
@@ -77,14 +148,20 @@ class OpenAICampat(BaseTrans):
                     'content': self._get_prompt(data,prev_text,next_text)
                 },
             ]
-            if self.ainame =='chatgpt' and self.api_url.endswith('/responses'):
+            if self._use_responses_api():
                 kwargs["instructions"]=message[0]['content']
                 kwargs["input"]=message[1]['content']
                 kwargs["max_output_tokens"]=int(self.max_tokens)
                 if self.reasoning_effort:
                     kwargs["reasoning"]={"effort":self.reasoning_effort}
                 response = self._create_responses(kwargs)
-                result = response.output_text
+                resp_status = getattr(response, "status", None)
+                if resp_status is not None and resp_status != "completed":
+                    raise StopTask(
+                        f"[{self.ainame}] Incomplete response (status={resp_status}). "
+                        "Increase maximum output tokens or reduce subtitle batch size."
+                    )
+                result = (getattr(response, "output_text", None) or "").strip()
             else:
                 # 针对 openai 官方或 GPT模型，使用 max_completion_tokens 参数，其他第三方使用 max_tokens 参数
                 if "api.openai.com" in self.api_url or (self.ainame=='chatgpt' and re.match(r'^(gpt|o\d)', self.model_name, flags=re.I)):
@@ -97,24 +174,55 @@ class OpenAICampat(BaseTrans):
 
                 kwargs["messages"]=message
                 response = self._create_completion(kwargs)
-                result = (response.choices[0].message.content or "").strip()
+                choices = getattr(response, "choices", None)
+                if not choices:
+                    raise StopTask(response)
+                choice = choices[0]
+                if getattr(choice, "finish_reason", None) == "length":
+                    raise StopTask(
+                        f"[{self.ainame}] Output token limit reached (finish_reason=length). "
+                        "Increase maximum output tokens or reduce subtitle batch size."
+                    )
+                result = (getattr(choice.message, "content", None) or "").strip()
             if not result:
                 raise StopTask(response)
-            result = re.sub(r'<think>(.*?)</think>', '', result, flags=re.I | re.S)
-            match = re.search(r'<TRANSLATED_TEXT>(.*?)</TRANSLATED_TEXT>', result, flags=re.S | re.I)
+            result = re.sub(r'<think>(.*?)</think>', '', result, flags=re.I | re.S).strip()
+            match = re.search(r'<(TRANSLATED?_TEXT)>(.*?)</\1>', result, flags=re.S | re.I)
             if match:
-                return match.group(1)
-            return result.strip()
+                return match.group(2).strip()
+            fence = re.fullmatch(r'```(?:srt|plaintext|text)?[ \t]*\r?\n(.*?)\r?\n```', result, flags=re.S | re.I)
+            if fence:
+                return fence.group(1).strip()
+            return result
         except APIConnectionError as e:
-            raise StopTask(f'[{self.ainame}] {tr("Unable to connect to API",self.api_url)}\n{e.message}') from e
+            _msg = _sanitize_error_text(getattr(e, "message", "") or str(e), self.api_key)
+            raise StopTask(f'[{self.ainame}] {tr("Unable to connect to API",self.api_url)}\n{_msg}') from None
         except (NotFoundError,AuthenticationError,PermissionDeniedError,BadRequestError) as e:
             for key in ('messages', 'instructions', 'input'):
                 kwargs.pop(key, None)
-            _msg=(e.body.get('message') if e.body else e.message) or str(e)
-            raise StopTask(f'{_msg}\n{self.api_url}\n{kwargs}\n{self.extra_body}') from e
-        except APIError as e: 
-            if re.search(r"insufficient.*?balance",e.message,flags=re.I):
-                raise StopTask(tr('The server returned an error message: Insufficient balance',get_tanslate_type(self.translate_type),self.api_url))
+            _msg = _format_api_error(e, self.api_key)
+            raise StopTask(f'{_msg}\n{self.api_url}\n{kwargs}\n{self.extra_body}') from None
+        except APIError as e:
+            status = getattr(e, "status_code", None)
+            _msg = _format_api_error(e, self.api_key)
+            if status in (301, 302, 303, 307, 308):
+                raise StopTask(
+                    f"[{self.ainame}] Refused HTTP {status} redirect from {self.api_url} to protect API credentials."
+                ) from None
+            if status == 402 or re.search(r"insufficient.*?balance", _msg, flags=re.I):
+                raise StopTask(
+                    tr('The server returned an error message: Insufficient balance', get_tanslate_type(self.translate_type), self.api_url)
+                ) from None
+            if status in _PERMANENT_STATUS_CODES:
+                for key in ('messages', 'instructions', 'input'):
+                    kwargs.pop(key, None)
+                raise StopTask(f'{_msg}\n{self.api_url}\n{kwargs}\n{self.extra_body}') from None
+            e.message = _msg
+            if getattr(e, "body", None) is not None and not isinstance(e.body, dict):
+                e.body = {"message": _msg}
+            elif isinstance(getattr(e, "body", None), dict) and self.api_key and self.api_key in str(e.body):
+                e.body = {"message": _msg}
+            e.args = (_msg,)
             raise
             
 
@@ -155,7 +263,7 @@ class OpenAICampat(BaseTrans):
                     'content': f"""```srt\n{srt}\n```"""
                 }
             ]
-            if self.ainame =='chatgpt' and self.api_url.endswith('/responses'):
+            if self._use_responses_api():
                 response_kwargs={
                     "model":self.model_name,
                     "temperature":self.temperature,
