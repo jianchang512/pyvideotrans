@@ -180,7 +180,7 @@ def resegment2(*,texts: List[Dict[str, Any]], language: str, max_speech_ms: int,
         end_ms = int(chunk[-1]['end_ms'])
         start_raw = format_srt_time(start_ms)
         end_raw = format_srt_time(end_ms)
-        srt_output.append(SrtItem(**{
+        srt_output.append({
             "line": idx + 1,
             "text": text,
             "start_time": start_ms,
@@ -188,7 +188,7 @@ def resegment2(*,texts: List[Dict[str, Any]], language: str, max_speech_ms: int,
             "startraw": start_raw,
             "endraw": end_raw,
             "time": f"{start_raw} --> {end_raw}"
-        }))
+        })
     return srt_output
 
 
@@ -201,7 +201,7 @@ no_resegment: 如果存在不重新断句 no_resegment.txt ,则直接返回模�
 
 
 def resegment_for_clone(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, logs_file=None,
-                        no_resegment=False, words_file=None) -> List[SrtItem]:
+                        no_resegment=False, words_file=None) -> List:
     if not texts: return []
     _write_log(logs_file, json.dumps({"type": "logs", "text": f'Resegment:start'}))
     all_words = _get_words(texts)
@@ -339,7 +339,7 @@ def resegment_for_clone(*, texts, language='en', max_speech_ms=6000, min_speech_
         start_raw = format_srt_time(start_ms)
         end_raw = format_srt_time(end_ms)
         print(f'regsegment:{(end_ms - start_ms) / 1000.0}s')
-        srt_output.append(SrtItem(**{
+        srt_output.append({
             "line": idx + 1,
             "text": text,
             "start_time": start_ms,
@@ -347,7 +347,7 @@ def resegment_for_clone(*, texts, language='en', max_speech_ms=6000, min_speech_
             "startraw": start_raw,
             "endraw": end_raw,
             "time": f"{start_raw} --> {end_raw}"
-        }))
+        })
     _write_log(logs_file, json.dumps({"type": "logs", "text": f'Resegment:ended'}))
     return srt_output
 
@@ -355,7 +355,7 @@ def resegment_for_clone(*, texts, language='en', max_speech_ms=6000, min_speech_
 # 不用于克隆，不严格限制最短时长，允许短于 min_speech_ms
 # words_file: 保留字级时间戳数据，用于单视频模式+说话人分离时重新断句
 def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, logs_file=None, no_resegment=False,
-              words_file=None) -> List[SrtItem]:
+              words_file=None) -> List:
     if not texts: return []
     _write_log(logs_file, json.dumps({"type": "logs", "text": f'Resegment:start'}))
     all_words = _get_words(texts)
@@ -470,7 +470,7 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
         start_raw = format_srt_time(start_ms)
         end_raw = format_srt_time(end_ms)
         print(f'regsegment:{(end_ms - start_ms) / 1000.0}s')
-        srt_output.append(SrtItem(**{
+        srt_output.append({
             "line": idx + 1,
             "text": text,
             "start_time": start_ms,
@@ -478,7 +478,7 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
             "startraw": start_raw,
             "endraw": end_raw,
             "time": f"{start_raw} --> {end_raw}"
-        }))
+        })
     _write_log(logs_file, json.dumps({"type": "logs", "text": f'Resegment:ended'}))
     return srt_output
 

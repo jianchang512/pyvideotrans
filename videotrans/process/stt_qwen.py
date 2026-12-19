@@ -50,7 +50,8 @@ def qwen3asr_fun(
                 
                 _write_log(logs_file, json.dumps({"type": "subtitle", "text": "\n".join([it['text'] for it in it_list])}))
 
-            return srts, None
+            Path(kw.get("out_json")).write_text(json.dumps(srts,ensure_ascii=False),encoding="utf-8")
+            return True, None
             
         
 
@@ -120,8 +121,11 @@ def qwen3asr_fun(
         if not texts[0]['words']:
             return False,f'{tr("Text alignment failed")}'
         reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
-        srts = reseg_fun(texts=texts, language="zh" if language in ["Chinese", "Cantonese", "Japanese", "Korean"] else 'en', max_speech_ms=max_speech_ms, min_speech_ms=min_speech_ms, logs_file=logs_file,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
-        return srts, None
+        raws = reseg_fun(texts=texts, language="zh" if language in ["Chinese", "Cantonese", "Japanese", "Korean"] else 'en', max_speech_ms=max_speech_ms, min_speech_ms=min_speech_ms, logs_file=logs_file,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
+        if not raws:
+            return False,"No STT result"
+        Path(kw.get("out_json")).write_text(json.dumps(raws,ensure_ascii=False),encoding="utf-8")
+        return True, None
     except BaseException as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'

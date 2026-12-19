@@ -99,7 +99,9 @@ def openai_whisper(
             for it in raws:
                 it['text'] = zhconv.convert(it['text'], 'zh-hans')
         logger.debug('由字级时间戳重新断句完毕' if not no_resegment else '未重新断句，直接使用 whisper 模型返回句子')
-        return raws, None
+
+        Path(kw.get("out_json")).write_text(json.dumps(raws, ensure_ascii=False), encoding="utf-8")
+        return True, None
     except BaseException as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'
