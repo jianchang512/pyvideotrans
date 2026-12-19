@@ -240,7 +240,62 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[IMPACTRELAY_INDEX].win == "impactrelay"
         assert ID_NAME_DICT[IMPACTRELAY_INDEX].imp == "._impactrelay"
 
+    def test_topxai_index(self):
+        from videotrans.translator import TOPXAI_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert TOPXAI_INDEX == 54
+        assert TOPXAI_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[TOPXAI_INDEX].name == "TopxAI"
+        assert ID_NAME_DICT[TOPXAI_INDEX].key_name == "topxai_key"
+        assert ID_NAME_DICT[TOPXAI_INDEX].win == "topxai"
+        assert ID_NAME_DICT[TOPXAI_INDEX].imp == "._topxai"
+
         
+
+    def test_infer_index(self):
+        from videotrans.translator import INFER_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert INFER_INDEX == 52
+        assert INFER_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[INFER_INDEX].name == "Infer"
+        assert ID_NAME_DICT[INFER_INDEX].key_name == "infer_key"
+        assert ID_NAME_DICT[INFER_INDEX].win == "infer"
+        assert ID_NAME_DICT[INFER_INDEX].imp == "._infer"
+
+    def test_hopscotch_index(self):
+        from videotrans.translator import HOPSCOTCH_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert HOPSCOTCH_INDEX == 51
+        assert HOPSCOTCH_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[HOPSCOTCH_INDEX].key_name == "hopscotch_key"
+
+
+    def test_ruapi_index(self):
+        from videotrans.translator import RUAPI_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert RUAPI_INDEX == 50
+        assert RUAPI_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[RUAPI_INDEX].name == "RuAPI"
+        assert ID_NAME_DICT[RUAPI_INDEX].key_name == "ruapi_key"
+        assert ID_NAME_DICT[RUAPI_INDEX].win == "ruapi"
+        assert ID_NAME_DICT[RUAPI_INDEX].imp == "._ruapi"
+
+
+    def test_airub_index(self):
+        from videotrans.translator import AIRUB_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert AIRUB_INDEX == 49
+        assert AIRUB_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[AIRUB_INDEX].name == "airub"
+        assert ID_NAME_DICT[AIRUB_INDEX].key_name == "airub_key"
+        assert ID_NAME_DICT[AIRUB_INDEX].win == "airub"
+        assert ID_NAME_DICT[AIRUB_INDEX].imp == "._airub"
+
+    def test_atlara_index(self):
+        from videotrans.translator import ATLARA_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert ATLARA_INDEX == 48
+        assert ATLARA_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[ATLARA_INDEX].name == "Atlara"
+        assert ID_NAME_DICT[ATLARA_INDEX].key_name == "atlara_key"
+        assert ID_NAME_DICT[ATLARA_INDEX].win == "atlara"
+        assert ID_NAME_DICT[ATLARA_INDEX].imp == "._atlara"
+
+                
     def test_infistar_index(self):
         from videotrans.translator import INFISTAR_INDEX, AI_TRANS_CHANNELS
         assert INFISTAR_INDEX == 28

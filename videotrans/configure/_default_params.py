@@ -6,6 +6,7 @@ from typing import Dict, Any
 
 from videotrans.configure.constants import (
     GEMINI_TTS_MODELS,
+    BF16_MODELS,
     XIAOMI_TTS_MODELS, ELEVENLABS_TTS_MODELS,
     MINIMAXI_TTS_MODELS,
     SILICONFLOW_TTS_MODELS, OPENROUTER_TTS_MODELS, OPENAIRECOGNAPI_MODELS,
@@ -54,6 +55,10 @@ _default = {
         "bailian_model": BAILIAN_MODELS.split(',')[0],
         "bailian_tts_model": "qwen3-tts-flash",
         "bailian_reasoning_effort":"none"
+    },
+    "bf16": {
+        "bf16_key": "",
+        "bf16_model": BF16_MODELS.split(',')[0],
     },
     "chatgpt": {
         # openai chatgpt
@@ -426,7 +431,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS, INFER_MODELS, HOPSCOTCH_MODELS, AIRUB_MODELS, ATLARA_MODELS, RUAPI_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -449,9 +454,47 @@ _default["impactrelay"] = {
     "impactrelay_max_token": 16384,
 }
 
+_default["topxai"] = {
+    # api.topxai.xyz
+    "topxai_key": "",
+    "topxai_model": TOPXAI_MODELS.split(',')[0],
+    "topxai_max_token": 16384,
+}
+_default["hopscotch"] = {
+    # hopscotchlabs.ai
+    "hopscotch_key": "",
+    "hopscotch_model": HOPSCOTCH_MODELS.split(',')[0],
+    "hopscotch_max_token": 16384,
+}
+_default["ruapi"] = {
+    # ruapi.ai
+    "ruapi_key": "",
+    "ruapi_model": RUAPI_MODELS.split(',')[0],
+    "ruapi_max_token": 16384,
+}
+_default["airub"] = {
+    # airub.ru
+    "airub_key": "",
+    "airub_model": AIRUB_MODELS.split(',')[0],
+    "airub_max_token": 16384,
+}
+_default["atlara"] = {
+    # atlara.ai
+    "atlara_key": "",
+    "atlara_model": ATLARA_MODELS.split(',')[0],
+    "atlara_max_token": 16384,
+}
+
 _default["lokutor"] = {
     # lokutor.com tts
     "lokutor_key": "",
+}
+
+_default["infer"] = {
+    # infer.flow7.org
+    "infer_key": "",
+    "infer_model": INFER_MODELS.split(',')[0],
+    "infer_max_token": 16384,
 }
 
 

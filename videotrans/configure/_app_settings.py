@@ -10,6 +10,7 @@ from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure._logging import _write_with_retry
 from videotrans.configure.constants import (
     CHATTTS_ROLES,
+    BF16_MODELS,
     OPENAIRECOGNAPI_MODELS,
      MINIMAX_MODELS,
     XIAOMI_MODELS,  AI302_MODELS, BAILIAN_MODELS, CHATGPT_MODELS, AZURE_MODELS, LOCALLLM_MODELS,
@@ -119,8 +120,7 @@ class AppSettings:
 
     @staticmethod
     def _models_dict():
-        from videotrans.configure.constants import CLOUDGPU_MODELS, STANDARDCOMPUTE_MODELS, UBERLLM_MODELS, REQUESTY_MODELS, TRUSTEDROUTER_MODELS, OPENLLM_MODELS, AIGROW_MODELS, TEAMOROUTER_MODELS, ONOMEO_MODELS, ATMOROUTER_MODELS, LLMTR_MODELS, STRAITLY_MODELS, MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS
-
+        from videotrans.configure.constants import CLOUDGPU_MODELS, STANDARDCOMPUTE_MODELS, UBERLLM_MODELS, REQUESTY_MODELS, TRUSTEDROUTER_MODELS, OPENLLM_MODELS, AIGROW_MODELS, TEAMOROUTER_MODELS, ONOMEO_MODELS, ATMOROUTER_MODELS, LLMTR_MODELS, STRAITLY_MODELS, MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS, INFER_MODELS, HOPSCOTCH_MODELS, RUAPI_MODELS, AIRUB_MODELS, ATLARA_MODELS
         # 存储用于在设置界面手动填写的、用于供选择当前使用的n个模型，一般用于文本生成模型
         return {
             "ai302_model": AI302_MODELS,
@@ -128,6 +128,7 @@ class AppSettings:
             "atlascloud_model": ATLASCLOUD_MODELS,
             "azure_model": AZURE_MODELS,
             'bailian_model': BAILIAN_MODELS,
+            "bf16_model": BF16_MODELS,
             "chatgpt_model": CHATGPT_MODELS,
             "chattts_voice": CHATTTS_ROLES,
             "cheaperinference_model": CheaperInference_MODELS,
@@ -158,6 +159,12 @@ class AppSettings:
             "morse_model": MORSE_MODELS,
             "opendesigngo_model": OPENDESIGNGO_MODELS,
             "impactrelay_model": IMPACTRELAY_MODELS,
+            "topxai_model": TOPXAI_MODELS,
+            "infer_model": INFER_MODELS,
+            "hopscotch_model": HOPSCOTCH_MODELS,
+            "ruapi_model": RUAPI_MODELS,
+            "airub_model": AIRUB_MODELS,
+            "atlara_model": ATLARA_MODELS,
             "worldrouter_model": WORLDROUTER_MODELS,
             "xiaomi_model": XIAOMI_MODELS,
             "zhipuai_model": ZHIPUAI_MODELS,

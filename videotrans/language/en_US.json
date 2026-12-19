@@ -1052,7 +1052,12 @@
   "Private OpenAI-compatible API for open-weight models (DeepSeek, GLM, Qwen, Kimi, Gemma), zero data retention on every model": "Private OpenAI-compatible API for open-weight models (DeepSeek, GLM, Qwen, Kimi, Gemma), zero data retention on every model",
   "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)": "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)",
   "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models": "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models",
+  "OpenAI-compatible API for the TopxAI text models (topx-pip, topx-arc, topx-orb), 1M-token context": "OpenAI-compatible API for the TopxAI text models (topx-pip, topx-arc, topx-orb), 1M-token context",
+  "OpenAI-compatible gateway, one key for Claude, GPT, Gemini, DeepSeek and Qwen models": "OpenAI-compatible gateway, one key for Claude, GPT, Gemini, DeepSeek and Qwen models",
+  "OpenAI-compatible API gateway available from Russia, one key for GPT, Claude, Gemini, Grok and other models": "OpenAI-compatible API gateway available from Russia, one key for GPT, Claude, Gemini, Grok and other models",
+  "Local-first, OpenAI-compatible API, one key for open models and Claude, GPT, Gemini": "Local-first, OpenAI-compatible API, one key for open models and Claude, GPT, Gemini",
   "Speech in English, Spanish, Catalan, Galician, Basque, Portuguese, French, Italian, German, Dutch, Polish, Romanian and Russian. Voices F1-F5 are female, M1-M5 male": "Speech in English, Spanish, Catalan, Galician, Basque, Portuguese, French, Italian, German, Dutch, Polish, Romanian and Russian. Voices F1-F5 are female, M1-M5 male",
+  "OpenAI-compatible gateway for GPT, Claude and Grok models, with discounted routes and Official API routes": "OpenAI-compatible gateway for GPT, Claude and Grok models, with discounted routes and Official API routes",
   "Get API Key": "Get API Key",
 
 
@@ -1232,6 +1237,10 @@
   "AI aggregation platform": "AI LLM Router (&A)",
     "Vulkan acceleration failed. Please try deleting all files into that folder before re-executing": "Vulkan acceleration failed. Please try deleting all files in the [{}/whisper-cpp] folder, \ndownloading https://huggingface.co{} and extracting it into that folder before re-executing",
   "This channel is added and maintained by": "This channel is added and maintained by [{}]. If you have any concerns about fees or security, please directly consult the channel provider. Click the link above to view the usage documentation and obtain an SK",
+  "This channel sends subtitles, context and glossary entries to bf16.ai. The bf16/auto models select a model automatically. Usage may incur charges.": "This channel sends subtitles, context and glossary entries to bf16.ai. The bf16/auto models select a model automatically. Usage may incur charges.",
+  "Save and test": "Save and test",
+  "The translation is incomplete or changed the subtitle numbers or timestamps. Try a smaller batch.": "The translation is incomplete or changed the subtitle numbers or timestamps. Try a smaller batch.",
+  "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.": "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.",
   "No ElevenLabs voices are available to test": "No ElevenLabs voices are available to test",
   "verify_ssl_title": "Requests request to verify the SSL certificate",
   "verify_ssl_notice": "Requests requests to verify the SSL certificate. Verification is disabled by default; selecting this option improves security."
