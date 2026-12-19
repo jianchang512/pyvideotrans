@@ -14,6 +14,7 @@ from videotrans.util.help_audiocpp import exec_audiocpp
 
 OS_TYPE=platform.system()
 def vocal_bgm(*, input_file, vocal_file, instr_file, logs_file=None, uvr_model="UVR-MDX-NET-Inst_HQ_4",**kw):
+    uvr_model = uvr_model or "UVR-MDX-NET-Inst_HQ_4"
     if uvr_model in ['mel_band_roformer','bs_roformer']:
         return _use_audiocpp(uvr_model=uvr_model,input_file=input_file, vocal_file=vocal_file, instr_file=instr_file,logs_file=logs_file,device_name=kw.get('device_name'))
     _write_log(logs_file, "downloading models...")
