@@ -1,4 +1,4 @@
-from videotrans.process._stt_utils import _resegment2
+from videotrans.process._stt_utils import resegment2
 
 
 def test_secondary_resegment_accepts_faster_whisper_segments():
@@ -24,7 +24,9 @@ def test_secondary_resegment_accepts_faster_whisper_segments():
         },
     ]
 
-    result = _resegment2(texts, "en", 6000, 3000)
+    result = resegment2(
+        texts=texts, language="en", max_speech_ms=6000, min_speech_ms=3000
+    )
 
     assert [(item.text, item.start_time, item.end_time) for item in result] == [
         ("Hello world.", 0, 900),
@@ -41,7 +43,9 @@ def test_secondary_resegment_falls_back_to_segment_text():
         "words": [],
     }]
 
-    result = _resegment2(texts, "en", 6000, 3000)
+    result = resegment2(
+        texts=texts, language="en", max_speech_ms=6000, min_speech_ms=3000
+    )
 
     assert [(item.text, item.start_time, item.end_time) for item in result] == [
         ("Fallback text.", 2250, 3500),

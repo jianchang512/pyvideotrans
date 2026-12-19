@@ -6,7 +6,7 @@ def openwin():
     import os
     from videotrans.configure import constants
     from pathlib import Path
-    from PySide6.QtCore import QTimer
+
     from PySide6.QtWidgets import QFileDialog
     from videotrans.configure.config import tr,app_cfg, params
 
@@ -57,7 +57,7 @@ def openwin():
         winobj.logs.setText('')
         # 开始分离
         from videotrans.task.separate_worker import SeparateWorker
-        winobj.task = SeparateWorker(parent=winobj, file=file, out=winobj.output_data.text(), uuid=uuid)
+        winobj.task = SeparateWorker(parent=winobj, file=file, out=winobj.output_data.text(), uuid=uuid,uvr_model=winobj.bgm_model.currentText())
         winobj.task.finish_event.connect(update)
         winobj.task.start()
     

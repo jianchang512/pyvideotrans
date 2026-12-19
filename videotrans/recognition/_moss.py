@@ -4,8 +4,7 @@ from typing import List,  Union
 
 from pathlib import Path
 import  time
-
-from videotrans.configure.config import logger, ROOT_DIR, settings
+from videotrans.configure.config import tr, ROOT_DIR, settings
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util.gpus import transformers_device
@@ -34,6 +33,7 @@ class MossRecogn(BaseRecogn):
         if self._exit(): return
 
         logs_file = f'{self.cache_folder}/MOSS-Transcribe-Diarize-{time.time()}.log'
+        out_json = f'{self.cache_folder}/stt.json'
         title = "MOSS-Transcribe-Diarize"
         cut_audio_list_file=None
         from pydub import AudioSegment
@@ -51,9 +51,11 @@ class MossRecogn(BaseRecogn):
             "hotword":settings.get('hotwords',''),
             "device_name":device,
             "local_dir":self.local_dir,
-            "is_for_clone":self.is_for_clone
+            "is_for_clone":self.is_for_clone,
+            "out_json":out_json
         }
         from videotrans.process.stt_mossasr import mosstrans_asr
-        jsdata = self._new_process(callback=mosstrans_asr, title=title,  kwargs=kwargs)
-        logger.debug(f'MOSS-Transcribe-Diarize 返回的字词时间戳数据:{jsdata=}')
-        return jsdata
+        self._new_process(callback=mosstrans_asr, title=title,  kwargs=kwargs)
+        if not Path(out_json).exists():
+            raise RuntimeError(tr('recogn result is empty'))
+        return json.loads(Path(out_json).read_text(encoding="utf-8"))

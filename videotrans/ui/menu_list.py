@@ -39,7 +39,10 @@ MENU_CFG_AGG=[
     ("morse", 'Morse', None),
     ("opendesigngo", 'OpenDesign Go', None),
     ("impactrelay", 'Impact Relay', None),
-    ("hopscotch", 'Hopscotch', None),
+    ("atlara", 'Atlara', None),
+    ("airub", 'airub', None),
+    ("ruapi", 'RuAPI', None),
+  ("hopscotch", 'Hopscotch', None),
 ]
 MENU_CFG_TRANS = [
     ("deepseek", 'DeepSeek', None),

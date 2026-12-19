@@ -7,7 +7,7 @@ from bisect import bisect_left
 from collections import defaultdict
 from typing import List, Optional, Sequence,Dict
 
-def _merge_speaker(words, diarizations, default_speaker="spk9999"):
+def _merge_speaker(words, diarizations, default_speaker="spk9999", max_gap_s=0.5):
     """
     将说话人信息合并到字级时间戳中。
 
@@ -17,6 +17,8 @@ def _merge_speaker(words, diarizations, default_speaker="spk9999"):
         每个元素包含 times（毫秒）和 speaker。
     default_speaker: str
         没有匹配到说话人时使用的默认值。
+    max_gap_s: float
+        空白区间回退到最近说话人的最大距离。
 
     返回一个新的 words 列表，每个元素增加 speaker 字段。
     """
@@ -34,6 +36,7 @@ def _merge_speaker(words, diarizations, default_speaker="spk9999"):
     result = []
     idx = 0
     n = len(diar)
+    previous = None
 
     for word in words:
         word_start = word["start"]
@@ -41,9 +44,13 @@ def _merge_speaker(words, diarizations, default_speaker="spk9999"):
 
         # 跳过已经完全结束在当前字开始时间之前的说话人区间
         while idx < n and diar[idx][1] <= word_start:
+            if diar[idx][1] - diar[idx][0] >= 0.2 and (
+                    previous is None or diar[idx][1] > previous[1]):
+                previous = diar[idx]
             idx += 1
 
         speaker = default_speaker
+        overlap = False
 
         if idx < n:
             spk_start, spk_end, spk_name = diar[idx]
@@ -55,10 +62,29 @@ def _merge_speaker(words, diarizations, default_speaker="spk9999"):
                 # 边界情况：字时长为 0 时，只判断开始时间是否落在区间内
                 overlap = (spk_start <= word_start < spk_end)
 
-            if overlap:
-                speaker = spk_name
             # 如果 spk_start >= word_end，说明当前说话人区间开始得比字结束还晚，
             # 后续字仍可能匹配这个区间，所以这里不移动 idx。
+
+        if overlap:
+            speaker = spk_name
+        elif n:
+            # diarization 常在相邻说话人间留下短空白，取距离最近的说话人，
+            # 避免为这些字创建一个不存在的默认说话人。
+            nearby = [previous] if previous else []
+            next_idx = idx
+            while next_idx < n:
+                if diar[next_idx][1] - diar[next_idx][0] >= 0.2:
+                    nearby.append(diar[next_idx])
+                    break
+                next_idx += 1
+            if nearby:
+                nearest = min(
+                    nearby,
+                    key=lambda x: max(0, word_start - x[1], x[0] - word_end)
+                )
+                distance = max(0, word_start - nearest[1], nearest[0] - word_end)
+                if distance <= max_gap_s:
+                    speaker = nearest[2]
 
         new_word = dict(word)
         new_word["speaker"] = speaker
@@ -104,7 +130,7 @@ def _insert_spk_to_words(words_file=None,diarizations=None):
         new_words = _merge_speaker(json.loads(Path(words_file).read_text(encoding="utf-8")), diarizations)
         Path(words_file).write_text(json.dumps(new_words,ensure_ascii=False),encoding="utf-8")
         return True
-    except (Exception,json.JSONDecodeError,json.JSONEncoder) as e:
+    except Exception as e:
         logger.error(f'说话人识别后重新断句时失败:{e}')
     return False
 
@@ -270,6 +296,8 @@ def cam_speakers(*, input_file, subtitles_file: str, speak_file: str, num_speake
         diarizations = _normalize_diarizations(
             [{'start': it[0], 'end': it[1], 'speaker': f'spk{int(it[2])}'} for it in result['text']]
         )
+        if not diarizations:
+            return False, "0 speakers"
         if not _insert_spk_to_words(kw.get("words_file"),diarizations):
             diar_list = [[d['times'], d['speaker']] for d in diarizations]
             output = _assign_speakers(subtitles, diar_list)
@@ -348,6 +376,8 @@ def pyannote_speakers(*, input_file, subtitles_file: str, speak_file: str, num_s
         logger.debug(f'开始说话人分离,使用 pyannote/speaker-diarization-3.1 模型')
         subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
         diarizations = _get_diariz()
+        if not diarizations:
+            return False, "0 speakers"
         if not _insert_spk_to_words(kw.get("words_file"),diarizations):
             diar_list = [[d['times'], d['speaker']] for d in diarizations]
             output = _assign_speakers(subtitles, diar_list)
@@ -437,6 +467,8 @@ def built_speakers(*, input_file, subtitles_file: str, speak_file: str, num_spea
         logger.debug(f'开始说话人分离,使用内置模型 {language=},{num_speakers=}')
         subtitles = json.loads(Path(subtitles_file).read_text(encoding='utf-8',errors="ignore"))
         diarizations = _get_diariz()
+        if not diarizations:
+            return False, "0 speakers"
         if not _insert_spk_to_words(kw.get("words_file"),diarizations):
             diar_list = [[d['times'], d['speaker']] for d in diarizations]
             output = _assign_speakers(subtitles, diar_list)
