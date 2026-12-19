@@ -31,7 +31,7 @@ class Ui_opendesigngo(QDialog):
         label_0.setStyleSheet("background-color: rgba(255, 255, 255,0);text-align:left")
         label_0.setCursor(Qt.PointingHandCursor)
         label_0.setText('OpenDesign Go - ' + tr('OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)'))
-        label_0.clicked.connect(lambda: open_url(url='https://go.open-design.ai/'))
+        label_0.clicked.connect(lambda: open_url(url='https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_036&ref=947093aaa472470e88d073cff586cb25'))
         v1.addWidget(label_0)
         warining_tips = QtWidgets.QLabel()
         warining_tips.setWordWrap(True)
@@ -106,7 +106,7 @@ class Ui_opendesigngo(QDialog):
         help_btn.setObjectName("help_btn")
         help_btn.setCursor(Qt.PointingHandCursor)
         help_btn.setText(tr("Get API Key"))
-        help_btn.clicked.connect(lambda: open_url(url='https://open-design.ai/cloud/dashboard'))
+        help_btn.clicked.connect(lambda: open_url(url='https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_036&ref=947093aaa472470e88d073cff586cb25'))
 
         h4.addWidget(self.set)
         h4.addWidget(self.test)

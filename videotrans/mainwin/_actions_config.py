@@ -1,11 +1,11 @@
-import platform
+import platform,re
 from pathlib import Path
 
 
 from videotrans.configure.config import tr, settings, app_cfg
 from videotrans.recognition import ALLOW_CHANGE_MODEL, get_model_by_type
 from videotrans.util.help_misc import show_error
-from videotrans.util.help_role import role_menu, get_audiocpp_rolelist
+from videotrans.util.help_role import role_menu, get_audiocpp_rolelist,get_openrouter_role
 
 
 class WinActionConfigMixin:
@@ -93,13 +93,31 @@ class WinActionConfigMixin:
             self.main.tts_model.setVisible(False)
 
     def set_tts_language_tips(self,model_name):
-        from videotrans import tts
-        if self.main.tts_type.currentIndex() != tts.AUDIOCPP_TTS: return
-        support_languages=get_audiocpp_rolelist(model_name).get('support_languages')
-        if support_languages:
-            self.main.show_tips.setText( f"{model_name} {tr('Only support')} "+(",".join([tr(code) for code in support_languages])))
-        else:
-            self.main.show_tips.setText('')
+        from videotrans import tts,translator
+        # openrouter.ai 当模型改变时，对应配音角色也应该改变
+        tts_type=self.main.tts_type.currentIndex()
+        if tts_type not in [tts.AUDIOCPP_TTS,tts.OPENROUTER_API]: return
+        if tts_type==tts.AUDIOCPP_TTS:
+            support_languages=get_audiocpp_rolelist(model_name).get('support_languages')
+            if support_languages:
+                self.main.show_tips.setText( f"{model_name} {tr('Only support')} "+(",".join([tr(code) for code in support_languages])))
+            else:
+                self.main.show_tips.setText('')
+            return
+        
+        # tts_type == tts.OPENROUTER_API:
+        new_voice_list=get_openrouter_role(model_name)
+        langcode = translator.get_code(show_text=self.main.target_language.currentText())
+        thelang_voice=[]
+        if langcode and langcode !='-':
+            # 查看是否有专属该语言的角色，例如 `langcode-`|`-langcode`，如果有，则仅显示这些角色，否则显示全部
+            thelang_voice=[v for v in new_voice_list if re.match(rf'^{langcode}[_-].*?|.*?[_-]{langcode}$',v,flags=re.I)]
+            if thelang_voice:
+                thelang_voice.insert(0,'No')
+        self.main.voice_role.clear()
+        self.main.voice_role.addItems(thelang_voice or new_voice_list)
+
+        
 
 
     def set_voice_role(self, t):

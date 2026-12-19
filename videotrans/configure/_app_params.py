@@ -90,6 +90,8 @@ class AppParams:
     def _add_default_roles(saved: str, default: str) -> str:
         # 保留已保存的参考音频及其顺序，只追加尚未列出、且 wav 仍在 f5-tts 文件夹中的默认参考音频，
         # 这样从列表和 f5-tts 文件夹中都删掉的默认参考音频，下次启动时不会再被加回来
+        if not isinstance(saved, str):
+            saved = ""
         lines = [it for it in saved.strip().split("\n") if it.strip()]
         names = {it.split('#')[0].strip() for it in lines}
         for it in default.split("\n"):
@@ -108,6 +110,9 @@ class AppParams:
             "recogn2pass": False, #是否选中 二次识别
             "rephrase": False,# LLM 纠错
             "clear_cache": True, # 是否清理已生成
+            "uvr_model": "spleeter",
+            "noise_model": "dpdfnet2.onnx",
+            "speaker_model": "built",
 
             "is_cuda": True,#默认
 
@@ -145,11 +150,12 @@ class AppParams:
             "stt_cuda": True,
             "stt_remove_noise": False,
             "stt_enable_diariz": False,
-            "stt_spk_insert": True,
             "stt_rephrase": False,
             "stt_output_data": None,
             "stt_nums_diariz": 0,
+            "stt_noise_model": "dpdfnet2.onnx",
             "stt_fix_punc": 0,
+            "stt_speaker_model": "built",
             "subtitlecover_outformat": "srt",
             # 翻译字幕面板
             "trans_translate_type": 0,

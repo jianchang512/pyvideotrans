@@ -431,7 +431,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, INFER_MODELS, HOPSCOTCH_MODELS, AIRUB_MODELS, ATLARA_MODELS, RUAPI_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -454,9 +454,41 @@ _default["impactrelay"] = {
     "impactrelay_max_token": 16384,
 }
 
+_default["hopscotch"] = {
+    # hopscotchlabs.ai
+    "hopscotch_key": "",
+    "hopscotch_model": HOPSCOTCH_MODELS.split(',')[0],
+    "hopscotch_max_token": 16384,
+}
+_default["ruapi"] = {
+    # ruapi.ai
+    "ruapi_key": "",
+    "ruapi_model": RUAPI_MODELS.split(',')[0],
+    "ruapi_max_token": 16384,
+}
+_default["airub"] = {
+    # airub.ru
+    "airub_key": "",
+    "airub_model": AIRUB_MODELS.split(',')[0],
+    "airub_max_token": 16384,
+}
+_default["atlara"] = {
+    # atlara.ai
+    "atlara_key": "",
+    "atlara_model": ATLARA_MODELS.split(',')[0],
+    "atlara_max_token": 16384,
+}
+
 _default["lokutor"] = {
     # lokutor.com tts
     "lokutor_key": "",
+}
+
+_default["infer"] = {
+    # infer.flow7.org
+    "infer_key": "",
+    "infer_model": INFER_MODELS.split(',')[0],
+    "infer_max_token": 16384,
 }
 
 

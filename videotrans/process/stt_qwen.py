@@ -20,7 +20,7 @@ def qwen3asr_fun(
         **kw
 ):
     import torch
-    from videotrans.process._stt_utils import _write_log, _resegment
+    from videotrans.process._stt_utils import _write_log, resegment,resegment_for_clone
     from transformers import AutoProcessor, AutoModelForMultimodalLM,AutoModelForTokenClassification
 
     try:
@@ -50,7 +50,8 @@ def qwen3asr_fun(
                 
                 _write_log(logs_file, json.dumps({"type": "subtitle", "text": "\n".join([it['text'] for it in it_list])}))
 
-            return srts, None
+            Path(kw.get("out_json")).write_text(json.dumps(srts,ensure_ascii=False),encoding="utf-8")
+            return True, None
             
         
 
@@ -119,8 +120,12 @@ def qwen3asr_fun(
                 texts[0]['end'] = float(timestamps[-1]['end_time']) + offset
         if not texts[0]['words']:
             return False,f'{tr("Text alignment failed")}'
-        srts = _resegment(texts, "zh" if language in ["Chinese", "Cantonese", "Japanese", "Korean"] else 'en', max_speech_ms, min_speech_ms, logs_file)
-        return srts, None
+        reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
+        raws = reseg_fun(texts=texts, language="zh" if language in ["Chinese", "Cantonese", "Japanese", "Korean"] else 'en', max_speech_ms=max_speech_ms, min_speech_ms=min_speech_ms, logs_file=logs_file,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
+        if not raws:
+            return False,"No STT result"
+        Path(kw.get("out_json")).write_text(json.dumps(raws,ensure_ascii=False),encoding="utf-8")
+        return True, None
     except BaseException as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'

@@ -31,7 +31,7 @@ def funasr_mlt(
             cut_audio_list = [item for item in
                                              json.loads(Path(cut_audio_list).read_text(encoding='utf-8',errors="ignore"))]
 
-        srts = cut_audio_list
+        raws = cut_audio_list
         if model_name == 'iic/SenseVoiceSmall':
             model = pipeline(
                 task=Tasks.auto_speech_recognition,
@@ -66,7 +66,7 @@ def funasr_mlt(
                 _write_log(logs_file, json.dumps({"type": "logs", "text": f'STT {num}/{ex} {dx}'}))
 
             res = model.generate(
-                input=[it['filename'] for it in srts],
+                input=[it['filename'] for it in raws],
                 language=detect_language.split('-')[0] if detect_language else 'zh',  # "zh", "en", "yue", "ja", "ko", "nospeech"
                 use_itn=True,
                 # batch_size=4,
@@ -76,9 +76,13 @@ def funasr_mlt(
             )
         for i, it in enumerate(res):
             text = _remove_unwanted_characters(it['text'])
-            srts[i]['text'] = text
+            raws[i]['text'] = text
             _write_log(logs_file, json.dumps({"type": "subtitles", "text": f'[{i}] {text}\n'}))
-        return srts, None
+
+        if not raws:
+            return False,"No STT result"
+        Path(kw.get("out_json")).write_text(json.dumps(raws,ensure_ascii=False),encoding="utf-8")
+        return True, None
     except Exception as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'

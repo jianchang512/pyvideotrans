@@ -84,6 +84,9 @@ class MossTTS(BaseTTS):
                 if vail_file(item['filename']):
                     ok+=1
                     continue
+                if not item.get('text', '').strip():
+                    ok += 1
+                    continue
                 try:
                     ref_wav,_=self.get_ref_wav(item)
                     runtime.synthesize(

@@ -5,6 +5,7 @@ from typing import List,  Union
 import requests
 from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
 from videotrans.configure.config import params,settings,logger
+from videotrans.configure.constants import OPENROUTER_APP_HEADERS
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, SpeechToTextError
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
@@ -50,7 +51,7 @@ class OpenRouterASR(BaseRecogn):
         }
         if self.detect_language and self.detect_language!='auto':
             payload["language"]=self.detect_language.split('-')[0]
-        headers = {"Authorization": f"Bearer {self.api_key}","Content-Type": "application/json"}
+        headers = {"Authorization": f"Bearer {self.api_key}","Content-Type": "application/json",**OPENROUTER_APP_HEADERS}
         try:
             response = requests.post(url, json=payload, headers=headers,verify=settings.get("verify_ssl",False))
             return response.json()

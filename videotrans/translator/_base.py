@@ -225,7 +225,11 @@ class BaseTrans(BaseCon):
 
     def _get_key(self, it) -> str:
         it=serial(it)
-        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}')
+        cache_context = ''
+        if self.prompt or self.ainame:
+            effective_prompt = self._get_prompt() if self.ainame else ''
+            cache_context = f'-{self.prompt or ""}-{effective_prompt}'
+        return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}{cache_context}')
 
     # 组装提示词 SRT
     def _get_prompt(self,text:str=None,prev_text:str=None,next_text:str=None):

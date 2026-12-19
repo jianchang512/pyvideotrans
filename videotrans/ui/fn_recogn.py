@@ -5,6 +5,7 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtGui import Qt, QIcon
 
 from videotrans.configure.config import tr, ROOT_DIR, params
+from videotrans.configure.constants import NOISE_MODELS, SPEAKER_MODELS
 
 from videotrans.ui._bottom_btn import _Bottom_btn_layout
 
@@ -67,9 +68,6 @@ class Ui_fn_recogn(QtWidgets.QWidget,_Bottom_btn_layout):
         self.out_format = QtWidgets.QComboBox()
         self.out_format.setMinimumSize(QtCore.QSize(100, 35))
 
-        self.spk_insert=QtWidgets.QCheckBox()
-        self.spk_insert.setText(tr('Insert speaker'))
-        self.spk_insert.setToolTip(tr('If the selected channel supports speaker recognition, selecting this option will insert a speaker identifier at the beginning of the subtitles'))
 
         self.shibie_startbtn = QtWidgets.QPushButton()
         self.shibie_startbtn.setMinimumSize(QtCore.QSize(250, 35))
@@ -78,11 +76,13 @@ class Ui_fn_recogn(QtWidgets.QWidget,_Bottom_btn_layout):
         self.shibie_stop = QtWidgets.QPushButton()
         self.shibie_stop.setFixedWidth(80)
         self.shibie_stop.setDisabled(True)
-        self.remove_noise = QtWidgets.QCheckBox()
+
+        self.copysrt_rawvideo = QtWidgets.QCheckBox()
+        self.copysrt_rawvideo.setMinimumSize(QtCore.QSize(0, 30))
+        self.copysrt_rawvideo.setObjectName("copysrt_rawvideo")
 
         self.horizontalLayout.addStretch()
         self.horizontalLayout.addWidget(self.is_cuda)
-        self.horizontalLayout.addWidget(self.remove_noise)
         self.horizontalLayout.addWidget(self.label_3)
         self.horizontalLayout.addWidget(self.shibie_language)
         self.horizontalLayout.addWidget(self.shibie_label)
@@ -91,6 +91,7 @@ class Ui_fn_recogn(QtWidgets.QWidget,_Bottom_btn_layout):
         self.horizontalLayout.addWidget(self.shibie_model)
         self.horizontalLayout.addWidget(QtWidgets.QLabel(tr('Output')))
         self.horizontalLayout.addWidget(self.out_format)
+        self.horizontalLayout.addWidget(self.copysrt_rawvideo)
         self.horizontalLayout.addStretch()
         
 
@@ -110,9 +111,15 @@ class Ui_fn_recogn(QtWidgets.QWidget,_Bottom_btn_layout):
             tr("Delete punctuation")
         ])
 
-        self.copysrt_rawvideo = QtWidgets.QCheckBox()
-        self.copysrt_rawvideo.setMinimumSize(QtCore.QSize(0, 30))
-        self.copysrt_rawvideo.setObjectName("copysrt_rawvideo")
+        self.remove_noise = QtWidgets.QCheckBox()
+
+        self.noise_model=QtWidgets.QComboBox()
+        self.noise_model.addItems(NOISE_MODELS)
+        self.noise_model.setToolTip(tr("noise model"))
+
+        self.speaker_model=QtWidgets.QComboBox()
+        self.speaker_model.addItems(SPEAKER_MODELS)
+        self.speaker_model.setToolTip(tr("speaker_model"))
 
         self.h4 = QtWidgets.QHBoxLayout()
         self.h4.addStretch()
@@ -120,13 +127,13 @@ class Ui_fn_recogn(QtWidgets.QWidget,_Bottom_btn_layout):
         self.h4.addWidget(self.shibie_stop)
         self.h4.addWidget(self.fix_punc)
         self.h4.addWidget(self.rephrase)
+        self.h4.addWidget(self.remove_noise)
+        self.h4.addWidget(self.noise_model)
+
 
         self.h4.addWidget(self.enable_diariz)
         self.h4.addWidget(self.nums_diariz)
-
-
-        self.h4.addWidget(self.spk_insert)
-        self.h4.addWidget(self.copysrt_rawvideo)
+        self.h4.addWidget(self.speaker_model)
 
         
         self.h4.addStretch()
@@ -171,8 +178,6 @@ class Ui_fn_recogn(QtWidgets.QWidget,_Bottom_btn_layout):
         self.shibie_stop.setCursor(Qt.PointingHandCursor)
 
         self.remove_noise.setText(tr("Noise reduction"))
-        self.remove_noise.setToolTip(
-            tr("Select to form noise reduction processing from modelscope.cn, which takes a long time"))
         self.copysrt_rawvideo.setText(tr("Moving subtitle"))
         self.copysrt_rawvideo.setToolTip(
             tr("If selected, the subtitles will be saved to the original audio and video location and renamed to the same name as the original audio and video"))

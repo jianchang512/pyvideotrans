@@ -6,6 +6,12 @@ from videotrans.util.en_tn import EnglishNormalizer
 @pytest.mark.parametrize(
     "text, expected",
     [
+        (".5", "zero point five"),
+        ("Use .05 liters.", "use zero point zero five liters."),
+        ("x=-.25", "x=minus zero point two five"),
+        ("-.5%", "minus zero point five percent"),
+        ("v.5", "v.five"),
+        ("...5", "...five"),
         ("0.001", "zero point zero zero one"),
         ("3.05", "three point zero five"),
         ("3.14", "three point one four"),

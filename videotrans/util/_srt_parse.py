@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import codecs
+import html
 import os, json, re
 from datetime import timedelta
 from functools import lru_cache
@@ -17,7 +18,7 @@ def process_text_to_srt_str(input_text: str) -> str:
     text_str_list = []
     for line in text_lines:
         if len(line) > 50:
-            split_lines = re.split(r'(?<=[,.，。])', line)
+            split_lines = re.split(r'(?<=[,.!?;，。！？；])(?![,.!?;，。！？；])', line)
             text_str_list.extend([l.strip() for l in split_lines if l.strip()])
         else:
             text_str_list.append(line)
@@ -60,6 +61,17 @@ def delete_punc(text):
     return re.sub(r'\s+', ' ', res).strip()
 
 
+def _clean_subtitle_text(text: str) -> str:
+    text = re.sub(r'[^\S\n]*</?br(?=[\s/>])[^>]*>[^\S\n]*', '\n', text, flags=re.IGNORECASE)
+    text = re.sub(
+        r'</?[a-zA-Z]+\b[^>]*>', '', text.replace("\r", '').strip(),
+        flags=re.IGNORECASE | re.DOTALL
+    )
+    text = re.sub(r'<(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}>', '', text)
+    text = html.unescape(text)
+    return re.sub(r'\n{2,}', '\n', text, flags=re.IGNORECASE | re.DOTALL).strip()
+
+
 @lru_cache
 def ms_to_time_string(*, ms: Union[int, float] = 0, seconds: Union[int, None] = None, sepflag: str = ',') -> str:
     if seconds is None:
@@ -91,7 +103,7 @@ def format_time(s_time="", separate=',') -> str:
         ms = t[1].strip()
     else:
         ms = 0
-    hou = f'{int(hou):02}'[-2:]
+    hou = f'{int(hou):02}'
     min = f'{int(min):02}'[-2:]
     sec = f'{int(sec):02}'
     ms = f'{int(str(ms).ljust(3, "0")[:3]):03}'
@@ -102,6 +114,7 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
     srt_list = []
     time_pattern = r'\s?(\d+):(\d+):(\d+)([,.]\d+)?\s*?-{1,2}>\s*?(\d+):(\d+):(\d+)([,.]\d+)?\n?'
     lines = srt_string.splitlines()
+    is_webvtt = bool(lines and re.match(r'^\ufeff?WEBVTT(?:[ \t]|$)', lines[0]))
     i = 0
 
     while i < len(lines):
@@ -130,6 +143,9 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
             text_lines = []
             while i < len(lines):
                 current_line = lines[i].strip()
+                # WebVTT 的空行结束当前字幕，后续 NOTE 块和下一条的标识符不属于正文。
+                if is_webvtt and not current_line:
+                    break
                 next_line = lines[i + 1].strip() if i + 1 < len(lines) else ""
 
                 if re.match(time_pattern, next_line):
@@ -148,10 +164,7 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
                 else:
                     i += 1
 
-            text = ('\n'.join(text_lines)).strip()
-            text = re.sub(r'[^\S\n]*</?br(?=[\s/>])[^>]*>[^\S\n]*', '\n', text, flags=re.IGNORECASE)
-            text = re.sub(r'</?[a-zA-Z]+\b[^>]*>', '', text.replace("\r", '').strip(), flags=re.I | re.S)
-            text = re.sub(r'\n{2,}', '\n', text, flags=re.I | re.S).strip()
+            text = _clean_subtitle_text(('\n'.join(text_lines)).strip())
             _srtitem = SrtItem(
                 line=len(srt_list) + 1,
                 start_time=int(start_time),
@@ -221,7 +234,7 @@ def get_subtitle_from_srt(srtfile, *, is_file=True) -> List[SrtItem]:
                 end_time=2000,
                 endraw="00:00:02,000",
                 time="00:00:00,000 --> 00:00:02,000",
-                text=content
+                text=_clean_subtitle_text(content)
             )
         ]
     return result
