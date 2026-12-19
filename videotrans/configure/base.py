@@ -285,8 +285,6 @@ class BaseCon:
                 raise VideoTransError(err)
             self.signal(text=f'[{title}] end: {int(time.time() - _st)}s')
             return data
-        except SttTimeoutError:
-            raise
         except BrokenProcessPool as e:
             _model = ''
             if kwargs.get('model_name'):
@@ -298,9 +296,5 @@ class BaseCon:
             raise
         finally:
             status_dict['is_end']=True
-            try:
-                logger.debug(f'[新进程任务 结束:{title=}]，耗时{time.time()-_st}s')
-                if logs_file:
-                    Path(logs_file).unlink(missing_ok=True)
-            except OSError:
-                pass
+            logger.debug(f'[新进程任务 结束:{title=}]，耗时{time.time()-_st}s')
+

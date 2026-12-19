@@ -76,6 +76,8 @@ def openwin():
         winobj.shibie_dropbtn.setDisabled(state)
         winobj.rephrase.setDisabled(state)
         winobj.remove_noise.setDisabled(state)
+        winobj.noise_model.setDisabled(state)
+        winobj.speaker_model.setDisabled(state)
         winobj.fix_punc.setDisabled(state)
         winobj.copysrt_rawvideo.setDisabled(state)
         winobj.enable_diariz.setDisabled(state)

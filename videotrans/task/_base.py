@@ -12,6 +12,7 @@ from videotrans.configure.constants import BUILTINT_URL_HF, NEMOTRON_3_DIARIZATI
 from videotrans.task.taskcfg import TaskCfgBase, SrtItem
 from videotrans.translator import LLM_CONCERT_DICT
 from videotrans.translator._runner import get_model_transobj
+from videotrans.util._srt_parse import get_subtitle_from_srt
 from videotrans.util.gpus import whisper_device
 
 
@@ -159,7 +160,7 @@ class BaseTask(BaseCon):
 
 
 
-    def _diariz_common(self,shibieaudio=None):
+    def _diariz_common(self,shibieaudio=None,subtitle_sub=None):
         if not self.cfg.speaker_model: return
         speaker_type = self.cfg.speaker_model
         hf_token = settings.get('hf_token')
@@ -240,12 +241,41 @@ class BaseTask(BaseCon):
                 logger.debug(f'分离说话人成功完成')
                 if Path(words_file).exists():
                     logger.debug('存在字级时间戳数据，需继续重新断句')
+                    self._resegment_byspeaker(subtitle_sub)
             else:
                 logger.error(f'分离说话人失败')
             self.signal(text=tr('separating speakers end'))
         except Exception as e:
             logger.exception(f'说话人分离失败，跳过 {e}', exc_info=True)
 
+    def _resegment_byspeaker(self,subtitle_sub=None):
+        # 字级时间戳数据，若存在则重新断句，以便分离更准确
+        words_file=self.cfg.cache_folder+"/words_timestamp.json"
+        if not Path(words_file).exists() or Path(self.cfg.cache_folder + "/speaker.json").exists():
+            return
+        all_words=json.loads(Path(words_file).read_text(encoding="utf-8"))
+        if not all_words or not all(
+                isinstance(it, dict) and it.get("speaker") for it in all_words):
+            logger.warning('字级时间戳中没有说话人标记，说话人分离可能失败，跳过重新断句')
+            return
+
+        # 说话人插入字级时间戳数据后，需要重新断句
+        min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
+        # 最长片段不得大于25s,并且不得小于 _min_speech
+        max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
+        if max_speech<=min_speech:
+            max_speech=min_speech+1000
+        from videotrans.process._stt_utils import resegment_for_spk
+        kw={
+            "language":self.cfg.detect_language.split("-")[0],
+            "max_speech_ms":max_speech,
+            "min_speech_ms":min_speech,
+            "subtitle_file":subtitle_sub,
+            "speaker_file":self.cfg.cache_folder + "/speaker.json"
+        }
+        logger.debug(f'插入说话人到字级时间戳数据后，重新断句参数:{kw}')
+        resegment_for_spk(all_words=all_words,**kw)
+        self.source_srt_list = get_subtitle_from_srt(subtitle_sub, is_file=True)
 
     async def _edgetts_single(self, target_audio, kwargs):
         from edge_tts import Communicate

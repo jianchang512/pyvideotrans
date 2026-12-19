@@ -69,7 +69,10 @@ def glmasr_asr(
                 cleaned_text = re.sub(r'<unk>|</unk>', '', text).strip()
                 raws[i]['text'] = cleaned_text
                 _write_log(logs_file, json.dumps({"type": "subtitles", "text": f'[{i}] {cleaned_text}\n'}))
-        return raws, None
+        if not raws:
+            return False, "No STT result"
+        Path(kw.get("out_json")).write_text(json.dumps(raws, ensure_ascii=False), encoding="utf-8")
+        return True, None
     except Exception as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'

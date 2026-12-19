@@ -1,24 +1,15 @@
-import platform
-import time, json,datetime
-from uuid import uuid4
+import time, json
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Union, List
-
-from videotrans.configure._paths import TEMP_ROOT
-from videotrans.configure.config import settings, ROOT_DIR, logger, app_cfg
-from videotrans.configure import config
+from videotrans.configure.config import settings, ROOT_DIR, tr
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util.gpus import whisper_device
 
 from videotrans.util.help_down import check_and_down_hf,down_file_from_hf
-from videotrans.util.help_srt import get_subtitle_from_srt
 from pydub import AudioSegment
-
-
 from videotrans.configure.constants import FASTER_MODELS_DICT
-from videotrans.configure.excepts import SttTimeoutError
 
 @dataclass(repr=False)
 class FasterAll(BaseRecogn):
@@ -56,6 +47,7 @@ class FasterAll(BaseRecogn):
         self.signal(text=title)
         # 起一个进程
         logs_file = f'{self.cache_folder}/openai-{self.detect_language}-{time.time()}.log'
+        out_json = f'{self.cache_folder}/stt.json'
 
         _min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         # 最长片段不得大于25s,并且不得小于 _min_speech
@@ -81,27 +73,28 @@ class FasterAll(BaseRecogn):
             "max_speech_ms":_max_speech,
             "min_speech_ms":_min_speech,
             "cache_folder":self.cache_folder,
-            "is_for_clone":self.is_for_clone
+            "is_for_clone":self.is_for_clone,
+            "out_json":out_json
         }
         from videotrans.process.stt_openai import openai_whisper
-        raws=self._new_process(callback=openai_whisper,title=title,kwargs=kwargs)
-        return raws
+        self._new_process(callback=openai_whisper,title=title,kwargs=kwargs)
+        if not Path(out_json).exists():
+            raise RuntimeError(tr('recogn result is empty'))
+        return json.loads(Path(out_json).read_text(encoding="utf-8"))
 
 
     def _faster(self,audio_duration)->Union[List[SrtItem], None]:
         title=f"Model: {self.model_name}"
         self.signal(text=title)
         logs_file = f'{self.cache_folder}/faster-{self.detect_language}-{time.time()}.log'
-
+        out_json = f'{self.cache_folder}/stt.json'
         _min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         # 最长片段不得大于25s,并且不得小于 _min_speech
         _max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
         if _max_speech<=_min_speech:
             _max_speech=_min_speech+1000
 
-        
-        task_uuid = self.uuid or 'task'
-        subtitle_srt=f'{TEMP_ROOT}/faster-{task_uuid}-{datetime.datetime.now().strftime("%Y%m%d-%H_%M_%S")}-{uuid4().hex}.srt'
+
         device=whisper_device(is_cuda=self.is_cuda)
         kwargs = {
             "detect_language": self.detect_language,
@@ -128,9 +121,9 @@ class FasterAll(BaseRecogn):
             "min_silence_duration_ms":max(int(settings.get('min_silence_duration_ms', 600)), 100),
             "uuid":self.uuid,
             "device_name":device,
-            "subtitle_srt":subtitle_srt,
             "cache_folder":self.cache_folder,
-            "is_for_clone":self.is_for_clone
+            "is_for_clone":self.is_for_clone,
+            "out_json":out_json
         }
         if self.recogn2pass:
             kwargs["is_for_clone"]=False
@@ -141,15 +134,8 @@ class FasterAll(BaseRecogn):
                 kwargs['recogn2_max_speech']+=200
         try:
             from videotrans.process.stt_faster import  faster_whisper
-            raws=self._new_process(callback=faster_whisper,title=title,kwargs=kwargs)
-            return raws
-        except SttTimeoutError:
-            if not Path(subtitle_srt).exists():
-                raise
-            logger.debug(f'捕获到强制抛出的 SttTimeoutError, 使用已识别的文件 {subtitle_srt}')
-            return get_subtitle_from_srt(subtitle_srt, is_file=True)
+            self._new_process(callback=faster_whisper,title=title,kwargs=kwargs)
         finally:
-            try:
-                Path(subtitle_srt).unlink(missing_ok=True)
-            except OSError:
-                pass
+            if not Path(out_json).exists():
+                raise RuntimeError(tr('recogn result is empty'))
+            return json.loads(Path(out_json).read_text(encoding="utf-8"))

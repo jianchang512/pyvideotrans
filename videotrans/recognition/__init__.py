@@ -1,4 +1,3 @@
-import platform
 from typing import Union, List, Type
 from videotrans import winform, get_class
 from videotrans.configure import constants
