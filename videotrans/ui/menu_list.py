@@ -40,6 +40,7 @@ MENU_CFG_AGG=[
     ("opendesigngo", 'OpenDesign Go', None),
     ("impactrelay", 'Impact Relay', None),
     ("airub", 'airub', None),
+    ("atlara", 'Atlara', None),
 ]
 MENU_CFG_TRANS = [
     ("deepseek", 'DeepSeek', None),

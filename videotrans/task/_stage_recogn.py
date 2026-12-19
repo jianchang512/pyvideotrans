@@ -36,7 +36,7 @@ class RecognMixin:
         # 未分离人声背景时才降噪，已分离则不再降噪
         if self.cfg.remove_noise and self.cfg.is_separate:
             logger.warning(f'已进行人声背景声分离，忽略降噪处理')
-        if self.cfg.remove_noise and not self.cfg.is_separate:
+        if self.cfg.remove_noise and self.cfg.noise_model and not self.cfg.is_separate:
             _remove_noise_wav = f"{self.cfg.cache_folder}/remove_noise.wav"
             if vail_file(_remove_noise_wav):
                 self.cfg.source_wav = _remove_noise_wav
@@ -48,14 +48,15 @@ class RecognMixin:
                     "input_file": self.cfg.source_wav if not self.cfg.vocal or not Path(self.cfg.vocal).exists() else self.cfg.vocal,
                     "output_file": _remove_noise_wav,
                     "is_cuda": self.cfg.is_cuda,
-                    "model_name":settings.get('noise_model')
+                    "model_name":self.cfg.noise_model
                 }
                 try:
                     if kw.get('model_name')=='zipenhancer':
                         from videotrans.util.help_audiocpp import download_audiocpp_check
                         from videotrans.util.gpus import cpp_device
+                        from videotrans.configure.constants import IS_MAC_INTEL
                         download_audiocpp_check(callback=self._process_callback)
-                        kw['device_name']=cpp_device(is_cuda=self.cfg.is_cuda)
+                        kw['device_name']='cpu' if IS_MAC_INTEL else cpp_device(is_cuda=self.cfg.is_cuda)
                     from videotrans.process.prepare_audio import remove_noise
                     _rs = self._new_process(callback=remove_noise, title=title,  kwargs=kw)
                     if _rs:
@@ -76,7 +77,8 @@ class RecognMixin:
             is_cuda=self.cfg.is_cuda,
             subtitle_type=self.cfg.subtitle_type,
             max_speakers=self.max_speakers,
-            trk=self
+            trk=self,
+            is_for_clone=self.cfg.voice_role=="clone"
         )
         if self._exit(): return
         if not raw_subtitles:
@@ -89,8 +91,11 @@ class RecognMixin:
 
         self._save_srt_target(raw_subtitles, self.cfg.source_sub)
         self.source_srt_list = raw_subtitles
-        # 恢复标点
-        if self.cfg.fix_punc==1:
+        # 恢复标点，需要说话人分离时不执行该操作
+        no_diarization = not self.should_dubbing or not self.do_diarize or not self.cfg.enable_diariz or self.max_speakers == 1
+        if no_diarization:
+            logger.warning(f'需要说话人分离操作，跳过标点恢复操作')
+        if self.cfg.fix_punc==1 and no_diarization:
             try:
                 # 需在此导入，不能只在降噪分支中导入，否则未降噪时 down_file_from_hf 未定义，恢复标点会被跳过
                 from videotrans.util.help_down import down_file_from_hf
@@ -118,7 +123,9 @@ class RecognMixin:
 
 
         # LLM纠错
-        if self.cfg.rephrase:
+        if no_diarization:
+            logger.warning(f'需要说话人分离操作，跳过LLM纠错操作')
+        if self.cfg.rephrase and no_diarization:
             self.source_srt_list=self._llmpost(self.source_srt_list)
         
         self._recogn_succeed()

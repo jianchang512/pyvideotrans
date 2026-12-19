@@ -25,7 +25,7 @@ def paraformer(
     _write_log(logs_file, json.dumps({"type": "logs", "text":msg}))
     logger.debug(f'阿里FunASR渠道使用 {msg}')
 
-    raw_subtitles = []
+    raw = []
     try:
         model = pipeline(
             task=Tasks.auto_speech_recognition,
@@ -40,8 +40,8 @@ def paraformer(
             disable_update=True,
             disable_progress_bar=True,
             disable_log=True,
-            device=device
-            # trust_remote_code=True,
+            device=device,
+            trust_remote_code=True,
         )
 
         res = model(audio_file,hotword=hotword.replace(',',' '))
@@ -56,7 +56,7 @@ def paraformer(
             if max_speakers > -1:
                 speaker_list.append(f"spk{it.get('spk', 0)}")
             tmp = {
-                "line": len(raw_subtitles) + 1,
+                "line": len(raw) + 1,
                 "text": it['text'].strip(),
                 "start_time": it['start'],
                 "end_time": it['end'],
@@ -65,10 +65,13 @@ def paraformer(
             }
             _write_log(logs_file, json.dumps({"type": "subtitles", "text": f'paraformer-zh [{i}] {it["text"]}\n'}))
             tmp['time'] = f"{tmp['startraw']} --> {tmp['endraw']}"
-            raw_subtitles.append(tmp)
+            raw.append(tmp)
         if speaker_list:
             Path(f'{cache_folder}/speaker.json').write_text(json.dumps(speaker_list), encoding='utf-8')
-        return raw_subtitles, None
+        if not raw:
+            return False, "No STT result"
+        Path(kw.get("out_json")).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+        return True, None
     except BaseException as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'

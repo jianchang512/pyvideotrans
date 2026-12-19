@@ -119,8 +119,8 @@ class AppSettings:
 
     @staticmethod
     def _models_dict():
-        from videotrans.configure.constants import CLOUDGPU_MODELS, STANDARDCOMPUTE_MODELS, UBERLLM_MODELS, REQUESTY_MODELS, TRUSTEDROUTER_MODELS, OPENLLM_MODELS, AIGROW_MODELS, TEAMOROUTER_MODELS, ONOMEO_MODELS, ATMOROUTER_MODELS, LLMTR_MODELS, STRAITLY_MODELS, MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, AIRUB_MODELS
-
+        from videotrans.configure.constants import CLOUDGPU_MODELS, STANDARDCOMPUTE_MODELS, UBERLLM_MODELS, REQUESTY_MODELS, TRUSTEDROUTER_MODELS, OPENLLM_MODELS, AIGROW_MODELS, TEAMOROUTER_MODELS, ONOMEO_MODELS, ATMOROUTER_MODELS, LLMTR_MODELS, STRAITLY_MODELS, MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, AIRUB_MODELS, ATLARA_MODELS
+  
         # 存储用于在设置界面手动填写的、用于供选择当前使用的n个模型，一般用于文本生成模型
         return {
             "ai302_model": AI302_MODELS,
@@ -159,6 +159,7 @@ class AppSettings:
             "opendesigngo_model": OPENDESIGNGO_MODELS,
             "impactrelay_model": IMPACTRELAY_MODELS,
             "airub_model": AIRUB_MODELS,
+            "atlara_model": ATLARA_MODELS,
             "worldrouter_model": WORLDROUTER_MODELS,
             "xiaomi_model": XIAOMI_MODELS,
             "zhipuai_model": ZHIPUAI_MODELS,
@@ -169,7 +170,6 @@ class AppSettings:
         _d = {
             "lang": "",
             "Faster_Whisper_XXL": "",
-            "Whisper_cpp": "",
             "crf": 23,
             "fps_mode": "vfr",
             "hotwords": "",
@@ -178,7 +178,6 @@ class AppSettings:
             "del_end_punc": True,
             "force_lib": False,
             "hw_decode": False,
-            "bit8": False,# 针对 qwen3-tts和glmasr使用8位量化处理？
             "preset": "slow",
             "ffmpeg_cmd": "",
             "aisendsrt": True,
@@ -188,8 +187,9 @@ class AppSettings:
             "noise_separate_nums": 4,
             "aitrans_temperature": 0.1,
             "batch_nums": 0,
-            "uvr_models": "spleeter",
-            "noise_model": "dpdfnet2.onnx",
+
+
+            "verify_ssl":False,
 
             "max_audio_speed_rate": 50,
             "max_video_pts_rate": 10,
@@ -231,7 +231,7 @@ class AppSettings:
             "compression_ratio_threshold": 2.4,
 
             "show_more_settings": False,
-            "speaker_type": "built",
+
             "hf_token": "",
             "cjk_len": 15,
             "other_len": 40,

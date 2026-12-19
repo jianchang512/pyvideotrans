@@ -988,13 +988,10 @@ def normalize_nsw(raw_text):
         lambda matcher: Cardinal(cardinal=matcher.group(1)).cardinal2chntext()
         + matcher.group(0)[len(matcher.group(1)):], text)
 
-    # 规范化数字编号
-    pattern = re.compile(r"(\d{4,32})")
-    matchers = pattern.findall(text)
-    if matchers:
-        # print('digit')
-        for matcher in matchers:
-            text = text.replace(matcher, Digit(digit=matcher).digit2chntext(), 1)
+    # 规范化数字编号，保留完整的小数交给下面的纯数规则
+    pattern = re.compile(r"\d+\.\d+|\d{4,32}")
+    text = pattern.sub(
+        lambda m: m.group() if '.' in m.group() else Digit(digit=m.group()).digit2chntext(), text)
 
     # 规范化纯数
     pattern = re.compile(r"(\d+(\.\d+)?)")

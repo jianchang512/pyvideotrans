@@ -1,5 +1,4 @@
 from pathlib import Path
-import videotrans.util.pydub_guard
 from videotrans.configure.config import logger
 
 def _write_log(file, msg):

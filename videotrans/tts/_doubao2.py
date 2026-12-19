@@ -21,10 +21,10 @@ class Doubao2TTS(BaseTTS):
 
     def __post_init__(self):
         super().__post_init__()
-        speed = 100 * (self.get_speed() - 1)
+        speed = round(100 * (self.get_speed() - 1))
         self.speed = min(max(-50.0, speed), 100.0)
 
-        volume = 100 * (self.get_volume() - 1)
+        volume = round(100 * (self.get_volume() - 1))
         self.volume = min(max(-50.0, volume), 100.0)
 
 

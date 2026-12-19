@@ -23,21 +23,18 @@ def faster_whisper(
         beam_size=5,
         best_of=5,
         jianfan=False,
-        audio_duration=0,
         temperature=None,
         hotwords=None,
         repetition_penalty=1.0,
         compression_ratio_threshold=2.4,
         max_speech_ms=6000,
         min_speech_ms=3000,
-        subtitle_srt=None,
         **kw
 ):
     import zhconv
-    from videotrans.process._stt_utils import _write_log,_resegment2,_resegment
+    from videotrans.process._stt_utils import _write_log,resegment2,resegment,resegment_for_clone
     from faster_whisper import WhisperModel
 
-    raws = []
     if detect_language == 'fil':
         detect_language = 'tl'
     device=kw.get("device_name")
@@ -158,10 +155,12 @@ def faster_whisper(
         recogn2_max_speech,recogn2_min_speech=kw.get('recogn2_max_speech'), kw.get('recogn2_min_speech')
         if recogn2_max_speech and recogn2_min_speech:
             logger.debug(f'进入二次识别重新断句:{recogn2_min_speech=},{recogn2_max_speech=},{info.language=}')
-            raws = _resegment2(texts, info.language, recogn2_max_speech,recogn2_min_speech, logs_file)
+            raws = resegment2(texts=texts, language=info.language, max_speech_ms=recogn2_max_speech,
+                               min_speech_ms=recogn2_min_speech, logs_file=logs_file)
             logger.debug(f'二次识别断句完成')
         else:
-            raws = _resegment(texts, info.language, max_speech_ms,min_speech_ms, logs_file,no_resegment=no_resegment)
+            reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
+            raws = reseg_fun(texts=texts, language=info.language, max_speech_ms=max_speech_ms,min_speech_ms=min_speech_ms, logs_file=logs_file,no_resegment=no_resegment,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
             Path(f'{TEMP_ROOT}/detect_language_source_{kw.get("uuid")}.txt').write_text(info.language)
             logger.debug('由字级时间戳重新断句完毕' if not no_resegment else '未重新断句，直接使用 faster-whisper 模型返回句子')
         if not raws:
@@ -170,11 +169,10 @@ def faster_whisper(
         if jianfan and raws:
             for it in raws:
                 it['text'] = zhconv.convert(it['text'], 'zh-hans')
-        # 保存识别结果到临时目录下，防止进程崩溃后永久等待
-        if subtitle_srt:
-            Path(subtitle_srt).write_text("\n\n".join([f'{i+1}\n{it.startraw} --> {it.endraw}\n{it.text}' for i,it in enumerate(raws)]),encoding="utf-8")
-            logger.debug(f'faster-whisper下已临时保存识别结果到 {subtitle_srt}，防止进程崩溃后永久等待')
-        return raws,None
+        if not raws:
+            return False,"No STT result"
+        Path(kw.get("out_json")).write_text(json.dumps(raws,ensure_ascii=False),encoding="utf-8")
+        return True, None
     except BaseException as e:
         msg = traceback.format_exc()
         logger.exception(e,exc_info=True)

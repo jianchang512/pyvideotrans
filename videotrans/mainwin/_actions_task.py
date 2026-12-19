@@ -42,11 +42,11 @@ class WinActionTaskMixin:
         self.cfg.update(
             {'app_mode': self.main.app_mode}
         )
-        cfg = copy.deepcopy(self.cfg)
+
         is_editable=self.main.app_mode not in ['tiqu'] and len(self.obj_list) == 1
         for obj in self.obj_list:
             self.add_process_btn(
-                    target_dir=Path(obj['target_dir']).as_posix() if cfg.get('app_mode') == 'tiqu' or not cfg.get(
+                    target_dir=Path(obj['target_dir']).as_posix() if self.cfg.get('app_mode') == 'tiqu' or not self.cfg.get(
                         'only_out_mp4') else target_dir,
                     name=obj['name'],
                     uuid=obj['uuid'],
@@ -55,19 +55,19 @@ class WinActionTaskMixin:
             self.uuid_queue_mp4[obj['uuid']] = (obj['name'], target_dir)
         self.main.show_tips.setText('')
         if is_editable:
-            cfg['batch']=False
+            self.cfg['batch']=False
             from videotrans.task.only_one import Worker
             task = Worker(
                 parent=self.main,
                 file=self.obj_list[0],
-                cfg=cfg
+                cfg=self.cfg
             )
             task.uito.connect(self.update_data)
             task.start()
             return
 
         from videotrans.task.mult_video import MultVideo
-        task = MultVideo(parent=self.main, cfg=cfg, input_file_list=self.obj_list)
+        task = MultVideo(parent=self.main, cfg=self.cfg, input_file_list=self.obj_list)
         task.start()
 
     def retry(self):
@@ -82,23 +82,23 @@ class WinActionTaskMixin:
         self.update_status('ing')
         self.obj_list = []
 
-        cfg = copy.deepcopy(self.cfg)
+        # cfg = copy.deepcopy(self.cfg)
         for v in self.retry_queue_mp4:
             obj: InputFile = format_video(v.get('name'), v.get('target_dir'))
             app_cfg.rm_uuid(obj['uuid'])
             self.obj_list.append(obj)
             self.add_process_btn(
-                target_dir=Path(obj['target_dir']).as_posix() if cfg.get('app_mode') == 'tiqu' or not cfg.get(
+                target_dir=Path(obj['target_dir']).as_posix() if self.cfg.get('app_mode') == 'tiqu' or not self.cfg.get(
                     'only_out_mp4') else v.get('target_dir'),
                 name=obj['name'],
                 uuid=obj['uuid'],
                 show_delbtn=True
             )
 
-        cfg['clear_cache'] = False
-        cfg['batch'] = True
+        self.cfg['clear_cache'] = False
+        self.cfg['batch'] = True
         from videotrans.task.mult_video import MultVideo
-        task = MultVideo(parent=self.main, cfg=cfg, input_file_list=self.obj_list)
+        task = MultVideo(parent=self.main, cfg=self.cfg, input_file_list=self.obj_list)
         task.start()
         self.main.startbtn.setDisabled(False)
         self.retry_queue_mp4 = []

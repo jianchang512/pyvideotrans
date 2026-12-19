@@ -52,7 +52,7 @@ class TTSAPI(BaseTTS):
         # 如果是 gradio api请求
         _gradio_api=f'{ROOT_DIR}/gradio_api.txt'
         if Path(_gradio_api).exists() and Path(_gradio_api).stat().st_size>0:
-            _args=Path(_gradio_api).read_text(encoding='utf-8').strip().split("\n")
+            _args=Path(_gradio_api).read_text(encoding='utf-8-sig').strip().split("\n")
             logger.debug(f'来自 {_gradio_api} 的参数为: {_args}')
             return self._send(_args,data_item,ref_wav,ref_text)
         
@@ -72,9 +72,9 @@ class TTSAPI(BaseTTS):
             headers.pop('Content-Type')
             with open(ref_wav, 'rb') as f:
                 files = {'file': f}
-                resraw = requests.post(f"{self.api_url}", data=data,  verify=False, headers=headers,files=files)
+                resraw = requests.post(f"{self.api_url}", data=data,  verify=settings.get("verify_ssl",False), headers=headers,files=files)
         else:
-            resraw = requests.post(f"{self.api_url}", data=data, verify=False, headers=headers)
+            resraw = requests.post(f"{self.api_url}", data=data, verify=settings.get("verify_ssl",False), headers=headers)
         if resraw.status_code in [401,403,404,405,415,422]:
             raise StopTask(resraw.text)
         resraw.raise_for_status()
@@ -111,7 +111,7 @@ class TTSAPI(BaseTTS):
             thread_local.client = Client(
                     self.api_url,
                     httpx_kwargs={"timeout": 3600}, # 连接超时设置短一点因为只是拉取配置
-                    ssl_verify=False
+                    ssl_verify=settings.get("verify_ssl",False)
                 )
         return thread_local.client
 
@@ -121,7 +121,7 @@ class TTSAPI(BaseTTS):
             return
         kwargs={}
         for it in _args:
-            _kv=it.strip().split('=')
+            _kv=[item.strip() for item in it.strip().split('=', 1)]
             _value=str(_kv[1]).strip().lower().strip(',') if len(_kv)>1 else ""
             if len(_kv)!=2 or _value=='none':
                 continue
@@ -165,5 +165,5 @@ class TTSAPI(BaseTTS):
                 del thread_local.client
             return str(e)+f"\n{self.api_url=}"
         except Exception as e:
-            return +f"{self.api_url} \n{str(e)}"
+            return f"{self.api_url} \n{str(e)}"
         return

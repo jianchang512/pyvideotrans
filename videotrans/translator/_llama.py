@@ -7,7 +7,8 @@ from openai import OpenAI
 
 from videotrans.configure import config
 from videotrans.configure.config import  ROOT_DIR
-from videotrans.configure.constants import LLAMA_MODEL_MAP
+from videotrans.configure.constants import LLAMA_MODEL_MAP, IS_MAC_INTEL
+from videotrans.configure.excepts import StopTask
 from videotrans.translator._base import BaseTrans
 from videotrans.util.help_down import down_file_from_hf
 from videotrans.util.help_llama import download_llamacpp_check, activate_llama_server
@@ -21,6 +22,8 @@ class LLAMATrans(BaseTrans):
         super().__post_init__()
         self.aisendsrt=False
         self.ainame="llama"
+        if IS_MAC_INTEL:
+            raise RuntimeError('The current channel does not support macOS on Intel-based chips; please use a different channel.')
 
     def _download(self):
         download_llamacpp_check(self._process_callback)
@@ -48,7 +51,10 @@ class LLAMATrans(BaseTrans):
                     "messages":messages
         })
         if response.choices and response.choices[0].message:
-            result = re.sub(r'<think>(.*?)</think>', '', response.choices[0].message.content.strip(), flags=re.I | re.S)
+            result = (response.choices[0].message.content or "").strip()
+            if not result:
+                raise StopTask(response)
+            result = re.sub(r'<think>(.*?)</think>', '', result, flags=re.I | re.S)
             match = re.search(r'<TRANSLATED_TEXT>(.*?)</TRANSLATED_TEXT>', result, flags=re.S | re.I)
             return match.group(1) if match else result
         raise RuntimeError(str(response))

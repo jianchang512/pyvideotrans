@@ -20,8 +20,8 @@ def _ssml_text(text: str) -> str:
     能按 XML 解析的文本原样发送，其中的实体（如 &amp;）和 SSML 标签（如 <break time="500ms"/>）照旧有效。
     """
     try:
-        # 与 SSML 相同的元素嵌套（<voice> 内两层 <prosody>），并声明 mstts 前缀，如 <mstts:express-as>
-        ET.fromstring(f"<speak xmlns:mstts='http://www.w3.org/2001/mstts'><voice><prosody><prosody>{text}</prosody></prosody></voice></speak>")
+        # 与 SSML 相同的元素嵌套（<voice> 内一层 <prosody>），并声明 mstts 前缀，如 <mstts:express-as>
+        ET.fromstring(f"<speak xmlns:mstts='http://www.w3.org/2001/mstts'><voice><prosody>{text}</prosody></voice></speak>")
     except ET.ParseError:
         return escape(text)
     return text
@@ -44,7 +44,7 @@ class AzureTTS(BaseTTS):
 
             audio_config = speechsdk.audio.AudioOutputConfig(use_default_speaker=True, filename=filename)
             speech_synthesizer = speechsdk.SpeechSynthesizer(speech_config=speech_config, audio_config=audio_config)
-            text_xml = f"<prosody rate='{self.rate}' pitch='{self.pitch}' volume='{self.volume}'>{_ssml_text(data_item['text'])}</prosody>"
+            text_xml = _ssml_text(data_item['text'])
             ssml = """<speak version='1.0' xml:lang='{}' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='http://www.w3.org/2001/mstts'>
                                     <voice name='{}'>
                                         <prosody rate="{}" pitch='{}'  volume='{}'>

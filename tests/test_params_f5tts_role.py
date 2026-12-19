@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from videotrans.configure import _app_params
 from videotrans.configure._app_params import AppParams
 
@@ -59,3 +61,19 @@ def test_params_json_without_the_list(monkeypatch, tmp_path):
     roles = _load_roles(monkeypatch, tmp_path, None, DEFAULT_WAVS)
 
     assert roles == DEFAULT_ROLES
+
+
+@pytest.mark.parametrize("saved_roles", [None, 7, ["invalid"]])
+def test_invalid_saved_roles_use_defaults(monkeypatch, tmp_path, saved_roles):
+    monkeypatch.setattr(_app_params, "ROOT_DIR", tmp_path.as_posix())
+    (tmp_path / "f5-tts").mkdir()
+    for wav in DEFAULT_WAVS:
+        (tmp_path / "f5-tts" / wav).write_bytes(b"")
+    saved = AppParams._get_defaults()
+    saved["f5tts_role"] = saved_roles
+    json_path = tmp_path / "params.json"
+    json_path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+
+    params = AppParams(_json_path=json_path.as_posix())
+
+    assert params.f5tts_role.split("\n") == DEFAULT_ROLES

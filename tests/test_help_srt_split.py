@@ -169,6 +169,15 @@ class TestProcessTextToSrtStr:
         result = process_text_to_srt_str(srt)
         assert result == srt
 
+    def test_excerpt_preserves_original_cue_numbers_and_timestamps(self):
+        from videotrans.util.help_srt import is_srt_string, process_text_to_srt_str
+        excerpt = (
+            "100\n00:04:20,000 --> 00:04:22,000\nHello\n\n"
+            "101\n00:04:23,000 --> 00:04:25,500\nWorld\n"
+        )
+        assert is_srt_string(excerpt)
+        assert process_text_to_srt_str(excerpt) == excerpt
+
     def test_plain_text(self):
         from videotrans.util.help_srt import process_text_to_srt_str
         result = process_text_to_srt_str("Hello world")
