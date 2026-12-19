@@ -192,9 +192,9 @@ def get_source_target_code(*, show_source=None, show_target=None, translate_type
     if translate_type == M2M100_INDEX:
         s,t=None,None
         if source_list:
-            s=LANGUAGE_M2M100.get(source_list[0].split('-')[0])
+            s=LANGUAGE_M2M100.get(get_code(show_source)) or LANGUAGE_M2M100.get(source_list[0].split('-')[0])
         if target_list:
-            t=LANGUAGE_M2M100.get(target_list[0].split('-')[0])
+            t=LANGUAGE_M2M100.get(get_code(show_target)) or LANGUAGE_M2M100.get(target_list[0].split('-')[0])
         return s ,t
     return show_source, show_target
 

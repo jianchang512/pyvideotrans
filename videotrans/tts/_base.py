@@ -263,7 +263,7 @@ class BaseTTS(BaseCon):
     def get_speed(self) -> float:
         speed = 1.0
         try:
-            speed = round(1 + float(self.rate.replace('%', '')) / 100, 1)
+            speed = round(1 + float(self.rate.replace('%', '')) / 100, 2)
         except (TypeError,ValueError):
             pass
         return speed
@@ -271,7 +271,7 @@ class BaseTTS(BaseCon):
     def get_volume(self) -> float:
         volume = 1.0
         try:
-            volume = round(1 + float(self.volume.replace('%', '')) / 100, 1)
+            volume = round(1 + float(self.volume.replace('%', '')) / 100, 2)
         except (TypeError,ValueError):
             pass
         return volume

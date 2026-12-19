@@ -3,13 +3,8 @@ import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import List, Union
-
-from pydub import AudioSegment
-
-from videotrans.configure.config import ROOT_DIR, logger, settings
-from videotrans.configure import config
+from videotrans.configure.config import ROOT_DIR, logger, settings,tr
 from videotrans.configure.excepts import SpeechToTextError
-
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util.gpus import transformers_device
@@ -41,8 +36,9 @@ class HuggingfaceRecogn(BaseRecogn):
         # 1. 准备数据
         title=f"load {self.model_name}"
         self.signal(text=title)
-        logs_file = f'{config.TEMP_DIR}/{self.uuid}/huggingface-pipeasr-{self.detect_language}-{time.time()}.log'
-        cut_audio_list_file = f'{config.TEMP_DIR}/{self.uuid}/cut_audio_list_{time.time()}.json'
+        logs_file = f'{self.cache_folder}/huggingface-pipeasr-{self.detect_language}-{time.time()}.log'
+        out_json = f'{self.cache_folder}/stt.json'
+        cut_audio_list_file = f'{self.cache_folder}/cut_audio_list_{time.time()}.json'
         Path(cut_audio_list_file).write_text(json.dumps([ asdict(item) for item in self.cut_audio()]),encoding='utf-8')
         device=transformers_device(is_cuda=self.is_cuda)
         kwargs = {
@@ -55,7 +51,10 @@ class HuggingfaceRecogn(BaseRecogn):
             "is_cuda": self.is_cuda,
             "audio_file": None,
             "local_dir": self.local_dir,
-            "device_name":device
+            "cache_folder":self.cache_folder,
+            "device_name":device,
+            "is_for_clone":self.is_for_clone,
+            "out_json":out_json
         }
         from videotrans.process.stt_pipe import  pipe_asr
         from videotrans.process.stt_glmasr import glmasr_asr
@@ -71,7 +70,9 @@ class HuggingfaceRecogn(BaseRecogn):
         }
 
         
-        raws=self._new_process(callback=func_dict.get(self.model_name,pipe_asr),title=title,kwargs=kwargs)
-        return raws
+        self._new_process(callback=func_dict.get(self.model_name,pipe_asr),title=title,kwargs=kwargs)
+        if not Path(out_json).exists():
+            raise RuntimeError(tr('recogn result is empty'))
+        return json.loads(Path(out_json).read_text(encoding="utf-8"))
 
   

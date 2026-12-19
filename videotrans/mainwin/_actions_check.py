@@ -1,3 +1,4 @@
+import copy
 import platform
 from pathlib import Path
 
@@ -124,11 +125,12 @@ class WinActionCheckMixin:
         for it in self.queue_mp4:
             _itlen = len(it)
             _namelen = len(Path(it).name)
-            if _itlen+_namelen+12 > 259:
+            _total=_itlen+_namelen+12
+            if _total >= 254:
                 reply = QMessageBox.question(
                     self.main,
                     tr("The filename is too long"),
-                    tr("Filename length check", _namelen, _itlen) + f"\n\n{it}",
+                    tr("Filename length check", _namelen, _itlen,_total) + f"\n\n{it}",
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No
                 )
@@ -183,6 +185,7 @@ class WinActionCheckMixin:
             return
         self.cfg['model_name'] = self.main.model_name.currentText()
         self.cfg['remove_noise'] = self.main.remove_noise.isChecked()
+        self.cfg['noise_model'] = self.main.noise_model.currentText()
 
         self.cfg['subtitle_type'] = self.main.subtitle_type.currentIndex()
 
@@ -276,10 +279,10 @@ class WinActionCheckMixin:
 
         self.cfg['tts_model_name'] = self.main.tts_model.currentText()
         self.cfg['translate_model_name'] = self.main.translate_model_name.currentText()
+        self.cfg['uvr_model']=self.main.bgm_model.currentText()
+        self.cfg['speaker_model']=self.main.speaker_model.currentText()
 
-
-
-        params.getset_params(self.cfg | {"select_file_type": self.main.select_file_type.isChecked()})
+        params.getset_params(self.cfg| {"select_file_type": self.main.select_file_type.isChecked()})
         params.save()
 
         self.delete_process()

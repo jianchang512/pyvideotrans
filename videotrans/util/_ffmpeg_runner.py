@@ -89,7 +89,8 @@ def runffmpeg(arg, *, noextname=None, force_cpu=True, cmd_dir=None):
         err = extract_concise_error(e.stderr,e.stdout)
         if noextname:
             app_cfg.queue_novice[noextname] = f"error:{err}"
-        if _os == 'Windows' and 'No such file or directory' in str(e):
+        ffmpeg_output = f"{error_message} {e.stdout or ''}"
+        if _os == 'Windows' and 'No such file or directory' in ffmpeg_output:
             _err = get_filepath_from_cmd(cmd)
             err = _err or err
         from videotrans.configure.excepts import FFmpegError
@@ -111,7 +112,8 @@ def get_filepath_from_cmd(cmd: list):
                 'The file path and file name may be too long. Please move the file to a flat and short directory and rename the file to a shorter name, ensuring that the length from the drive letter to the end of the file name does not exceed 255 characters: {},For example D:/videotrans/1.mp4 D:/videotrans/2.wav',
                 file)
         for flag in special:
-            if flag in file:
+            path = file[2:] if flag == ":" and re.match(r"^[A-Za-z]:[/\\]", file) else file
+            if flag in path:
                 return tr(
                     'There may be special characters in the file name or path. Please move the file to a simple directory consisting of English and numerical characters, rename the file to a simple name, and try again to avoid errors: {},For example D:/videotrans/1.mp4 D:/videotrans/2.wav',
                     file)

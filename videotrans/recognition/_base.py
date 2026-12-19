@@ -60,6 +60,8 @@ class BaseRecogn(BaseCon):
     asr_wait: Optional[float] = None
     # 本地模型存放目录
     local_dir: str = None
+    # 本次识别结果在后续流程中是否用于 语音克隆，如果是，则在字级时间戳重新断句时，需严格遵守大于最短时长，以减少克隆时报错
+    is_for_clone:bool=False
 
     def __post_init__(self):
         super().__post_init__()

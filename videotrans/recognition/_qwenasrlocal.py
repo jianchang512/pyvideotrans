@@ -7,7 +7,7 @@ import  time
 
 from pydub import AudioSegment
 
-from videotrans.configure.config import logger, defaulelang, ROOT_DIR, settings
+from videotrans.configure.config import ROOT_DIR, settings,tr
 from videotrans.configure import config
 from videotrans.process.vad import get_speech_timestamp_silero
 
@@ -15,8 +15,7 @@ from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util._srt_parse import ms_to_time_string
 from videotrans.util.gpus import transformers_device
-from videotrans.util.help_down import check_and_down_ms, check_and_down_hf
-from videotrans.util.help_misc import is_connect_hf
+from videotrans.util.help_down import check_and_down_hf
 
 
 @dataclass(repr=False)
@@ -50,21 +49,17 @@ class QwenasrlocalRecogn(BaseRecogn):
         missing = [(repo, path) for repo, path in models if not (Path(path) / "model.safetensors").is_file()]
         if not missing:
             return
-
-        use_hf = is_connect_hf()
         for repo, path in missing:
-            if use_hf:
-                check_and_down_hf(model_id=repo, repo_id=repo, callback=self._process_callback, local_dir=path)
-            else:
-                check_and_down_ms(repo, callback=self._process_callback, local_dir=path)
+            check_and_down_hf(model_id=repo, repo_id=repo, callback=self._process_callback, local_dir=path)
 
     def _exec(self) -> Union[List[SrtItem], None]:
         if self._exit(): return
         align_language=("zh","zh-cn","zh-tw","en","ja",'ko','yue','fr','es','es-419','it','de','pt','pt-br','pt-pt','ru')
 
-        logs_file = f'{config.TEMP_DIR}/{self.uuid}/qwen3asrlocal-{time.time()}.log'
+        logs_file = f'{self.cache_folder}/qwen3asrlocal-{time.time()}.log'
+        out_json = f'{self.cache_folder}/stt.json'
         title = f"Qwen3-ASR {self.model_name}"
-        cut_audio_list_file = f'{config.TEMP_DIR}/{self.uuid}/cut_audio_list_{time.time()}.json'
+        cut_audio_list_file = f'{self.cache_folder}/cut_audio_list_{time.time()}.json'
 
         if self.detect_language not in align_language:
             # 不支持对齐时间戳 需切片
@@ -87,17 +82,22 @@ class QwenasrlocalRecogn(BaseRecogn):
             "max_speech_ms":_max_speech,
             "device_name":device,
             "force_align":self.detect_language in align_language,
+            "cache_folder":self.cache_folder,
+            "is_for_clone":self.is_for_clone,
+            "out_json":out_json,
             "detect_language":self.detect_language.split('-')[0] if self.detect_language not in ['auto',"",None] else None
         }
         from videotrans.process.stt_qwen import qwen3asr_fun
-        jsdata = self._new_process(callback=qwen3asr_fun, title=title,  kwargs=kwargs)
-        return jsdata
+        self._new_process(callback=qwen3asr_fun, title=title,  kwargs=kwargs)
+        if not Path(out_json).exists():
+            raise RuntimeError(tr('recogn result is empty'))
+        return json.loads(Path(out_json).read_text(encoding="utf-8"))
 
     def _cut(self,cut_audio_list_file):
         audio = AudioSegment.from_wav(self.audio_file)
         _len=len(audio)
         _min_segments=10000#最小10s
-        _max_segments=30000#最大30s，减少显存占用
+        _max_segments=25000#最大25s，减少显存占用
         if _len<=_max_segments:
             _endraw=ms_to_time_string(ms=_len)
             Path(cut_audio_list_file).write_text(json.dumps([

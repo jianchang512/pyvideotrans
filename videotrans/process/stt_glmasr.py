@@ -14,13 +14,7 @@ def glmasr_asr(
         **kw
 ):
     quant=None
-    import torch
-    from transformers import AutoProcessor, GlmAsrForConditionalGeneration,BitsAndBytesConfig
-    if kw.get('bit8'):
-        import copyreg
-        copyreg.pickle(type({}.keys()), lambda k: (list, (list(k),)))
-        copyreg.pickle(type({}.items()), lambda it: (list, (list(it),)))
-        quant = BitsAndBytesConfig(load_in_8bit=True)  if torch.cuda.is_available() else None
+    from transformers import AutoProcessor, GlmAsrForConditionalGeneration
     from videotrans.process._stt_utils import _write_log
 
     processor = AutoProcessor.from_pretrained(local_dir)
@@ -75,7 +69,10 @@ def glmasr_asr(
                 cleaned_text = re.sub(r'<unk>|</unk>', '', text).strip()
                 raws[i]['text'] = cleaned_text
                 _write_log(logs_file, json.dumps({"type": "subtitles", "text": f'[{i}] {cleaned_text}\n'}))
-        return raws, None
+        if not raws:
+            return False, "No STT result"
+        Path(kw.get("out_json")).write_text(json.dumps(raws, ensure_ascii=False), encoding="utf-8")
+        return True, None
     except Exception as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'

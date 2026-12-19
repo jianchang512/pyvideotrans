@@ -97,7 +97,7 @@ class OpenAICampat(BaseTrans):
 
                 kwargs["messages"]=message
                 response = self._create_completion(kwargs)
-                result = response.choices[0].message.content.strip()
+                result = (response.choices[0].message.content or "").strip()
             if not result:
                 raise StopTask(response)
             result = re.sub(r'<think>(.*?)</think>', '', result, flags=re.I | re.S)

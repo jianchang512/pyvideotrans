@@ -1,3 +1,4 @@
+import re
 import shutil
 import sys
 import types
@@ -87,7 +88,7 @@ def ssml_sent(monkeypatch, tmp_path):
     return sent
 
 
-def _dub(tmp_path, texts):
+def _dub(tmp_path, texts, **adjustments):
     """Dubs the English lines with Azure TTS, as the dubbing stage of a task
     does; returns them"""
     lines = [
@@ -96,6 +97,7 @@ def _dub(tmp_path, texts):
             "text": text,
             "role": "Aria(Female)",
             "filename": (tmp_path / f"{i}.wav").as_posix(),
+            **adjustments,
         }
         for i, text in enumerate(texts)
     ]
@@ -135,7 +137,7 @@ def test_well_formed_line_is_sent_as_it_is(tmp_path, ssml_sent, text, spoken):
 
     assert vail_file(line["filename"])
     (ssml,) = ssml_sent
-    assert f">{text}</prosody>" in ssml
+    assert re.search(rf">\s*{re.escape(text)}\s*</prosody>", ssml)
     assert _spoken(ssml) == spoken
 
 
@@ -144,3 +146,31 @@ def test_line_with_an_ampersand_is_not_left_silent(tmp_path):
     lines = _dub(tmp_path, ["Good morning.", "Tom & Jerry are here.", "See you soon."])
 
     assert [vail_file(it["filename"]) for it in lines] == [True, True, True]
+
+
+def test_adjustments_use_one_prosody_element(tmp_path, ssml_sent):
+    text = "Tom & Jerry < 5"
+    _dub(
+        tmp_path,
+        [text],
+        rate="+50%",
+        pitch="+10Hz",
+        volume="+20%",
+    )
+
+    (ssml,) = ssml_sent
+    assert ssml.count("<prosody") == 1
+    assert ssml.count("+50%") == 1
+    assert ssml.count("+10Hz") == 1
+    assert ssml.count("+20%") == 1
+    assert "Tom &amp; Jerry &lt; 5" in ssml
+
+    namespace = {"s": "http://www.w3.org/2001/10/synthesis"}
+    prosody = ET.fromstring(ssml).find(".//s:prosody", namespace)
+    assert prosody is not None
+    assert prosody.attrib == {
+        "rate": "+50%",
+        "pitch": "+10Hz",
+        "volume": "+20%",
+    }
+    assert "".join(prosody.itertext()).strip() == text

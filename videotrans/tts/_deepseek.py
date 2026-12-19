@@ -28,7 +28,7 @@ class DeepSeekTTS(BaseTTS):
         response = requests.post('https://api.deepseek.com/v1/tools/tts', headers={
             'Authorization': f'Bearer {params.get("deepseek_key","")}',
             'Content-Type': 'application/json'
-        }, json=payload, verify=False)
+        }, json=payload, verify=settings.get("verify_ssl",False))
         response.raise_for_status()
         with open(data_item['filename']+'-tmp.wav', "wb") as f:
             f.write(response.content)
