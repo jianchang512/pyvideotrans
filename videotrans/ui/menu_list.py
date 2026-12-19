@@ -42,7 +42,8 @@ MENU_CFG_AGG=[
     ("atlara", 'Atlara', None),
     ("airub", 'airub', None),
     ("ruapi", 'RuAPI', None),
-  ("hopscotch", 'Hopscotch', None),
+    ("hopscotch", 'Hopscotch', None), 
+    ("infer", 'Infer', None),
 ]
 MENU_CFG_TRANS = [
     ("deepseek", 'DeepSeek', None),
