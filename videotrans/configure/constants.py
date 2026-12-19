@@ -216,6 +216,8 @@ OPENDESIGNGO_MODELS = "deepseek-v4.1-flash,deepseek-v4.1-flash-eco,deepseek-v4-p
 # Chat model ids from GET https://api.atlara.ai/v1/models (2026-12-12); ids are case-sensitive.
 ATLARA_MODELS = "DeepSeek-V4.1-Flash,GLM-5.3,qwen/qwen3.8-27b,claude-haiku-5.5,gpt-6-luna,sonnet-5.5,gpt-sol-6.2"
 IMPACTRELAY_MODELS = "deepseek-v4.1-flash-free,qwen3.8-27b-free,gpt-6-luna,gpt-6.1-terra,claude-haiku-5-5,gemini-3.5-flash-lite,gemini-3.8-flash,grok-4.7,claude-sonnet-5-5,gpt-6.2-sol"
+# https://api.bf16.ai/v1/models
+BF16_MODELS = "bf16/auto,bf16/auto:fast,bf16/auto:reasoning,bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw"
 # Ids from the public https://infer.flow7.org/api/public/catalog (2026-12-08), no key needed to list them.
 INFER_MODELS = "infer/gpt-6.2-sol:low-cost,infer/gpt-6.1-terra:low-cost,infer/gpt-6.2-astra:low-cost,infer/claude-sonnet-5-5:low-cost,infer/claude-opus-5-5:low-cost,infer/grok-4.7:low-cost"
 # Provider-pinned ids from GET https://api.hopscotchlabs.ai/v1/models (2026-12-17; listing needs a key).

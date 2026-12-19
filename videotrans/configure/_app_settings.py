@@ -10,6 +10,7 @@ from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure._logging import _write_with_retry
 from videotrans.configure.constants import (
     CHATTTS_ROLES,
+    BF16_MODELS,
     OPENAIRECOGNAPI_MODELS,
      MINIMAX_MODELS,
     XIAOMI_MODELS,  AI302_MODELS, BAILIAN_MODELS, CHATGPT_MODELS, AZURE_MODELS, LOCALLLM_MODELS,
@@ -127,6 +128,7 @@ class AppSettings:
             "atlascloud_model": ATLASCLOUD_MODELS,
             "azure_model": AZURE_MODELS,
             'bailian_model': BAILIAN_MODELS,
+            "bf16_model": BF16_MODELS,
             "chatgpt_model": CHATGPT_MODELS,
             "chattts_voice": CHATTTS_ROLES,
             "cheaperinference_model": CheaperInference_MODELS,

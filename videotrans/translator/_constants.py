@@ -70,6 +70,8 @@ AIRUB_INDEX = 49
 RUAPI_INDEX = 50
 HOPSCOTCH_INDEX = 51
 INFER_INDEX = 52
+BF16_INDEX = 53
+
 
 # AI 翻译渠道
 AI_TRANS_CHANNELS = [
@@ -110,6 +112,7 @@ AI_TRANS_CHANNELS = [
     MORSE_INDEX,
     OPENDESIGNGO_INDEX,
     IMPACTRELAY_INDEX,
+    BF16_INDEX,
     INFER_INDEX,
     HOPSCOTCH_INDEX,
     ATLARA_INDEX,
@@ -334,7 +337,10 @@ ID_NAME_DICT = {
                                  key_name="infer_key",
                                  win="infer",
                                  imp="._infer"),
-
+    BF16_INDEX: ChannelProvider("bf16.ai",
+                                key_name="bf16_key",
+                                win="bf16",
+                                imp="._bf16"),
 }
 
 # 菜单--工具/选项--高级选项-通用设置--LLM纠错所用渠道的显示数据

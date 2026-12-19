@@ -44,6 +44,7 @@ MENU_CFG_AGG=[
     ("ruapi", 'RuAPI', None),
     ("hopscotch", 'Hopscotch', None), 
     ("infer", 'Infer', None),
+    ("bf16", "bf16.ai", None),
 ]
 MENU_CFG_TRANS = [
     ("deepseek", 'DeepSeek', None),
