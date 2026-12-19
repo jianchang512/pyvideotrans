@@ -15,6 +15,7 @@ from videotrans.recognition import run
 from videotrans.task._base import BaseTask
 from videotrans.task.taskcfg import TaskCfgSTT
 from videotrans.translator import LLM_CONCERT_DICT
+from videotrans.util._srt_parse import get_subtitle_from_srt
 from videotrans.util.gpus import whisper_device
 from videotrans.util.help_misc import is_ac1_16k_wav
 
@@ -32,8 +33,7 @@ class SpeechToText(BaseTask):
     should_recogn: bool = True
     # 存放原始语言字幕
     source_srt_list: List = field(default_factory=list)
-    # 插入说话人到字幕开头
-    spk_insert: bool = True
+
 
     def __post_init__(self):
         super().__post_init__()
@@ -58,21 +58,22 @@ class SpeechToText(BaseTask):
         from videotrans.util.tools import get_recogn_type
         isTrue = {True: tr("Selected"), False: tr("Not-Selected")}
 
-        _msg = [tr('Speech Recognition Text'), f'{self.cfg.name=}, \n{self.cfg.target_dir=},\n{self.cfg.cache_folder=}',
-                f'{self.cfg.is_cuda=}']
+        _msg = [
+            tr('Speech Recognition Text'), f'{self.cfg.name=}, \n{self.cfg.target_dir=},\n{self.cfg.cache_folder=}',
+            f'{self.cfg.is_cuda=}'
+        ]
 
         if self.cfg.remove_noise:
-            _msg.append(f'{isTrue[True]} {tr("Noise reduction")},{tr("noise_model_title")}:{settings.get("noise_model")}')
+            _msg.append(f'{isTrue[True]} {tr("Noise reduction")},{tr("noise_model_title")}:{self.cfg.noise_model}')
 
         if self.cfg.fix_punc > 0:
             _msg.append(
                 f'{isTrue[True]} {tr("Restore punctuation") if self.cfg.fix_punc == 1 else tr("Delete punctuation")}')
         if self.cfg.enable_diariz:
             _msg.append(
-                f'{isTrue[True]} {tr("Speaker classification")}: {tr("No limit") if self.cfg.nums_diariz < 1 else self.cfg.nums_diariz + 1} {tr("Insert speaker") if self.spk_insert else ""}')
+                f'{isTrue[True]} {tr("Speaker classification")}: {tr("No limit") if self.cfg.nums_diariz < 1 else self.cfg.nums_diariz + 1}, {tr("speaker_model")}:{self.cfg.speaker_model}')
         if self.cfg.rephrase:
-            ai_type = settings.get('llm_ai_type', 1)
-            ai_dict=LLM_CONCERT_DICT[ai_type]
+            ai_dict=LLM_CONCERT_DICT[settings.get('llm_ai_type', 1)]
             _msg.append(f'{isTrue[True]} {tr("LLM Rephrase")},{tr("llm_chunk_size_title")}:{settings.get("llm_chunk_size")}, {tr("llm_ai_type_title")}: {ai_dict["name"]}')
             if settings.get('llm_resegment_title'):
                 _msg.append(f'{isTrue[True]} {tr("llm_resegment_title")}')
@@ -87,20 +88,22 @@ class SpeechToText(BaseTask):
             f'{tr("vad_type_title")}: {settings.get("vad_type")}',
         ])
 
-        if self.cfg.enable_diariz:
-            _msg.extend(f"说话人识别模型: {settings.get('speaker_type', 'built')}")
 
         if self.cfg.recogn_type==0:
-            _msg.append(f'{tr("cuda_com_type_title")}:{settings.get("cuda_com_type")}')
-            _msg.append(f'{tr("beam_size_title")}:{settings.get("beam_size")}')
-            _msg.append(f'{tr("best_of_title")}:{settings.get("best_of")}')
-            _msg.append(f'{tr("condition_on_previous_text_title")}:{settings.get("condition_on_previous_text")}')
-            _msg.append(f'{tr("repetition_penalty_title")}:{settings.get("repetition_penalty")}')
-            _msg.append(f'{tr("compression_ratio_threshold_title")}:{settings.get("compression_ratio_threshold")}')
+            _msg.extend([
+                f'{tr("cuda_com_type_title")}:{settings.get("cuda_com_type")}',
+                f'{tr("beam_size_title")}:{settings.get("beam_size")}',
+                f'{tr("best_of_title")}:{settings.get("best_of")}',
+                f'{tr("condition_on_previous_text_title")}:{settings.get("condition_on_previous_text")}',
+                f'{tr("repetition_penalty_title")}:{settings.get("repetition_penalty")}',
+                f'{tr("compression_ratio_threshold_title")}:{settings.get("compression_ratio_threshold")}',
+            ])
 
-        _msg.append(f'{tr("Out format")}: {self.out_format}')
-        _msg.append(f'{tr("cjk_len_title")}:{settings.get("cjk_len")}, {tr("other_len_title")}:{settings.get("other_len")}')
-        _msg.append(f'{self.cfg=}')
+        _msg.extend([
+            f'{tr("Out format")}: {self.out_format}',
+            f'{tr("cjk_len_title")}:{settings.get("cjk_len")}, {tr("other_len_title")}:{settings.get("other_len")}',
+            f'{self.cfg=}'
+        ])
         return "\n".join(_msg)
 
     # 预先处理
@@ -137,13 +140,14 @@ class SpeechToText(BaseTask):
                     "input_file": self.cfg.shibie_audio,
                     "output_file": _noise_wav,
                     "is_cuda": self.cfg.is_cuda,
-                    "model_name": settings.get('noise_model')
+                    "model_name": self.cfg.noise_model
                 }
                 if kw.get('model_name')=='zipenhancer':
                     from videotrans.util.help_audiocpp import download_audiocpp_check
                     from videotrans.util.gpus import cpp_device
+                    from videotrans.configure.constants import IS_MAC_INTEL
                     download_audiocpp_check(callback=self._process_callback)
-                    kw['device_name']=cpp_device(is_cuda=self.cfg.is_cuda)
+                    kw['device_name']='cpu' if IS_MAC_INTEL else cpp_device(is_cuda=self.cfg.is_cuda)
                 _rs = self._new_process(callback=remove_noise, title=title,  kwargs=kw)
                 if _rs:
                     self.cfg.shibie_audio = _noise_wav
@@ -162,15 +166,18 @@ class SpeechToText(BaseTask):
             is_cuda=self.cfg.is_cuda,
             subtitle_type=0,
             max_speakers=self.max_speakers,
-            trk=self
+            trk=self,
+            is_for_clone=False
         )
         if not raw_subtitles or len(raw_subtitles) < 1:
             raise SpeechToTextError(self.cfg.basename + tr('recogn result is empty'))
         self.source_srt_list = raw_subtitles
         self._save_srt_target(self.source_srt_list, self.cfg.target_sub)
 
-        # 中英恢复标点符号
-        if self.cfg.fix_punc == 1:
+        # 中英恢复标点符号,启用说话人时不恢复，因再次重新断句会丢失已恢复的标点
+        if self.cfg.enable_diariz:
+            logger.warning(f'需要说话人分离操作，跳过标点恢复操作')
+        if self.cfg.fix_punc == 1 and not self.cfg.enable_diariz:
             try:
                 from videotrans.process.prepare_audio import fix_punc
                 down_file_from_hf(f'{ROOT_DIR}/models/puntc',PUNC_RESTORE_HF,callback=self._process_callback)
@@ -195,17 +202,19 @@ class SpeechToText(BaseTask):
             except Exception as e:
                 logger.exception(f'恢复标点出错，跳过{e}', exc_info=True)
 
-        # 本身已有说话人识别的，就不再重新断句
         self.signal(text=Path(self.cfg.target_sub).read_text(encoding='utf-8'), type='replace_subtitle')
 
-        # LLM纠错
-        if self.cfg.rephrase:
+        # LLM纠错，启用说话人分离时不纠错，因需要再次断句，纠错丢失
+        if self.cfg.enable_diariz:
+            logger.warning(f'需要说话人分离操作，跳过LLM纠错操作')
+        if self.cfg.rephrase and not self.cfg.enable_diariz:
             self.source_srt_list = self._llmpost(self.source_srt_list)
 
     def diariz(self):
         if self._exit() or not self.cfg.enable_diariz or Path(self.cfg.cache_folder + "/speaker.json").exists():
             return
-        self._diariz_common(self.cfg.shibie_audio)
+        self._diariz_common(shibieaudio=self.cfg.shibie_audio,subtitle_sub=self.cfg.target_sub)
+
 
     def task_done(self):
         if self._exit(): return
@@ -224,7 +233,7 @@ class SpeechToText(BaseTask):
             for i, it in enumerate(self.source_srt_list):
                 it['text'] = delete_punc(it['text'])
 
-        if self.cfg.enable_diariz and self.spk_insert and Path(
+        if self.cfg.enable_diariz and Path(
                 self.cfg.cache_folder + "/speaker.json").exists():
             speakers = json.loads(Path(self.cfg.cache_folder + "/speaker.json").read_text(encoding='utf-8',errors="ignore"))
             if speakers:

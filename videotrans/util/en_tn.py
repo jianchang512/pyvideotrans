@@ -50,6 +50,11 @@ EURO_RE = re.compile(
     re.IGNORECASE,
 )
 
+DOLLAR_MAGNITUDE_RE = re.compile(
+    rf"\$({_CURRENCY_NUMBER})\s*(k|m|bn|thousand|million|billion|trillion)\b",
+    re.IGNORECASE,
+)
+
 PERCENT_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?|\.[0-9]+)[ \u00a0\u202f]*%([A-Za-z]?)")
 
 POUND_MAGNITUDES = {
@@ -247,6 +252,12 @@ class EnglishNormalizer:
         return expanded + (" " if trailing_space else "")
 
     @staticmethod
+    def _expand_dollar_magnitude(m: str) -> str:
+        return EnglishNormalizer._expand_currency_amount(
+            m.group(1), m.group(2), None, "dollar", "dollars", "cent", "cents"
+        )
+
+    @staticmethod
     def _expand_pounds(m: str) -> str:
         return EnglishNormalizer._expand_currency_amount(
             m.group(1), m.group(2), m.group(3), "pound", "pounds", "penny", "pence"
@@ -333,14 +344,17 @@ class EnglishNormalizer:
 
     # 此方法用于规范化文本中的数字，如将数字转换为单词，移除逗号等操作。
     def normalize_numbers(self, text: str) -> str:
-        # 将文本开头或空白、左括号、赋值符、引号后的数字负号替换为英文 minus
-        text = re.sub(r"(?<![^\s(\[{=\"'])-(?=[0-9])", "minus ", text)
+        # 仅在文本开头或空白、左括号、赋值符、引号后处理负号和省略整数位的小数
+        number_start = r"(?<![^\s(\[{=\"'])"
+        text = re.sub(number_start + r"-(?=\.?[0-9])", "minus ", text)
+        text = re.sub(number_start + r"\.(?=[0-9])", "0.", text)
         # 在通用逗号移除前替换欧元金额，以保留小数逗号
         text = re.sub(EURO_RE, self._expand_euros, text)
         # 使用正则表达式替换匹配的数字和逗号，调用 self._remove_commas 方法
         text = re.sub(re.compile(r"([0-9][0-9,]+[0-9])"), self._remove_commas, text)
         # 替换匹配的英镑金额为其完整的金额表达形式
         text = re.sub(POUND_RE, self._expand_pounds, text)
+        text = re.sub(DOLLAR_MAGNITUDE_RE, self._expand_dollar_magnitude, text)
         # 替换匹配的美元金额为其完整的金额表达形式，调用 self._expand_dollars 方法
         text = re.sub(_INVALID_DOLLAR_RE, self._expand_invalid_dollars, text)
         text = re.sub(DOLLAR_RE, self._expand_dollars, text)

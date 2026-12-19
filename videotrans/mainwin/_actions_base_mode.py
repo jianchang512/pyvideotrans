@@ -198,6 +198,10 @@ class WinActionBaseModeMixin:
         self.main.remove_noise.setDisabled(type)
         self.main.output_srt.setDisabled(type)
 
+        self.main.noise_model.setDisabled(type)
+        self.main.speaker_model.setDisabled(type)
+        self.main.bgm_model.setDisabled(type)
+
         self.main.bgmvolume.setDisabled(type)
         self.main.fix_punc.setDisabled(type)
         self.main.enable_diariz.setDisabled(type)

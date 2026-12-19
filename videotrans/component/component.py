@@ -73,7 +73,7 @@ class PeiyinDropButton(QPushButton):
         filelist=[]
         for (i, it) in enumerate(fnames):
             # it= it.replace('\\', '/')
-            if it.endswith('.ass'):
+            if it.lower().endswith('.ass'):
                 new_it=it[:-4]+"-from-ass.srt"
                 ass_to_srt(it,new_it)
                 filelist.append(new_it)

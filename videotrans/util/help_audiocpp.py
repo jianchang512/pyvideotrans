@@ -21,7 +21,7 @@ import requests
 from videotrans import logger
 from videotrans.configure import config
 from videotrans.configure._paths import ROOT_DIR
-from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_RETURN_TIMESTAMP
+from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_RETURN_TIMESTAMP,IS_MAC_INTEL
 from videotrans.util.help_misc import make_executable
 from videotrans.util.help_role import get_audiocpp_rolelist
 
@@ -131,7 +131,7 @@ class Audio_Server:
 
     def _create_cfg(self) -> None:
         from videotrans.util.gpus import cpp_device
-        device = cpp_device(is_cuda=True)
+        device = 'cpu' if IS_MAC_INTEL else cpp_device(is_cuda=True)
         device_index = 0
         if ":" in device:
             device, device_index = device.split(":", 1)

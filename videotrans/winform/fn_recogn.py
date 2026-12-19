@@ -1,15 +1,12 @@
-import platform
 
 
 def openwin():
-    # from videotrans.winform import set_device_list
-    from videotrans.util.gpus import exists_hard
+    import platform
     from videotrans.translator import LANGNAME_DICT,LLM_CONCERT_DICT
     from videotrans.winform import get_cls
     from videotrans.util.help_misc import  show_error
     from typing import List
     from videotrans.task.taskcfg import InputFile
-    import sys
     import json
     from pathlib import Path
     from PySide6 import QtWidgets
@@ -79,18 +76,19 @@ def openwin():
         winobj.shibie_dropbtn.setDisabled(state)
         winobj.rephrase.setDisabled(state)
         winobj.remove_noise.setDisabled(state)
+        winobj.noise_model.setDisabled(state)
+        winobj.speaker_model.setDisabled(state)
         winobj.fix_punc.setDisabled(state)
         winobj.copysrt_rawvideo.setDisabled(state)
         winobj.enable_diariz.setDisabled(state)
         winobj.nums_diariz.setDisabled(state)
-        winobj.spk_insert.setDisabled(state)
         winobj.shibie_stop.setDisabled(not state)
-        # winobj.device_combo.setDisabled(state)
+
 
     def shibie_start_fun():
         nonlocal  uuid_list
         uuid_list = []
-        print(winobj.output_data.text())
+
         Path(config.TEMP_DIR).mkdir(parents=True, exist_ok=True)
         winobj.has_done = False
         model = winobj.shibie_model.currentText().strip()
@@ -137,9 +135,10 @@ def openwin():
             video_list:List[InputFile] = [format_video(it, None) for it in files]
             uuid_list = [obj['uuid'] for obj in video_list]
             remove_noise_is = winobj.remove_noise.isChecked()
+            noise_model = winobj.noise_model.currentText()
+            speaker_model = winobj.speaker_model.currentText()
             fix_punc = winobj.fix_punc.currentIndex()
             nums_diariz = winobj.nums_diariz.currentIndex()
-            spk_insert=winobj.spk_insert.isChecked()
             for it in video_list:
                 # 字幕输出原位置：每个字幕保存到各自音视频所在文件夹，所选文件可能来自不同文件夹
                 it["target_dir"]=it.dirname if winobj.copysrt_rawvideo.isChecked() else winobj.output_data.text()
@@ -153,12 +152,13 @@ def openwin():
                     "enable_diariz": enable_diariz_is,
                     "nums_diariz": nums_diariz,
                     "rephrase": stt_rephrase,
-                    "fix_punc": fix_punc
+                    "fix_punc": fix_punc,
+                    "noise_model":noise_model,
+                    "speaker_model":speaker_model,
                 }
                 from videotrans.task.speech2text import SpeechToText
                 trk = SpeechToText(cfg=TaskCfgSTT(**cfg | it),
-                                       out_format=winobj.out_format.currentText(),
-                                       spk_insert=spk_insert
+                                       out_format=winobj.out_format.currentText()
                                        )
                 app_cfg.prepare_queue.put_nowait(trk)
 
@@ -173,10 +173,11 @@ def openwin():
             params["stt_copysrt_rawvideo"] = winobj.copysrt_rawvideo.isChecked()
             params["stt_enable_diariz"] = enable_diariz_is
             params["stt_nums_diariz"] = nums_diariz
-            params["stt_spk_insert"] = spk_insert
             params["stt_rephrase"] = stt_rephrase
             params["stt_fix_punc"] = fix_punc
             params["stt_cuda"] = is_cuda
+            params["stt_noise_model"] = noise_model
+            params["stt_speaker_model"] = speaker_model
             params.save()
             th.start()
 
@@ -242,8 +243,6 @@ def openwin():
         if winobj.error_msg:
             show_error(winobj.error_msg)
 
-
-
     winobj = get_cls(Path(__file__).stem)()
     def _bind():
         from videotrans.component.component import DropButton
@@ -260,8 +259,9 @@ def openwin():
         winobj.is_cuda.setChecked(params.get("stt_cuda", False))
         winobj.rephrase.setChecked(bool(params.get('stt_rephrase', False)))
         winobj.remove_noise.setChecked(bool(params.get('stt_remove_noise')))
+        winobj.noise_model.setCurrentText(params.get('stt_noise_model'))
+        winobj.speaker_model.setCurrentText(params.get('stt_speaker_model'))
         winobj.copysrt_rawvideo.setChecked(params.get('stt_copysrt_rawvideo', False))
-        winobj.spk_insert.setChecked(bool(params.get('stt_spk_insert', True)))
         winobj.enable_diariz.setChecked(bool(params.get('stt_enable_diariz', False)))
         winobj.fix_punc.setCurrentIndex(int(params.get('stt_fix_punc', 0)))
         winobj.nums_diariz.setCurrentIndex(int(params.get("stt_nums_diariz", 0)))

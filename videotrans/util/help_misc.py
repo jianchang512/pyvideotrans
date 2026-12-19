@@ -353,10 +353,8 @@ def set_process(*, text="", type="logs", uuid=None):
 def set_proxy(set_val=''):
     if set_val == 'del':
         app_cfg.proxy = ''
-        if os.environ.get('HTTP_PROXY'):
-            del os.environ['HTTP_PROXY']
-        if os.environ.get('HTTPS_PROXY'):
-            del os.environ['HTTPS_PROXY']
+        for key in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'):
+            os.environ.pop(key, None)
         return
 
     if set_val:
@@ -403,20 +401,20 @@ def process_openai_api(url=""):
 
     # 删除末尾 /
     url = url.rstrip('/')
-    url_lower = url.lower()
-    if url_lower.find(".openai.com") > -1:
+    lower_url = url.lower()
+    if lower_url.find(".openai.com") > -1:
         # 以 /responses 结尾时 ChatGPT 渠道使用 Responses 接口(translator/_chatgpt.py)，需保留该结尾
-        if url_lower.endswith('/responses'):
+        if lower_url.endswith('/responses'):
             return "https://api.openai.com/v1/responses"
         return "https://api.openai.com/v1"
 
-    if url_lower.endswith('/v1'):
+    if lower_url.endswith('/v1'):
         return url
 
     # 存在 /v1/xx的，改为 /v1
-    if url_lower.find('/v1/chat/') > -1:
+    if lower_url.find('/v1/chat/') > -1:
         return re.sub(r'/v1.*$', '/v1', url, flags=re.I | re.S)
-
+      
     return url
 
 
@@ -545,7 +543,10 @@ def check_and_clean_stem(stem: str) -> Tuple[bool, str]:
         else:
             cleaned_chars.append(char)
 
-    cleaned_stem = "".join(cleaned_chars).strip(" ._")
+    unstripped_stem = "".join(cleaned_chars)
+    cleaned_stem = unstripped_stem.strip(" ._")
+    if unstripped_stem != unstripped_stem.strip(" ."):
+        has_problem = True
 
     # 如果文件名被全部过滤完（比如原名叫 "🔥🔥🔥.mp4"）
     if not cleaned_stem:
@@ -585,9 +586,9 @@ def ensure_safe_media_file(file_path: Union[str, Path]) -> str:
     except (OSError, NotImplementedError, PermissionError):
         pass
 
-    # 2：exFAT 分区不支持硬链接，直接原地改名
+    # 2：exFAT 分区不支持硬链接，复制一份安全文件
     try:
-        os.replace(src_path, target_path)
+        shutil.copy2(src_path, target_path)
         return target_path.as_posix()
     except Exception as e:
         logger.error(f"创建安全文件名失败 {src_path} -> {target_path}: {e}")

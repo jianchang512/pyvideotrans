@@ -467,7 +467,7 @@ class REALTIME_STT(QWidget):
             return
         file_name, _ = QFileDialog.getSaveFileName(self, "Save TXT", "", "Text files (*.txt)")
         if file_name:
-            if not file_name.endswith(".txt"):
+            if not file_name.lower().endswith(".txt"):
                 file_name += ".txt"
             with open(file_name, 'w', encoding='utf-8') as f:
                 f.write(text)

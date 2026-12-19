@@ -21,6 +21,7 @@ from videotrans.task._stage_audio import AudioMixin
 from videotrans.task._stage_subtitle import SubtitleMixin
 from videotrans.task._stage_assemble import AssembleMixin
 
+
 # 视频翻译完整流程
 @dataclass
 class TransCreate(
@@ -60,6 +61,7 @@ class TransCreate(
     should_recogn2: bool = False
     # 批量时不进行说话人分离，仅在单个视频翻译时，根据选项进入说话人
     # 只要 do_diarize 是 Flase，无论是否选中分离说话人，都不分离，是 True时，若选中则分离
+    # 仅在单视频模式设为 True，批量固定为False，即批量不分离
     do_diarize: bool = False
 
     def __post_init__(self):
@@ -110,9 +112,9 @@ class TransCreate(
         if self.cfg.ext in constants.AUDIO_EXITS:
             self.is_audio_trans = True
             self.should_hebing = False
-            self.cfg.recogn2pass=False
-            self.cfg.video_autorate=False
-            self.cfg.subtitle_type=0
+            self.cfg.recogn2pass = False
+            self.cfg.video_autorate = False
+            self.cfg.subtitle_type = 0
 
         if not self.cfg.target_language_code:
             self.should_dubbing = False
@@ -124,11 +126,10 @@ class TransCreate(
         if self.cfg.app_mode == 'tiqu':
             self.cfg.enable_diariz = False
             self.should_dubbing = False
-            
+
         self.should_recogn2 = self.cfg.recogn2pass and self.should_dubbing and self.cfg.subtitle_type < 3 and (
                 self.cfg.source_language_code != self.cfg.target_language_code)
 
-            
         self.cfg.vocal = f"{self.cfg.cache_folder}/vocal.wav"
         self.cfg.instrument = f"{self.cfg.cache_folder}/instrument.wav"
 
@@ -173,28 +174,30 @@ class TransCreate(
             if self.cfg.batch and batch_num > 0:
                 _msg.append(f'{tr("batch_nums_title")}:{batch_num}')
 
-        _msg.append(
-            f'{tr("Select file")}: {self.cfg.name}, \n{tr("Output directory")}: {self.cfg.target_dir},\n{self.cfg.cache_folder=}')
-        _msg.append(
-            f'{isTrue[self.cfg.clear_cache]} {tr("Del Generated")}, {isTrue[self.cfg.is_cuda]} {tr("Enable CUDA?")}')
+        if self.video_time > 0:
+            _msg.append(f'video duration:{self.video_time}ms')
+        if self.video_info:
+            _msg.append(f'video information:{self.video_info}')
+        _msg.extend([
+            f'{tr("Select file")}: {self.cfg.name}, \n{tr("Output directory")}: {self.cfg.target_dir},\n{self.cfg.cache_folder=}',
+            f'{isTrue[self.cfg.clear_cache]} {tr("Del Generated")}, {isTrue[self.cfg.is_cuda]} {tr("Enable CUDA?")}'
+        ])
 
         if self.cfg.remove_noise:
-            _msg.append(f'{isTrue[True]} {tr("Noise reduction")},{tr("noise_model_title")}:{settings.get("noise_model")}')
+            _msg.append(f'{isTrue[True]} {tr("Noise reduction")},{tr("noise_model")}:{self.cfg.noise_model}')
 
         if self.cfg.fix_punc > 0:
             _msg.append(
                 f'{isTrue[True]} {tr("Restore punctuation") if self.cfg.fix_punc == 1 else tr("Delete punctuation")}')
         if self.cfg.rephrase:
-            ai_type = settings.get('llm_ai_type', 1)
-            ai_dict=LLM_CONCERT_DICT[ai_type]
-            _msg.append(f'{isTrue[True]} {tr("LLM Rephrase")},{tr("llm_chunk_size_title")}:{settings.get("llm_chunk_size")}, {tr("llm_ai_type_title")}: {ai_dict["name"]}')
+            ai_dict = LLM_CONCERT_DICT[settings.get('llm_ai_type', 1)]
+            _msg.append(
+                f'{isTrue[True]} {tr("LLM Rephrase")},{tr("llm_chunk_size_title")}:{settings.get("llm_chunk_size")}, {tr("llm_ai_type_title")}: {ai_dict["name"]}')
             if settings.get('llm_resegment_title'):
                 _msg.append(f'{isTrue[True]} {tr("llm_resegment_title")}')
 
-        _msg.append(
-            f"{tr('Speech Recognit')}:{get_recogn_type(self.cfg.recogn_type)}, {self.cfg.model_name if self.cfg.recogn_type in ALLOW_CHANGE_MODEL else ''}, {tr('Speech language')}: {self.cfg.source_language}")
-
         _msg.extend([
+            f"{tr('Speech Recognit')}:{get_recogn_type(self.cfg.recogn_type)}, {self.cfg.model_name if self.cfg.recogn_type in ALLOW_CHANGE_MODEL else ''}, {tr('Speech language')}: {self.cfg.source_language}",
             f'{tr("max_speech_duration_s_title")}: {settings.get("max_speech_duration_s")}s',
             f'{tr("min_speech_duration_ms_title")}: {settings.get("min_speech_duration_ms")}ms',
             f'{tr("min_silence_duration_ms_title")}: {settings.get("min_silence_duration_ms")}ms',
@@ -202,88 +205,89 @@ class TransCreate(
             f'{tr("vad_type_title")}: {settings.get("vad_type")}',
         ])
 
-
-        if self.cfg.recogn_type==0:
-            _msg.append(f'{tr("cuda_com_type_title")}:{settings.get("cuda_com_type")}')
-            _msg.append(f'{tr("beam_size_title")}:{settings.get("beam_size")}')
-            _msg.append(f'{tr("best_of_title")}:{settings.get("best_of")}')
-            _msg.append(f'{tr("condition_on_previous_text_title")}:{settings.get("condition_on_previous_text")}')
-            _msg.append(f'{tr("repetition_penalty_title")}:{settings.get("repetition_penalty")}')
-            _msg.append(f'{tr("compression_ratio_threshold_title")}:{settings.get("compression_ratio_threshold")}')
+        if self.cfg.recogn_type == 0:
+            _msg.extend([
+                f'{tr("cuda_com_type_title")}:{settings.get("cuda_com_type")}',
+                f'{tr("beam_size_title")}:{settings.get("beam_size")}',
+                f'{tr("best_of_title")}:{settings.get("best_of")}',
+                f'{tr("condition_on_previous_text_title")}:{settings.get("condition_on_previous_text")}',
+                f'{tr("repetition_penalty_title")}:{settings.get("repetition_penalty")}',
+                f'{tr("compression_ratio_threshold_title")}:{settings.get("compression_ratio_threshold")}'
+            ])
 
         if self.cfg.target_language in [None, 'No', '-'] or self.cfg.source_language == self.cfg.target_language:
             _msg.append(f'Dont translation subtitle: {self.cfg.source_language=},{self.cfg.target_language=}')
         else:
-            _msg.append(f"{tr('Translate channel')}:{get_tanslate_type(self.cfg.translate_type)},{tr('Speech language')}:{self.cfg.source_language},{tr('Target lang')}:{self.cfg.target_language}")
+            _msg.append(
+                f"{tr('Translate channel')}:{get_tanslate_type(self.cfg.translate_type)},{tr('Speech language')}:{self.cfg.source_language},{tr('Target lang')}:{self.cfg.target_language}")
             if self.cfg.translate_type in AI_TRANS_CHANNELS and self.cfg.translate_type != LLAMA_CPP_INDEX:
-                _msg.append(f"{isTrue[settings['aisendsrt']]} {tr('Send SRT')}, {tr('aitrans_thread_title')}:{settings.get('aitrans_thread')}")
+                _msg.append(
+                    f"{isTrue[settings['aisendsrt']]} {tr('Send SRT')}, {tr('aitrans_thread_title')}:{settings.get('aitrans_thread')}")
             else:
                 _msg.append(f'{tr("trans_thread_title")}: {settings.get("trans_thread")}')
 
+        if self.cfg.app_mode == 'tiqu':
+            _msg.append(f'{self.cfg=}')
+            return "\n".join(_msg)
 
-        if self.cfg.app_mode != 'tiqu':
-            if self.cfg.voice_role in [None, 'No']:
-                _msg.append(f'Dont dubbing: {self.cfg.voice_role=}')
-            else:
+        if self.cfg.voice_role in [None, 'No']:
+            _msg.append(f'Dont dubbing: {self.cfg.voice_role=}')
+        else:
+            _msg.extend([
+                f"{tr('Dubbing channel')}:{get_tts_type(self.cfg.tts_type)}, {tr('Dubbing role')}:{self.cfg.voice_role}, {tr('Target lang')}:{self.cfg.target_language}",
+                f'Volume:{self.cfg.volume}, Speed:{self.cfg.voice_rate}, {isTrue[self.cfg.voice_autorate]} {tr("Dubbing acceler")}, {isTrue[self.cfg.video_autorate]} {tr("Slow video")}'
+            ])
+            if not self.cfg.voice_autorate and not self.cfg.video_autorate:
                 _msg.append(
-                    f"{tr('Dubbing channel')}:{get_tts_type(self.cfg.tts_type)}, {tr('Dubbing role')}:{self.cfg.voice_role}, {tr('Target lang')}:{self.cfg.target_language}")
+                    f'{isTrue[self.cfg.remove_silent_mid]} {tr("Del inline mute?")},  {isTrue[self.cfg.align_sub_audio]} {tr("Align subtitles and audio")}')
+
+            _se, _all = settings.get('remove_dubb_silence', True), settings.get('remove_dubb_all_silence', True)
+            if _se:
+                _msg.append(f'{isTrue[True]}  {tr("remove_dubb_silence_title")}')
+            if _all:
+                _msg.append(f'{isTrue[True]}  {tr("remove_dubb_all_silence_title")}')
+            if _se or _all:
                 _msg.append(
-                    f'Volume:{self.cfg.volume}, Speed:{self.cfg.voice_rate}, {isTrue[self.cfg.voice_autorate]} {tr("Dubbing acceler")}, {isTrue[self.cfg.video_autorate]} {tr("Slow video")}')
-                if not self.cfg.voice_autorate and not self.cfg.video_autorate:
-                    _msg.append(
-                        f'{isTrue[self.cfg.remove_silent_mid]} {tr("Del inline mute?")},  {isTrue[self.cfg.align_sub_audio]} {tr("Align subtitles and audio")}')
+                    f"{tr('remove_dubb_silence_level_title')}: {settings.get('remove_dubb_silence_level', 'default')}")
 
-                _se, _all = settings.get('remove_dubb_silence', True), settings.get('remove_dubb_all_silence', True)
-                if _se:
-                    _msg.append(f'{isTrue[True]}  {tr("remove_dubb_silence_title")}')
-                if _all:
-                    _msg.append(f'{isTrue[True]}  {tr("remove_dubb_all_silence_title")}')
-                if _se or _all:
-                    _msg.append(
-                        f"{tr('remove_dubb_silence_level_title')}: {settings.get('remove_dubb_silence_level', 'default')}")
+            if self.cfg.recogn2pass:
+                _msg.extend([
+                    f'{isTrue[True]}: {tr("STT again")}, {tr("model_for_recogn2_title")}: {settings.get("model_for_recogn2")}',
+                    f'{tr("max_speech_duration_s2_title")}: {settings.get("max_speech_duration_s2")}s',
+                    f'{tr("min_speech_duration_ms2_title")}: {settings.get("min_speech_duration_ms2")}ms',
+                ])
+                if self.cfg.subtitle_type > 2:
+                    _msg.append(f'\t已选 {tr("STT again")} 但不会生效，因已选择 嵌入双字幕，需保证原始和目标字幕时间轴一致，而二次语音识别会重新生成时间轴不同的目标字幕]')
 
-                if self.cfg.recogn2pass:
-                    _msg.extend([
-                        f'{isTrue[True]}: {tr("STT again")}, {tr("model_for_recogn2_title")}: {settings.get("model_for_recogn2")}',
-                        f'{tr("max_speech_duration_s2_title")}: {settings.get("max_speech_duration_s2")}s',
-                        f'{tr("min_speech_duration_ms2_title")}: {settings.get("min_speech_duration_ms2")}ms',
-                    ])
-                    if self.cfg.subtitle_type > 2:
-                        _msg.append(f'\t已选 {tr("STT again")} 但不会生效，因已选择 嵌入双字幕，需保证原始和目标字幕时间轴一致，而二次语音识别会重新生成时间轴不同的目标字幕]')
+        if not self.cfg.batch and self.do_diarize and self.cfg.enable_diariz:
+            _msg.extend([
+                f'{isTrue[True]} {tr("Speaker classification")}: {tr("No limit") if self.cfg.nums_diariz < 1 else self.cfg.nums_diariz + 1}',
+                f'{tr("speaker_model")}: {self.cfg.speaker_model}'
+            ])
 
-            if not self.cfg.batch and self.do_diarize and self.cfg.enable_diariz:
-                _msg.append(
-                    f'{isTrue[True]} {tr("Speaker classification")}: {tr("No limit") if self.cfg.nums_diariz < 1 else self.cfg.nums_diariz + 1}')
-                _msg.append(f'{tr("speaker_type_title")}: {settings.get("speaker_type")}')
+        _msg.append(f'{_subtitles[self.cfg.subtitle_type]}')
+        if self.cfg.subtitle_type in [1, 3]:
+            _msg.append(
+                f'{tr("cjk_len_title")}:{settings.get("cjk_len")}, {tr("other_len_title")}:{settings.get("other_len")}')
 
-            _msg.append(f'{_subtitles[self.cfg.subtitle_type]}')
-            if self.cfg.subtitle_type in [1,3]:
-                _msg.append(f'{tr("cjk_len_title")}:{settings.get("cjk_len")}, {tr("other_len_title")}:{settings.get("other_len")}')
+        _vocal_exists = self.cfg.vocal and Path(self.cfg.vocal).exists()
+        _instr_exists = self.cfg.instrument and Path(self.cfg.instrument).exists()
+        if self.cfg.is_separate or self.cfg.background_music or _vocal_exists or _instr_exists:
+            _str = f"{isTrue[self.cfg.is_separate]} {tr('Retain original background sound')}"
+            if self.cfg.is_separate:
+                _str += f", Model:{self.cfg.uvr_model}"
+            if self.cfg.embed_bgm:
+                _str += f',{isTrue[True]} {tr("embed_bgm")}, {tr("backaudio_volume_title")}:{self.cfg.backaudio_volume}, {_loops[self.cfg.loop_backaudio]}'
 
-            _vocal_exists = self.cfg.vocal and Path(self.cfg.vocal).exists()
-            _instr_exists = self.cfg.instrument and Path(self.cfg.instrument).exists()
-            if self.cfg.is_separate or self.cfg.background_music or _vocal_exists or _instr_exists:
-                _str = f"{isTrue[self.cfg.is_separate]} {tr('Retain original background sound')}"
-                if self.cfg.is_separate:
-                    _str += f", Model:{settings.get('uvr_models')}"
-                if self.cfg.embed_bgm:
-                    _str += f',{isTrue[True]} {tr("embed_bgm")}, {tr("backaudio_volume_title")}:{self.cfg.backaudio_volume}, {_loops[self.cfg.loop_backaudio]}'
-
-                if self.cfg.background_music:
-                    _str += f', {tr("Add background audio")}:{self.cfg.background_music}\n'
-                if _vocal_exists:
-                    _str += self.cfg.vocal
-                if _instr_exists:
-                    _str += self.cfg.instrument
-                _msg.append(_str)
-            if self.cfg.only_out_mp4:
-                _msg.append(f"{isTrue[True]} {tr('Output only mp4')}")
-
-
-        if self.video_time > 0:
-            _msg.append(f'video duration:{self.video_time}ms')
-        if self.video_info:
-            _msg.append(f'video information:{self.video_info}')
+            if self.cfg.background_music:
+                _str += f', {tr("Add background audio")}:{self.cfg.background_music}\n'
+            if _vocal_exists:
+                _str += self.cfg.vocal
+            if _instr_exists:
+                _str += self.cfg.instrument
+            _msg.append(_str)
+        if self.cfg.only_out_mp4:
+            _msg.append(f"{isTrue[True]} {tr('Output only mp4')}")
 
         _msg.append(f'{self.cfg=}')
         return "\n".join(_msg)

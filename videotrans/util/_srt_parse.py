@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import codecs
+import html
 import os, json, re
 from datetime import timedelta
 from functools import lru_cache
@@ -58,6 +59,17 @@ def delete_punc(text):
     pattern = r'''[,?/;:，。？、：；！!]+|(?<!\d)\.|\.(?!\d)'''
     res = re.sub(pattern, ' ', text)
     return re.sub(r'\s+', ' ', res).strip()
+
+
+def _clean_subtitle_text(text: str) -> str:
+    text = re.sub(r'[^\S\n]*</?br(?=[\s/>])[^>]*>[^\S\n]*', '\n', text, flags=re.IGNORECASE)
+    text = re.sub(
+        r'</?[a-zA-Z]+\b[^>]*>', '', text.replace("\r", '').strip(),
+        flags=re.IGNORECASE | re.DOTALL
+    )
+    text = re.sub(r'<(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}>', '', text)
+    text = html.unescape(text)
+    return re.sub(r'\n{2,}', '\n', text, flags=re.IGNORECASE | re.DOTALL).strip()
 
 
 @lru_cache
@@ -152,11 +164,7 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
                 else:
                     i += 1
 
-            text = ('\n'.join(text_lines)).strip()
-            text = re.sub(r'[^\S\n]*</?br(?=[\s/>])[^>]*>[^\S\n]*', '\n', text, flags=re.IGNORECASE)
-            text = re.sub(r'</?[a-zA-Z]+\b[^>]*>', '', text.replace("\r", '').strip(), flags=re.I | re.S)
-            text = re.sub(r'<(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}>', '', text)
-            text = re.sub(r'\n{2,}', '\n', text, flags=re.I | re.S).strip()
+            text = _clean_subtitle_text(('\n'.join(text_lines)).strip())
             _srtitem = SrtItem(
                 line=len(srt_list) + 1,
                 start_time=int(start_time),
@@ -226,7 +234,7 @@ def get_subtitle_from_srt(srtfile, *, is_file=True) -> List[SrtItem]:
                 end_time=2000,
                 endraw="00:00:02,000",
                 time="00:00:00,000 --> 00:00:02,000",
-                text=content
+                text=_clean_subtitle_text(content)
             )
         ]
     return result

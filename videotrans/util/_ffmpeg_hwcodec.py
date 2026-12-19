@@ -87,7 +87,7 @@ def get_video_codec(compat=None,force=False) -> str:
             raise
         except subprocess.CalledProcessError:
             logger.warning(f"硬件编码器 '{encoder_to_test}' 不可用")
-            raise
+            success = False
         except PermissionError:
             logger.warning(f"测试硬件编码器时失败:写入 {output_file} 时权限被拒绝。 {command=}")
             raise
@@ -103,7 +103,7 @@ def get_video_codec(compat=None,force=False) -> str:
                     output_file.unlink(missing_ok=True)
             except OSError:
                 pass
-            return success
+        return success
 
     selected_codec = default_codec
 

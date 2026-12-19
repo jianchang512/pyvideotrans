@@ -14,9 +14,9 @@ from videotrans.configure import config
 from videotrans.configure._i18n import tr
 from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.config import params,settings,logger
-from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_VAD_URL,AUDIOCPP_RETURN_TIMESTAMP
+from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_VAD_URL,AUDIOCPP_RETURN_TIMESTAMP,IS_MAC_INTEL
 from videotrans.configure.excepts import SpeechToTextError
-from videotrans.process._stt_utils import _resegment
+from videotrans.process._stt_utils import resegment,resegment_for_clone
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util.gpus import cpp_device
@@ -106,8 +106,7 @@ class AudiocppRecogn(BaseRecogn):
         all_logs = []
         log_file_path = f"{self.cache_folder}/audiocpp-words-timestamp.log"
         _sub=f'{self.cache_folder}/audiocpp_timestamp.json'
-        print(f'{self.model_name=},{langcode=}')
-        device_name=cpp_device(is_cuda=self.is_cuda)
+        device_name= 'cpu' if IS_MAC_INTEL else cpp_device(is_cuda=self.is_cuda)
         if ":" in device_name:
             name,dev_index=device_name.split(":",1)
             device_list=["--backend",name,"--device",str(dev_index)]
@@ -185,25 +184,22 @@ class AudiocppRecogn(BaseRecogn):
         if return_code!=0 or not Path(_sub).is_file():
             raise SpeechToTextError("".join(all_logs))
 
-        d=json.loads(Path(_sub).read_text(encoding="utf-8",errors="ignore"))
-        texts=[{
-            "text": "",
-            "start": d[0]["start_sample"]/16000,
-            "end": d[-1]["end_sample"]/1000,
-            "words": []
-        }]
-
-        for it in d:
-            texts[0]['words'].append({"word":it['word'],"start":it['start_sample']/16000,"end":it['end_sample']/16000})
-            # print(f'{d=}')
-
-        if not texts[0]["words"]:
+        words = [
+            {
+                "word": item["word"],
+                "start": item["start_sample"] / 16000,
+                "end": item["end_sample"] / 16000,
+            }
+            for item in json.loads(Path(_sub).read_text(encoding="utf-8", errors="ignore"))
+        ]
+        if not words:
             raise RuntimeError(f'result is empty: {self.detect_language=},{self.model_name=}')
+        texts = [{"text": "", "start": words[0]["start"], "end": words[-1]["end"], "words": words}]
         min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         # 最长片段不得大于25s,并且不得小于 _min_speech
         max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
         if max_speech<=min_speech:
             max_speech=min_speech+1000
 
-        
-        return _resegment(texts, langcode or "en", max_speech, min_speech, logs_file=None)
+        reseg_fun=resegment_for_clone if self.is_for_clone else resegment
+        return reseg_fun(texts=texts, language=langcode or "en", max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')

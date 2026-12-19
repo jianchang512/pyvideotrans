@@ -26,7 +26,7 @@ def openai_whisper(
         **kw
 ):
     import whisper,zhconv
-    from videotrans.process._stt_utils import _write_log, _resegment
+    from videotrans.process._stt_utils import _write_log, resegment,resegment_for_clone
     device= kw.get("device_name")
 
     if not Path(f'{ROOT_DIR}/models/{model_name}.pt').exists():
@@ -90,8 +90,8 @@ def openai_whisper(
             msg=f"No human voice detected. Please confirm that human speech is present in the original file.\n{_kw=}\n{segments=}"
             logger.error(msg)
             return False, msg
-
-        raws = _resegment(texts, segments['language'], max_speech_ms,min_speech_ms, logs_file,no_resegment=no_resegment)
+        reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
+        raws = reseg_fun(texts=texts, language=segments['language'], max_speech_ms=max_speech_ms,min_speech_ms=min_speech_ms, logs_file=logs_file,no_resegment=no_resegment,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
         if not raws:
             logger.error(f'重新断句失败，原始结果:{texts=}')
             return False,f"re-segment result is empty, original result: {texts[:2]}..."
@@ -99,7 +99,9 @@ def openai_whisper(
             for it in raws:
                 it['text'] = zhconv.convert(it['text'], 'zh-hans')
         logger.debug('由字级时间戳重新断句完毕' if not no_resegment else '未重新断句，直接使用 whisper 模型返回句子')
-        return raws, None
+
+        Path(kw.get("out_json")).write_text(json.dumps(raws, ensure_ascii=False), encoding="utf-8")
+        return True, None
     except BaseException as e:
         msg = traceback.format_exc()
         return False, f'{e}:{msg}'

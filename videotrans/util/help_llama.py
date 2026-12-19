@@ -250,6 +250,7 @@ c = 16384
         )
 
 
+
 def activate_llama_server(trk=None) -> bool:
     """
     业务线程唯一入口：
@@ -295,13 +296,13 @@ def download_llamacpp_check(callback=None)->bool:
     except FileNotFoundError:
         pass
 
-    from videotrans.configure.constants import LLAMA_LINUX_VULKAN,LLAMA_MAC_ARM_VULKAN,LLAMA_WIN_CUDA,LLAMA_WIN_VULKAN
+    from videotrans.configure.constants import LLAMA_LINUX_VULKAN,LLAMA_MAC_ARM,LLAMA_WIN_CUDA,LLAMA_WIN_VULKAN
     from videotrans.util.help_down import down_zip
     ext=".exe" if _os=='Windows' else ''
     p=Path(f'{ROOT_DIR}/llama_cpp/llama-server{ext}')
 
     if _os == 'Darwin':
-        down_zip(str(p.parent), LLAMA_MAC_ARM_VULKAN, callback=callback)
+        down_zip(str(p.parent), LLAMA_MAC_ARM, callback=callback)
         make_executable(str(p))
         return True
 
