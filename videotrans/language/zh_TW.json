@@ -1045,6 +1045,7 @@
   "Private OpenAI-compatible API for open-weight models (DeepSeek, GLM, Qwen, Kimi, Gemma), zero data retention on every model": "相容 OpenAI 的私密推論 API，提供 DeepSeek、GLM、Qwen、Kimi、Gemma 等開放權重模型，所有模型皆零資料留存",
   "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)": "相容 OpenAI 的多模型推論 API（支援 DeepSeek、Claude、GPT、GLM、Kimi、MiniMax 等模型）",
   "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models": "相容 OpenAI 的閘道，一把金鑰即可呼叫 GPT、Claude、Gemini、Grok 和免費開源模型",
+  "OpenAI-compatible API for the TopxAI text models (topx-pip, topx-arc, topx-orb), 1M-token context": "相容 OpenAI 的 API，提供 TopxAI 文字模型（topx-pip、topx-arc、topx-orb），支援 100 萬 token 上下文",
   "OpenAI-compatible gateway, one key for Claude, GPT, Gemini, DeepSeek and Qwen models": "相容 OpenAI 介面的閘道，一個金鑰呼叫 Claude、GPT、Gemini、DeepSeek、Qwen 等模型",
   "OpenAI-compatible API gateway available from Russia, one key for GPT, Claude, Gemini, Grok and other models": "可在俄羅斯使用的相容 OpenAI 的 API 閘道，一把金鑰即可呼叫 GPT、Claude、Gemini、Grok 等模型",
   "Local-first, OpenAI-compatible API, one key for open models and Claude, GPT, Gemini": "本地優先、相容 OpenAI 的 API，一把金鑰即可呼叫開源模型以及 Claude、GPT、Gemini",

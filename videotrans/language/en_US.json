@@ -1052,6 +1052,7 @@
   "Private OpenAI-compatible API for open-weight models (DeepSeek, GLM, Qwen, Kimi, Gemma), zero data retention on every model": "Private OpenAI-compatible API for open-weight models (DeepSeek, GLM, Qwen, Kimi, Gemma), zero data retention on every model",
   "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)": "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)",
   "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models": "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models",
+  "OpenAI-compatible API for the TopxAI text models (topx-pip, topx-arc, topx-orb), 1M-token context": "OpenAI-compatible API for the TopxAI text models (topx-pip, topx-arc, topx-orb), 1M-token context",
   "OpenAI-compatible gateway, one key for Claude, GPT, Gemini, DeepSeek and Qwen models": "OpenAI-compatible gateway, one key for Claude, GPT, Gemini, DeepSeek and Qwen models",
   "OpenAI-compatible API gateway available from Russia, one key for GPT, Claude, Gemini, Grok and other models": "OpenAI-compatible API gateway available from Russia, one key for GPT, Claude, Gemini, Grok and other models",
   "Local-first, OpenAI-compatible API, one key for open models and Claude, GPT, Gemini": "Local-first, OpenAI-compatible API, one key for open models and Claude, GPT, Gemini",
