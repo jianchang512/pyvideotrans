@@ -95,6 +95,34 @@ def test_send_keeps_existing_gradio_parameter_conversions(
     )
 
 
+@pytest.mark.parametrize(
+    ("value", "expected", "expected_type"),
+    [
+        ("-1", -1, int),
+        ("-0.5", -0.5, float),
+        ("+2", 2, int),
+        ("-.5", -0.5, float),
+        ("+.5", 0.5, float),
+        ("-1,", -1, int),
+        ("-", "-", str),
+        ("--1", "--1", str),
+        ("-1a", "-1a", str),
+        ("12", 12, int),
+        (".5", 0.5, float),
+    ],
+)
+def test_send_converts_only_supported_numeric_gradio_parameters(
+    monkeypatch, ttsapi_module, tmp_path, value, expected, expected_type
+):
+    tts, client = _make_tts(monkeypatch, ttsapi_module, tmp_path)
+
+    tts._send([f"value={value}"], DATA_ITEM)
+
+    actual = client.predict.call_args.kwargs["value"]
+    assert actual == expected
+    assert type(actual) is expected_type
+
+
 def test_send_keeps_reference_parameter_conversions(
     monkeypatch, ttsapi_module, tmp_path
 ):
@@ -117,7 +145,7 @@ def test_send_keeps_reference_parameter_conversions(
 @pytest.mark.parametrize(
     ("line", "expected"),
     [
-        (" seed = -1 ", {"seed": "-1"}),
+        (" seed = -1 ", {"seed": -1}),
         (" speed = 1.0 ", {"speed": 1.0}),
         (" label = Voice A ", {"label": "Voice A"}),
         (" enabled = true ", {"enabled": True}),
