@@ -26,8 +26,8 @@ class DeepSeekASR(BaseRecogn):
         ok_nums=0
         for i, it in enumerate(raws):
             res_json=self._req(it['filename'])
-            if "message" in res_json:
-                err=res_json['message']
+            if "text" not in res_json:
+                err=res_json.get('message') or res_json
                 continue
             raws[i]['text'] = res_json['text']
             self.signal(text=f"{res_json['text']}\n", type='subtitle')
