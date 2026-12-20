@@ -24,11 +24,10 @@ import sys
 import re
 import argparse
 from dataclasses import asdict
+from functools import cache
 from multiprocessing import freeze_support
 from pathlib import Path
 from typing import Dict,  Optional
-
-import torch.cuda
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -47,6 +46,7 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
     "output_dir":    {"zh": "[输出目录] {}", "en": "[Output Dir] {}"},
     "done":          {"zh": "[完成] 任务执行完毕", "en": "[Done] Task completed successfully"},
     "failed":        {"zh": "[失败] 任务执行出错: {}", "en": "[Failed] Task error: {}"},
+    "no_torch_cpu":  {"zh": "[提示] 未安装 torch，--cuda 无效，使用 CPU", "en": "[Note] torch is not installed, --cuda is ignored, using CPU"},
 
     # --- Argparse descriptions ---
     "cli_desc": {
@@ -193,6 +193,21 @@ def tr(key: str, *args) -> str:
     if args:
         return text.format(*args)
     return text
+
+
+@cache
+def cuda_available(requested: bool) -> bool:
+    """Whether to use CUDA. torch is imported only when --cuda is passed."""
+    if not requested:
+        return False
+    try:
+        import torch
+    except ModuleNotFoundError as e:
+        if e.name != "torch":
+            raise
+        print(tr("no_torch_cpu"))
+        return False
+    return torch.cuda.is_available()
 
 
 # ---------------------------------------------------------------------------
@@ -448,7 +463,7 @@ def build_stt_params(args: argparse.Namespace) -> dict:
         "recogn_type": args.recogn_type,
         "detect_language": args.source_language_code or args.detect_language,
         "model_name": args.model_name,
-        "is_cuda": args.cuda if args.cuda and torch.cuda.is_available() else False,
+        "is_cuda": cuda_available(args.cuda),
         "remove_noise": args.remove_noise,
         "enable_diariz": args.enable_diariz,
         "nums_diariz": args.nums_diariz,
@@ -465,7 +480,7 @@ def build_tts_params(args: argparse.Namespace) -> dict:
         "voice_rate": args.voice_rate,
         "volume": args.volume,
         "pitch": args.pitch,
-        "is_cuda": args.cuda if args.cuda and torch.cuda.is_available() else False,
+        "is_cuda": cuda_available(args.cuda),
         "voice_autorate": args.voice_autorate,
         "align_sub_audio": args.align_sub_audio,
         "tts_model_name": args.tts_model_name,
@@ -491,7 +506,7 @@ def build_vtv_params(args: argparse.Namespace) -> dict:
         **build_stt_params(args),
         **{k: v for k, v in build_tts_params(args).items()
            if k not in ('target_language_code', 'is_cuda')},
-        "is_cuda": args.cuda if args.cuda and torch.cuda.is_available() else False,
+        "is_cuda": cuda_available(args.cuda),
         "translate_type": args.translate_type,
         "translate_model_name": args.translate_model_name,
         "video_autorate": args.video_autorate,

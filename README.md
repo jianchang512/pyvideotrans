@@ -95,14 +95,19 @@ git clone --depth 1 https://github.com/jianchang512/pyvideotrans.git
 cd pyvideotrans
 ```
 
-- If you have no specific requirements, run `uv sync` to install all dependencies.
-- If you are using only online API channels and not local models—meaning you do not need heavy dependencies like `torch or transformers`, please run `uv sync --group api --no-group heavy`.
+*install and run*
+```
+uv sync
+uv run sp.py
+```
 
-### 4. Launch Software
+> **Online APIs only?** Install without torch and the local-model packages:
+> ```bash
+> uv sync --only-group api
+> uv run --no-sync sp.py    # same for cli.py and webui.py use `--no-sync`
+> ```
+> Keep `--no-sync`: plain `uv run` installs the full set. Run `uv sync` to switch to the full install.
 
-**Launching the GUI**:
-- For standard usage (no special requirements), run `uv run sp.py` to launch the software.
-- If using only online API, installed via `uv sync --group api --no-group heavy`, you must launch the software using the command: `uv --no-group heavy run sp.py`.
 
 **CLI**:
 

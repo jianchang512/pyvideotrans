@@ -89,26 +89,29 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-### 3. 克隆与安装
+### 3. 安装与启动
 
+*下载源码*
 ```bash
 git clone --depth 1 https://github.com/jianchang512/pyvideotrans.git
 cd pyvideotrans
 ```
 
-- 无特殊需求，执行 `uv sync` 安装全部依赖
-- 如果只使用在线 API 渠道，不使用本地模型，不需要 torch,transformers 等重型依赖，请执行`uv sync --group api --no-group heavy`
+*安装依赖并启动软件*
+```bash
+uv sync
+uv run sp.py
+```
 
+> **只使用在线 API？** 可以不安装 torch 和本地模型相关依赖：
+> ```bash
+> uv sync --only-group api
+> uv run --no-sync sp.py    # cli.py 和 webui.py 同理，必须在`run`后使用`--no-sync `
+> ```
+> 请保留 `--no-sync`：直接 `uv run` 会安装完整依赖。需要完整安装时执行 `uv sync`。
 
-### 4. 启动软件
-
-**启动 GUI 界面**:
-- 无特殊需求，执行 `uv run sp.py` 启动软件
-- 仅使用在线API渠道，即通过 `uv sync --group api --no-group heavy` 安装的，必须使用该命令启动软件`uv --no-group heavy run sp.py`
 
 **使用 CLI 命令行**:
-
-> 同样如果仅使用在线渠道，即通过 `uv sync --group api --no-group heavy` 安装的，必须在`run`前添加参数`--no-group heavy`
 
 ```bash
 # 视频翻译示例

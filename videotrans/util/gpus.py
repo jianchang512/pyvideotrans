@@ -72,13 +72,17 @@ def check_hardware_availability():
     devices={config.tr("auto"):"auto"}
     try:
         import torch
-    except ImportError:
-        return
+    except ModuleNotFoundError as e:
+        # 仅 API 安装时没有 torch；已安装但加载失败时仍需报错
+        if e.name != 'torch':
+            raise
+        torch = None
+
     if _os == 'Darwin':
         app_cfg.AUDIOCPP_REAL_CUDA=False
         app_cfg.AUDIOCPP_REAL_VULKAN=False
         try:
-            if torch.backends.mps.is_built() and torch.backends.mps.is_available():
+            if torch is not None and torch.backends.mps.is_built() and torch.backends.mps.is_available():
                 app_cfg.MPS_NUMS = 1
                 devices["Metal"]="mps"
         except Exception:
@@ -95,7 +99,7 @@ def check_hardware_availability():
 
         try:
             # 再判断是否torch中可用
-            if app_cfg.NVIDIA_COUNT>0 and torch.cuda.is_available():
+            if torch is not None and app_cfg.NVIDIA_COUNT>0 and torch.cuda.is_available():
                 app_cfg.NVIDIA_CUDA_NUMS= torch.cuda.device_count()
                 for i in range(app_cfg.NVIDIA_CUDA_NUMS):
                     try:
