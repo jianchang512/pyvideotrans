@@ -97,6 +97,13 @@ cd pyvideotrans
 uv sync
 ```
 
+> **Online APIs only?** Install without torch and the local-model packages:
+> ```bash
+> uv sync --only-group api
+> uv run --no-sync sp.py    # same for cli.py and webui.py
+> ```
+> Keep `--no-sync`: plain `uv run` installs the full set. Run `uv sync` to switch to the full install.
+
 > By default, `whisper.net` and `WebUI` are not installed locally.
 > - To install all optional channels: `uv sync --all-extras`
 > - To install whisper.net: `uv sync --extra dotnet` 

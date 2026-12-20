@@ -116,8 +116,13 @@ def get_video_codec(compat=None,force=False) -> str:
             update_cache=True
             for encoder_suffix in encoders_to_test:
                 if encoder_suffix == 'nvenc':
-                    import torch
-                    if not torch.cuda.is_available():
+                    try:
+                        import torch
+                    except ModuleNotFoundError as e:
+                        if e.name != 'torch':
+                            raise
+                        torch = None
+                    if torch is not None and not torch.cuda.is_available():
                         logger.debug("CUDA 不可用，跳过 nvenc 测试。")
                         continue
 
