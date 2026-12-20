@@ -70,7 +70,10 @@ def check_hardware_availability():
     app_cfg.NVIDIA_CUDA_NUMS=0
     app_cfg.MPS_NUMS=0
     devices={config.tr("auto"):"auto"}
-    import torch
+    try:
+        import torch
+    except ImportError:
+        return
     if _os == 'Darwin':
         app_cfg.AUDIOCPP_REAL_CUDA=False
         app_cfg.AUDIOCPP_REAL_VULKAN=False

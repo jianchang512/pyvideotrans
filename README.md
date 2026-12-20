@@ -3,7 +3,6 @@
 > | Sponsors ||
 > | :--- | :--- |
 > | [Recall.ai Meeting Transcription API](https://www.recall.ai/product/meeting-transcription-api?utm_source=github&utm_medium=sponsorship&utm_campaign=jianchang512-pyvideotrans)   | If you’re looking for a transcription API for meetings, consider checking out **[Recall.ai](https://www.recall.ai/product/meeting-transcription-api?utm_source=github&utm_medium=sponsorship&utm_campaign=jianchang512-pyvideotrans)** , an API that works with Zoom, Google Meet, Microsoft Teams, and more |
-> | <a  href="https://apixo.ai/?utm_source=github&amp;utm_medium=sponsorship&amp;utm_campaign=pyvideotrans&amp;utm_content=logo"><img width="200"  alt="apixo-card-mcp-en" src="https://github.com/user-attachments/assets/d497d7b9-462c-4553-9775-5d5bf7365476" /></a> | **[APIXO AI](https://apixo.ai/?utm_source=github&utm_medium=sponsorship&utm_campaign=pyvideotrans&utm_content=brand_mention): All-in-One AI Video Maker & Multimodal Creation Platform**<br>Create video covers and illustrations with Seedream 5.5 to help your localized content stand out. **[Seedream 5.5 image API](https://apixo.ai/models/seedream-5-5?utm_source=github&utm_medium=sponsorship&utm_campaign=pyvideotrans&utm_content=seedream_5_5)**: limited-time 30% off, output images from $0.014 each (rates vary by output size; input images billed separately).<br>Create online or connect through API and **[MCP →](https://apixo.ai/mcp?utm_source=github&utm_medium=sponsorship&utm_campaign=pyvideotrans&utm_content=mcp_page)** to fit your workflow.|
 > | [模真真 Mozhenzhen](https://mozhenzhen.com/go/jianchang512) | 买 API 怕买贵？2000+ 模型 · 35 万+ 渠道免费比价找便宜，每天领免费额度（Compare 2,000+ models & 350K+ API channels free, plus daily free credits at [mozhenzhen.com](https://mozhenzhen.com/go/jianchang512)）|
 >
 
@@ -92,24 +91,23 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 ### 3. Clone and Install
 
 ```bash
-git clone https://github.com/jianchang512/pyvideotrans.git
+git clone --depth 1 https://github.com/jianchang512/pyvideotrans.git
 cd pyvideotrans
-uv sync
 ```
 
-> By default, `whisper.net` and `WebUI` are not installed locally.
-> - To install all optional channels: `uv sync --all-extras`
-> - To install whisper.net: `uv sync --extra dotnet` 
-> - To install WebUI: `uv sync --extra webui` 
+- If you have no specific requirements, run `uv sync` to install all dependencies.
+- If you are using only online API channels and not local models—meaning you do not need heavy dependencies like `torch or transformers`, please run `uv sync --group api --no-group heavy`.
 
 ### 4. Launch Software
 
-**GUI**:
-```bash
-uv run sp.py
-```
+**Launching the GUI**:
+- For standard usage (no special requirements), run `uv run sp.py` to launch the software.
+- If using only online API, installed via `uv sync --group api --no-group heavy`, you must launch the software using the command: `uv --no-group heavy run sp.py`.
 
 **CLI**:
+
+> Similarly, if you are using only online channels—that is, installations performed via `uv sync --group api --no-group heavy`—you must include the `--no-group heavy` argument before the `run` command.
+
 ```bash
 # Video Translation
 uv run cli.py --task vtv --name "./video.mp4" --source_language_code zh-cn --target_language_code en --voice_role "en-US-GuyNeural"

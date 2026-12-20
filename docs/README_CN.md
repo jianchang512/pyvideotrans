@@ -3,7 +3,6 @@
 > | Sponsors ||
 > | :--- | :--- |
 > | [Recall.ai Meeting Transcription API](https://www.recall.ai/product/meeting-transcription-api?utm_source=github&utm_medium=sponsorship&utm_campaign=jianchang512-pyvideotrans)   | If you’re looking for a transcription API for meetings, consider checking out **[Recall.ai](https://www.recall.ai/product/meeting-transcription-api?utm_source=github&utm_medium=sponsorship&utm_campaign=jianchang512-pyvideotrans)** , an API that works with Zoom, Google Meet, Microsoft Teams, and more |
-> |<a  href="https://apixo.ai/?utm_source=github&amp;utm_medium=sponsorship&amp;utm_campaign=pyvideotrans&amp;utm_content=logo"><img width="200"  alt="apixo-card-mcp-zh" src="https://github.com/user-attachments/assets/4ff099ec-6b49-472e-8f1d-2b486f684775" /></a> | **[APIXO AI](https://apixo.ai/zh?utm_source=github&utm_medium=sponsorship&utm_campaign=pyvideotrans&utm_content=brand_mention)：一站式 AI 视频制作与多模态创作平台** <br>用 Seedream 5.5 制作视频封面与配图，让译制内容更有吸引力。 **[Seedream 5.5 生图 API](https://apixo.ai/zh/models/seedream-5-5?utm_source=github&utm_medium=sponsorship&utm_campaign=pyvideotrans&utm_content=seedream_5_5) 限时七折，输出图像 $0.014/张起**（按输出规格计费，输入图像另计）。<br>支持在线创作、API 与 **[MCP 接入 →](https://apixo.ai/zh/mcp?utm_source=github&utm_medium=sponsorship&utm_campaign=pyvideotrans&utm_content=mcp_page)**，按你的工作流灵活使用。|
 > | [模真真 Mozhenzhen](https://mozhenzhen.com/go/jianchang512) | 买 API 怕买贵？2000+ 模型 · 35 万+ 渠道免费比价找便宜，5000+ 中转站口碑参考，每天领免费额度：[mozhenzhen.com](https://mozhenzhen.com/go/jianchang512)|
 
 ---
@@ -93,22 +92,23 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 ### 3. 克隆与安装
 
 ```bash
-git clone https://github.com/jianchang512/pyvideotrans.git
+git clone --depth 1 https://github.com/jianchang512/pyvideotrans.git
 cd pyvideotrans
-uv sync
 ```
 
-> 默认不安装 `whisper.net` 本地渠道，若需要全部安装请执行 `uv sync --all-extras`
-> - 单独安装 `whisper.net`：`uv sync --extra dotnet`
+- 无特殊需求，执行 `uv sync` 安装全部依赖
+- 如果只使用在线 API 渠道，不使用本地模型，不需要 torch,transformers 等重型依赖，请执行`uv sync --group api --no-group heavy`
+
 
 ### 4. 启动软件
 
 **启动 GUI 界面**:
-```bash
-uv run sp.py
-```
+- 无特殊需求，执行 `uv run sp.py` 启动软件
+- 仅使用在线API渠道，即通过 `uv sync --group api --no-group heavy` 安装的，必须使用该命令启动软件`uv --no-group heavy run sp.py`
 
 **使用 CLI 命令行**:
+
+> 同样如果仅使用在线渠道，即通过 `uv sync --group api --no-group heavy` 安装的，必须在`run`前添加参数`--no-group heavy`
 
 ```bash
 # 视频翻译示例
@@ -128,7 +128,6 @@ uv run cli.py --task tts --name "./subs.srt" --voice_role "zh-CN-YunyangNeural"
 
 **启动 WebUI** (适合远程访问或局域网部署):
 ```bash
-uv sync --extra webui
 uv run webui.py
 ```
 
