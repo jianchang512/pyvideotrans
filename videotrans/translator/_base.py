@@ -15,6 +15,25 @@ from videotrans.util.help_srt import get_subtitle_from_srt,cleartext
 from videotrans.util.help_misc import get_md5, serial, get_prompt
 
 
+_LINE_INDEX = re.compile(r'^\s*\[\s*(\d{1,3})\s*]\s?')
+
+
+def _align_indexed_lines(lines: list[str], batch_size: int) -> list[str]:
+    """仅在编号明确为从零开始且无歧义时，按批次内的编号还原译文位置。"""
+    indexed = {}
+    for line in lines:
+        match = _LINE_INDEX.match(line)
+        if not match:
+            return lines
+        index = int(match.group(1))
+        if index >= batch_size or index in indexed:
+            return lines
+        indexed[index] = line
+    if 0 not in indexed:
+        return lines
+    return [indexed.get(index, '') for index in range(batch_size)]
+
+
 @dataclass(repr=False)
 class BaseTrans(BaseCon):
     # 翻译渠道
@@ -125,8 +144,9 @@ class BaseTrans(BaseCon):
 
             sep_res = result.strip().split("\n")
             logger.debug(f'原始行数:{len(it)=},翻译后行数:{len(sep_res)=}')
+            sep_res = _align_indexed_lines(sep_res, len(it))
             for x, result_item in enumerate(sep_res):
-                text=re.sub(r'^\s*?\[\s*?\d{1,3}\s*?]\s?','',result_item.strip())
+                text = _LINE_INDEX.sub('', result_item.strip())
                 if x < len(it):
                     target_list.append(text)
                     self.signal(text=text + "\n", type='subtitle')

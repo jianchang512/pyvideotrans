@@ -104,6 +104,28 @@ def test_short_cached_batch_keeps_later_batch_aligned():
     ) == ["un", "", "trois", "quatre"]
 
 
+def test_missing_index_keeps_later_translations_on_their_cues():
+    assert _run_text([3, 1], ["[0] un\n[2] trois", "[0] quatre"]) == [
+        "un", "", "trois", "quatre",
+    ]
+
+
+def test_out_of_order_cached_indices_are_local_to_each_batch():
+    assert _run_text(
+        [1, 2], ["[0] un"], cached_results=[None, "[ 1 ] trois\n[0] deux"],
+    ) == ["un", "deux", "trois"]
+
+
+@pytest.mark.parametrize("result", [
+    "[0] un\n[0] deux",
+    "[0] un\n[3] deux",
+    "[0] un\ndeux",
+    "[1] un\n[2] deux",
+])
+def test_ambiguous_indices_keep_positional_fallback(result):
+    assert _run_text([3], [result]) == ["un", "deux", ""]
+
+
 @pytest.mark.parametrize(
     "results",
     [
