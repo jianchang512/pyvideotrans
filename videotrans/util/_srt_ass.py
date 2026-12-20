@@ -30,8 +30,15 @@ def set_ass_font(srtfile: str) -> str:
     ass_file_path = f'{srtfile[:-3]}ass'
     help_ffmpeg.runffmpeg(['-y', '-i', edit_srt, ass_file_path])
 
-    JSON_FILE = f'{ROOT_DIR}/videotrans/ass.json'
-    if not os.path.exists(JSON_FILE):
+    PRESET_INI = f'{ROOT_DIR}/models/asscfg/default.ini'
+    JSON_FILE=None
+    if Path(PRESET_INI).exists():
+        preset_name=Path(PRESET_INI).read_text(encoding='utf-8').strip()
+        JSON_FILE=f"{ROOT_DIR}/models/asscfg/{preset_name}.json"
+    if not JSON_FILE or not Path(JSON_FILE).exists():
+        JSON_FILE=f'{ROOT_DIR}/videotrans/ass.json'
+
+    if not Path(JSON_FILE).exists():
         logger.debug(f"[set_ass_font] 未修改硬字幕样式，跳过样式替换")
         return ass_file_path
 
@@ -43,7 +50,7 @@ def set_ass_font(srtfile: str) -> str:
         return ass_file_path
 
     default_style = (
-        f"Style: {style.get('Name', 'Default')},"
+        f"Style: Default,"#{style.get('Name', 'Default')},"
         f"{style.get('Fontname', 'Arial')},"
         f"{style.get('Fontsize', 16)},"
         f"{style.get('PrimaryColour', '&H00FFFFFF&')},"

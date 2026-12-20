@@ -1,4 +1,6 @@
 import json
+import re
+import shutil
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal, QSize, QTimer
@@ -7,17 +9,18 @@ from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFormLayout,
     QFontComboBox, QSpinBox, QDoubleSpinBox, QCheckBox, QComboBox, QColorDialog, QGridLayout,
     QGroupBox, QWidget, QGraphicsView, QGraphicsScene, QGraphicsPixmapItem,
-    QGraphicsRectItem, QGraphicsPathItem, QScrollArea, QLineEdit
+    QGraphicsRectItem, QGraphicsPathItem, QScrollArea, QLineEdit, QInputDialog
 )
 
 from videotrans.configure._languages_dict import LISTEN_TEXT
-from videotrans.configure.config import ROOT_DIR, tr, defaulelang, settings
+from videotrans.configure.config import ROOT_DIR, tr, settings
 from videotrans.configure.constants import DEFAULT_STYLE
 
+# 兼容旧版本
 JSON_FILE = f'{ROOT_DIR}/videotrans/ass.json'
 PREVIEW_IMAGE = f'{ROOT_DIR}/videotrans/styles/preview.png'
-
-
+PRESET_DIR = f'{ROOT_DIR}/models/asscfg'
+PRESET_INI = f'{PRESET_DIR}/default.ini'
 
 
 class ColorPicker(QWidget):
@@ -74,6 +77,7 @@ class ColorPicker(QWidget):
     def update_swatch(self):
         self.color_swatch.setStyleSheet(f"background-color: rgba({self.color.red()},{self.color.green()},{self.color.blue()},{self.color.alpha()}); border: 1px solid black;")
 
+
 class PreviewWidget(QGraphicsView):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -82,9 +86,7 @@ class PreviewWidget(QGraphicsView):
         self.background_item = None
         self.items = []
         self.load_background()
-     
-     
-            
+
     def load_background(self):
         if Path(PREVIEW_IMAGE).exists():
             pixmap = QPixmap(PREVIEW_IMAGE)
@@ -93,7 +95,7 @@ class PreviewWidget(QGraphicsView):
             self.scene.addItem(self.background_item)
             self.setSceneRect(self.background_item.boundingRect())
         else:
-            self.setSceneRect(0, 0, 640, 360)  # Default size if no image
+            self.setSceneRect(0, 0, 640, 360)
 
     def clear_items(self):
         for item in self.items:
@@ -103,7 +105,7 @@ class PreviewWidget(QGraphicsView):
     def update_preview(self, style):
         self.clear_items()
 
-        text =  LISTEN_TEXT["en"]
+        text = LISTEN_TEXT["en"]
 
         font = QFont(style['Fontname'], style['Fontsize'])
         font.setBold(bool(style['Bold']))
@@ -133,9 +135,7 @@ class PreviewWidget(QGraphicsView):
         effective_outline = style['Outline'] if style['BorderStyle'] == 1 else 0
 
         shadow_item = None
-
         back_rect = None
-
         outline_item = None
 
         fill_item = QGraphicsPathItem(path)
@@ -164,14 +164,13 @@ class PreviewWidget(QGraphicsView):
             box_padding = style['Outline']
             box_rect = text_rect.adjusted(-box_padding, -box_padding, box_padding, box_padding)
             back_rect = QGraphicsRectItem(box_rect)
-            back_rect.setBrush(QBrush(outline_color))  # BorderStyle 3 使用 OutlineColour 作为背景框颜色
+            back_rect.setBrush(QBrush(outline_color))
             back_rect.setPen(Qt.NoPen)
             self.scene.addItem(back_rect)
             self.items.append(back_rect)
             back_rect.setZValue(-1)
             fill_item.setZValue(1)
 
-        # Shadow
         if style['Shadow'] > 0:
             if style['BorderStyle'] == 1:
                 shadow_path = QPainterPath()
@@ -197,21 +196,17 @@ class PreviewWidget(QGraphicsView):
                 self.items.append(shadow_item)
                 shadow_item.setZValue(-2)
 
-        # Transformations
         transform = QTransform()
         transform.scale(style['ScaleX'] / 100.0, style['ScaleY'] / 100.0)
         transform.rotate(style['Angle'])
 
-        # Apply transform to main items
         for item in self.items:
             if shadow_item is None or item != shadow_item:
                 item.setTransform(transform)
         if style['Shadow'] > 0:
             shadow_item.setTransform(transform)
 
-        # Position
         scene_rect = self.sceneRect()
-        # Use text bounding for alignment
         text_bounding = fill_item.mapToScene(fill_item.boundingRect()).boundingRect()
         width = text_bounding.width()
         height = text_bounding.height()
@@ -221,21 +216,20 @@ class PreviewWidget(QGraphicsView):
         margin_r = style['MarginR']
         margin_v = style['MarginV']
 
-        if align in [1, 4, 7]:  # Left
+        if align in [1, 4, 7]:
             x = margin_l
-        elif align in [3, 6, 9]:  # Right
+        elif align in [3, 6, 9]:
             x = scene_rect.width() - width - margin_r
-        else:  # Center
+        else:
             x = (scene_rect.width() - width) / 2
 
-        if align in [7, 8, 9]:  # Top
+        if align in [7, 8, 9]:
             y = margin_v
-        elif align in [1, 2, 3]:  # Bottom
+        elif align in [1, 2, 3]:
             y = scene_rect.height() - height - margin_v
-        else:  # Middle
+        else:
             y = (scene_rect.height() - height) / 2
 
-        # Set pos for main items
         fill_item.setPos(x, y)
         if outline_item:
             outline_item.setPos(x, y)
@@ -243,6 +237,7 @@ class PreviewWidget(QGraphicsView):
             back_rect.setPos(x, y)
         if style['Shadow'] > 0:
             shadow_item.setPos(x + style['Shadow'], y + style['Shadow'])
+
 
 class SET_ASS(QDialog):
     def __init__(self, parent=None):
@@ -253,18 +248,43 @@ class SET_ASS(QDialog):
         self.setModal(True)
         self.setWindowIcon(QIcon(f"{ROOT_DIR}/videotrans/styles/icon.ico"))
 
+        # 预览刷新防抖定时器（避免频繁重建 scene 造成卡顿）
+        self._preview_timer = QTimer(self)
+        self._preview_timer.setSingleShot(True)
+        self._preview_timer.setInterval(60)
+        self._preview_timer.timeout.connect(self._refresh_preview)
+
+        # 当前预设名，None 表示尚未保存为预设
+        self.current_preset = None
+
         self.main_layout = QVBoxLayout(self)
 
+        # --- 预设选择 ---
+        preset_layout = QHBoxLayout()
+        preset_label = QLabel(tr("preset"))
+        self.preset_combo = QComboBox()
+        self.preset_combo.setMinimumSize(QSize(220, 28))
+        self.preset_combo.currentTextChanged.connect(self.on_preset_changed)
+        self.save_as_btn = QPushButton(tr("save_as"))
+        self.save_as_btn.setCursor(Qt.PointingHandCursor)
+        self.save_as_btn.clicked.connect(self.save_as_preset)
+        preset_layout.addWidget(preset_label)
+        preset_layout.addWidget(self.preset_combo)
+        preset_layout.addWidget(self.save_as_btn)
+        preset_layout.addStretch()
+        self.main_layout.addLayout(preset_layout)
 
+
+        # --- CJK / Other 字幕长度 ---
         maxlen_layout = QHBoxLayout()
-        cjk_label=QLabel(tr('CJK Subtitle Length:'))
+        cjk_label = QLabel(tr('CJK Subtitle Length:'))
         self.cjk_len = QLineEdit()
         self.cjk_len.setMinimumSize(QSize(0, 30))
         self.cjk_len.setText('15')
         maxlen_layout.addWidget(cjk_label)
         maxlen_layout.addWidget(self.cjk_len)
 
-        other_label=QLabel(tr('CJK Subtitle Length:'))
+        other_label = QLabel(tr('CJK Subtitle Length:'))
         self.other_len = QLineEdit()
         self.other_len.setMinimumSize(QSize(0, 30))
         self.other_len.setText('40')
@@ -277,11 +297,9 @@ class SET_ASS(QDialog):
         content_layout = QHBoxLayout()
 
         self.scroll_area = QScrollArea()
-        self.scroll_area.setWidgetResizable(True)   # 让内容自适应宽度，高度不够时出现滚动条
+        self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-
-
 
         self.form_group = QGroupBox('')
         self.form_layout = QFormLayout()
@@ -298,7 +316,6 @@ class SET_ASS(QDialog):
         self.font_size_spin.setRange(1, 200)
         self.font_size_spin.valueChanged.connect(self.update_preview)
         self.form_layout.addRow(tr("font_size"), self.font_size_spin)
-        # 第二个字体尺寸
         self.bottom_font_size_spin = QSpinBox()
         self.bottom_font_size_spin.setRange(1, 200)
         self.form_layout.addRow(tr("bottom_font_size"), self.bottom_font_size_spin)
@@ -307,28 +324,24 @@ class SET_ASS(QDialog):
         self.primary_color_picker = ColorPicker(DEFAULT_STYLE['PrimaryColour'])
         self.primary_color_picker.colorChanged.connect(self.update_preview)
         self.form_layout.addRow(tr("primary_color"), self.primary_color_picker)
-        # 第2个颜色
         self.bottom_primary_color_picker = ColorPicker(DEFAULT_STYLE['Bottom_PrimaryColour'])
         self.form_layout.addRow(tr("bottom_primary_color"), self.bottom_primary_color_picker)
 
         self.secondary_color_picker = ColorPicker(DEFAULT_STYLE['SecondaryColour'])
         self.secondary_color_picker.colorChanged.connect(self.update_preview)
         self.form_layout.addRow(tr("secondary_color"), self.secondary_color_picker)
-        #第2个
         self.bottom_secondary_color_picker = ColorPicker(DEFAULT_STYLE['Bottom_SecondaryColour'])
         self.form_layout.addRow(tr("bottom_secondary_color"), self.bottom_secondary_color_picker)
 
         self.outline_color_picker = ColorPicker(DEFAULT_STYLE['OutlineColour'])
         self.outline_color_picker.colorChanged.connect(self.update_preview)
         self.form_layout.addRow(tr("outline_color"), self.outline_color_picker)
-        #第二个
         self.bottom_outline_color_picker = ColorPicker(DEFAULT_STYLE['Bottom_OutlineColour'])
         self.form_layout.addRow(tr("bottom_outline_color"), self.bottom_outline_color_picker)
 
         self.back_color_picker = ColorPicker(DEFAULT_STYLE['BackColour'])
         self.back_color_picker.colorChanged.connect(self.update_preview)
         self.form_layout.addRow(tr("back_color"), self.back_color_picker)
-        #第2个
         self.bottom_back_color_picker = ColorPicker(DEFAULT_STYLE['Bottom_BackColour'])
         self.form_layout.addRow(tr("bottom_back_color"), self.bottom_back_color_picker)
 
@@ -336,14 +349,12 @@ class SET_ASS(QDialog):
         self.bold_check = QCheckBox()
         self.bold_check.stateChanged.connect(self.update_preview)
         self.form_layout.addRow(tr("bold"), self.bold_check)
-        #第二个
         self.bottom_bold_check = QCheckBox()
         self.form_layout.addRow(tr("bottom_bold"), self.bottom_bold_check)
 
         self.italic_check = QCheckBox()
         self.italic_check.stateChanged.connect(self.update_preview)
         self.form_layout.addRow(tr("italic"), self.italic_check)
-        #第二个
         self.bottom_italic_check = QCheckBox()
         self.form_layout.addRow(tr("bottom_italic"), self.bottom_italic_check)
 
@@ -402,7 +413,7 @@ class SET_ASS(QDialog):
 
         # Alignment
         self.alignment_group = QGroupBox(tr("alignment"))
-        self.alignment_group.setStyleSheet("QGroupBox { margin-bottom: 12px;margin-top:12px }")   # 标题上留空
+        self.alignment_group.setStyleSheet("QGroupBox { margin-bottom: 12px;margin-top:12px }")
         self.alignment_layout = QGridLayout()
         self.alignment_buttons = []
         for i in range(1, 10):
@@ -410,16 +421,16 @@ class SET_ASS(QDialog):
             btn.setCheckable(True)
             btn.clicked.connect(lambda checked, val=i: self.set_alignment(val))
             self.alignment_buttons.append(btn)
-        positions = [(0,0,7), (0,1,8), (0,2,9),
-                     (1,0,4), (1,1,5), (1,2,6),
-                     (2,0,1), (2,1,2), (2,2,3)]
+        positions = [(0, 0, 7), (0, 1, 8), (0, 2, 9),
+                     (1, 0, 4), (1, 1, 5), (1, 2, 6),
+                     (2, 0, 1), (2, 1, 2), (2, 2, 3)]
         for row, col, val in positions:
-            self.alignment_layout.addWidget(self.alignment_buttons[val-1], row, col)
+            self.alignment_layout.addWidget(self.alignment_buttons[val - 1], row, col)
         self.alignment_group.setLayout(self.alignment_layout)
         self.alignment_group.setStyleSheet("""
     QGroupBox {
-        margin-top: 14px;    
-        padding-top: 10px; 
+        margin-top: 14px;
+        padding-top: 10px;
     }
     QGroupBox::title {
         subcontrol-origin: margin;
@@ -451,7 +462,6 @@ class SET_ASS(QDialog):
 
         content_layout.addWidget(self.scroll_area)
 
-
         # Preview
         self.preview_group = QGroupBox('')
         preview_layout = QVBoxLayout()
@@ -481,162 +491,228 @@ class SET_ASS(QDialog):
         self.buttons_layout.addWidget(self.close_btn)
         self.main_layout.addLayout(self.buttons_layout)
 
-        # Load settings if exist
-        QTimer.singleShot(10,self.load_settings)
-        # self.load_settings()
-        # self.update_preview()
+        # 读取全局设置（不属于预设）
+        self.cjk_len.setText(str(settings.get("cjk_len", "15")))
+        self.other_len.setText(str(settings.get("other_len", "40")))
 
+        # 延迟初始化预设，避免窗口构造时卡顿
+        QTimer.singleShot(10, self.init_presets)
 
+    # ------------------------------------------------------------------
+    # 预设相关
+    # ------------------------------------------------------------------
+    def init_presets(self):
+        """初始化预设下拉框并加载默认预设。"""
+        # 确保目录存在
+        try:
+            Path(PRESET_DIR).mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
+
+        # 读取所有预设名
+        presets = sorted([f.stem for f in Path(PRESET_DIR).glob('*.json')])
+
+        # 目录为空：尝试从 ass.json 复制为 default.json，否则用 DEFAULT_STYLE 创建
+        if not presets:
+            if Path(JSON_FILE).exists():
+                try:
+                    shutil.copy(JSON_FILE, f'{PRESET_DIR}/default.json')
+                    presets = ['default']
+                except Exception:
+                    pass
+            if not presets:
+                try:
+                    with open(f'{PRESET_DIR}/default.json', 'w', encoding='utf-8') as f:
+                        json.dump(DEFAULT_STYLE, f, indent=4, ensure_ascii=False)
+                    presets = ['default']
+                except Exception:
+                    pass
+
+        # 完全失败：直接使用 DEFAULT_STYLE
+        if not presets:
+            self.apply_style(dict(DEFAULT_STYLE))
+            return
+
+        # 读取上次保存的默认预设名
+        last = presets[0]
+        if Path(PRESET_INI).exists():
+            try:
+                saved = Path(PRESET_INI).read_text(encoding='utf-8').strip()
+                if saved in presets:
+                    last = saved
+            except Exception:
+                pass
+
+        # 填充下拉框
+        self.preset_combo.blockSignals(True)
+        self.preset_combo.clear()
+        self.preset_combo.addItems(presets)
+        self.preset_combo.setCurrentText(last)
+        self.preset_combo.blockSignals(False)
+
+        self.current_preset = last
+        self.load_preset(last)
+
+    def load_preset(self, name):
+        """从预设 json 加载样式到界面。"""
+        path = Path(PRESET_DIR) / f'{name}.json'
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                style = json.load(f)
+        except Exception:
+            style = dict(DEFAULT_STYLE)
+        self.apply_style(style)
+
+    def apply_style(self, style):
+        """把 style 字典应用到所有控件。"""
+        self.font_combo.setCurrentFont(style.get('Fontname', 'Arial'))
+        self.bottom_font_combo.setCurrentFont(style.get('Bottom_Fontname', 'Arial'))
+        self.font_size_spin.setValue(style.get('Fontsize', 16))
+        self.bottom_font_size_spin.setValue(style.get('Bottom_Fontsize', 16))
+
+        self.primary_color_picker.color = ColorPicker.parse_color(style.get('PrimaryColour', '&H00FFFFFF&'))
+        self.primary_color_picker.update_swatch()
+        self.bottom_primary_color_picker.color = ColorPicker.parse_color(style.get('Bottom_PrimaryColour', '&H00FFFFFF&'))
+        self.bottom_primary_color_picker.update_swatch()
+
+        self.secondary_color_picker.color = ColorPicker.parse_color(style.get('SecondaryColour', '&H00FFFFFF&'))
+        self.secondary_color_picker.update_swatch()
+        self.outline_color_picker.color = ColorPicker.parse_color(style.get('OutlineColour', '&H00000000&'))
+        self.outline_color_picker.update_swatch()
+        self.back_color_picker.color = ColorPicker.parse_color(style.get('BackColour', '&H00000000&'))
+        self.back_color_picker.update_swatch()
+        self.bold_check.setChecked(bool(style.get('Bold', 0)))
+        self.italic_check.setChecked(bool(style.get('Italic', 0)))
+
+        self.bottom_secondary_color_picker.color = ColorPicker.parse_color(style.get('Bottom_SecondaryColour', '&H00FFFFFF&'))
+        self.bottom_secondary_color_picker.update_swatch()
+        self.bottom_outline_color_picker.color = ColorPicker.parse_color(style.get('Bottom_OutlineColour', '&H00000000&'))
+        self.bottom_outline_color_picker.update_swatch()
+        self.bottom_back_color_picker.color = ColorPicker.parse_color(style.get('Bottom_BackColour', '&H00000000&'))
+        self.bottom_back_color_picker.update_swatch()
+        self.bottom_bold_check.setChecked(bool(style.get('Bottom_Bold', 0)))
+        self.bottom_italic_check.setChecked(bool(style.get('Bottom_Italic', 0)))
+
+        self.underline_check.setChecked(bool(style.get('Underline', 0)))
+        self.strikeout_check.setChecked(bool(style.get('StrikeOut', 0)))
+        self.scale_x_spin.setValue(style.get('ScaleX', 100))
+        self.scale_y_spin.setValue(style.get('ScaleY', 100))
+        self.spacing_spin.setValue(style.get('Spacing', 0))
+        self.angle_spin.setValue(style.get('Angle', 0))
+        self.border_style_combo.setCurrentIndex(0 if style.get('BorderStyle', 1) == 1 else 1)
+        self.outline_spin.setValue(style.get('Outline', 1))
+        self.shadow_spin.setValue(style.get('Shadow', 0))
+        self.set_alignment(style.get('Alignment', 2))
+        self.margin_l_spin.setValue(style.get('MarginL', 10))
+        self.margin_r_spin.setValue(style.get('MarginR', 10))
+        self.margin_v_spin.setValue(style.get('MarginV', 10))
+
+    def on_preset_changed(self, name):
+        """下拉框切换预设时加载对应 json。"""
+        if not name or name == self.current_preset:
+            return
+        self.current_preset = name
+        self.load_preset(name)
+
+    def _add_preset_to_combo(self, name):
+        """将预设名加入下拉框并选中。"""
+        self.preset_combo.blockSignals(True)
+        if self.preset_combo.findText(name) < 0:
+            self.preset_combo.addItem(name)
+        self.preset_combo.setCurrentText(name)
+        self.preset_combo.blockSignals(False)
+
+    def save_as_preset(self):
+        """另存为：弹框输入名字，保存为新预设。"""
+        name, ok = QInputDialog.getText(
+            self, tr("preset_name"), tr("enter_preset_name"),
+            QLineEdit.Normal, self.current_preset or ""
+        )
+        if not ok:
+            return
+        name = name.strip()
+        if not name:
+            return
+        # 过滤非法文件名字符
+        name = re.sub(r'[\\/:*?"<>|]', '_', name)
+        self.current_preset = name
+        self._add_preset_to_combo(name)
+        self.save_settings(continue_open=True)
+
+    # ------------------------------------------------------------------
+    # 对齐方式
+    # ------------------------------------------------------------------
     def set_alignment(self, value):
         for btn in self.alignment_buttons:
             btn.setChecked(False)
-        self.alignment_buttons[value-1].setChecked(True)
+        self.alignment_buttons[value - 1].setChecked(True)
         self.update_preview()
 
     def get_alignment(self):
         for i, btn in enumerate(self.alignment_buttons):
             if btn.isChecked():
                 return i + 1
-        return 2  # Default
+        return 2
 
-    def load_settings(self):
-        self.blockSignals(True)
-        try:
-            if Path(JSON_FILE).exists():
-                with open(JSON_FILE, 'r',encoding='utf-8') as f:
-                    style = json.load(f)
-            else:
-                style = DEFAULT_STYLE
-            self.cjk_len.setText(str(settings.get("cjk_len")))
-            self.other_len.setText(str(settings.get("other_len")))
-
-            self.font_combo.setCurrentFont(style.get('Fontname', 'Arial'))
-            self.bottom_font_combo.setCurrentFont(style.get('Bottom_Fontname', 'Arial'))
-            self.font_size_spin.setValue(style.get('Fontsize', 16))
-            self.bottom_font_size_spin.setValue(style.get('Bottom_Fontsize', 16))
-            self.primary_color_picker.color = ColorPicker.parse_color(style.get('PrimaryColour', '&H00FFFFFF&'))
-            self.primary_color_picker.update_swatch()
-            self.bottom_primary_color_picker.color = ColorPicker.parse_color(style.get('Bottom_PrimaryColour', '&H00FFFFFF&'))
-            self.bottom_primary_color_picker.update_swatch()
-            
-            self.secondary_color_picker.color = ColorPicker.parse_color(style.get('SecondaryColour', '&H00FFFFFF&'))
-            self.secondary_color_picker.update_swatch()
-            self.outline_color_picker.color = ColorPicker.parse_color(style.get('OutlineColour', '&H00000000&'))
-            self.outline_color_picker.update_swatch()
-            self.back_color_picker.color = ColorPicker.parse_color(style.get('BackColour', '&H00000000&'))
-            self.back_color_picker.update_swatch()
-            self.bold_check.setChecked(bool(style.get('Bold', 0)))
-            self.italic_check.setChecked(bool(style.get('Italic', 0)))  # 修复：使用 .get()
-            #第二个
-            self.bottom_secondary_color_picker.color = ColorPicker.parse_color(style.get('Bottom_SecondaryColour', '&H00FFFFFF&'))
-            self.bottom_secondary_color_picker.update_swatch()
-            self.bottom_outline_color_picker.color = ColorPicker.parse_color(style.get('Bottom_OutlineColour', '&H00000000&'))
-            self.bottom_outline_color_picker.update_swatch()
-            self.bottom_back_color_picker.color = ColorPicker.parse_color(style.get('Bottom_BackColour', '&H00000000&'))
-            self.bottom_back_color_picker.update_swatch()
-            self.bottom_bold_check.setChecked(bool(style.get('Bottom_Bold', 0)))
-            self.bottom_italic_check.setChecked(bool(style.get('Bottom_Italic', 0)))  # 修复：使用 .get()
-            
-            self.underline_check.setChecked(bool(style.get('Underline', 0)))
-            self.strikeout_check.setChecked(bool(style.get('StrikeOut', 0)))
-            self.scale_x_spin.setValue(style.get('ScaleX', 100))
-            self.scale_y_spin.setValue(style.get('ScaleY', 100))
-            self.spacing_spin.setValue(style.get('Spacing', 0))
-            self.angle_spin.setValue(style.get('Angle', 0))
-            self.border_style_combo.setCurrentIndex(0 if style.get('BorderStyle', 1) == 1 else 1)
-            self.outline_spin.setValue(style.get('Outline', 1))
-            self.shadow_spin.setValue(style.get('Shadow', 0))
-            self.set_alignment(style.get('Alignment', 2))
-            self.margin_l_spin.setValue(style.get('MarginL', 10))
-            self.margin_r_spin.setValue(style.get('MarginR', 10))
-            self.margin_v_spin.setValue(style.get('MarginV', 10))
-        finally:
-            self.blockSignals(False)
-            QTimer.singleShot(200,self.update_preview)
-
-    def save_settings(self):
+    # ------------------------------------------------------------------
+    # 保存 / 恢复
+    # ------------------------------------------------------------------
+    def save_settings(self,continue_open=False):
         style = self.get_current_style()
-        with open(JSON_FILE, 'w',encoding='utf-8') as f:
-            json.dump(style, f, indent=4)
-        settings['cjk_len']=self.cjk_len.text()
-        settings['other_len']=self.other_len.text()
-        settings.save()
-        self.close()
-    def restore_defaults(self):
-        style = DEFAULT_STYLE
-        self.blockSignals(True)
+
+        # 尚未关联预设：弹框输入名字
+        if not self.current_preset:
+            name, ok = QInputDialog.getText(
+                self, tr("preset_name"), tr("enter_preset_name")
+            )
+            if not ok:
+                return
+            name = name.strip()
+            if not name:
+                return
+            name = re.sub(r'[\\/:*?"<>|]', '_', name)
+            self.current_preset = name
+            self._add_preset_to_combo(name)
+
         try:
-            self.font_combo.setCurrentFont(style['Fontname'])
-            self.bottom_font_combo.setCurrentFont(style['Bottom_Fontname'])
-            self.font_size_spin.setValue(style['Fontsize'])
-            self.bottom_font_size_spin.setValue(style['Bottom_Fontsize'])
-            self.primary_color_picker.color = ColorPicker.parse_color(style['PrimaryColour'])
-            self.primary_color_picker.update_swatch()
-            self.bottom_primary_color_picker.color = ColorPicker.parse_color(style['Bottom_PrimaryColour'])
-            self.bottom_primary_color_picker.update_swatch()
-            
-            self.secondary_color_picker.color = ColorPicker.parse_color(style['SecondaryColour'])
-            self.secondary_color_picker.update_swatch()
-            self.outline_color_picker.color = ColorPicker.parse_color(style['OutlineColour'])
-            self.outline_color_picker.update_swatch()
-            self.back_color_picker.color = ColorPicker.parse_color(style['BackColour'])
-            self.back_color_picker.update_swatch()
-            self.bold_check.setChecked(bool(style['Bold']))
-            self.italic_check.setChecked(bool(style['Italic']))
-            #第二个
-            self.bottom_secondary_color_picker.color = ColorPicker.parse_color(style['Bottom_SecondaryColour'])
-            self.bottom_secondary_color_picker.update_swatch()
-            self.bottom_outline_color_picker.color = ColorPicker.parse_color(style['Bottom_OutlineColour'])
-            self.bottom_outline_color_picker.update_swatch()
-            self.bottom_back_color_picker.color = ColorPicker.parse_color(style['Bottom_BackColour'])
-            self.bottom_back_color_picker.update_swatch()
-            self.bottom_bold_check.setChecked(bool(style['Bottom_Bold']))
-            self.bottom_italic_check.setChecked(bool(style['Bottom_Italic']))
-            
-            
-            self.underline_check.setChecked(bool(style['Underline']))
-            self.strikeout_check.setChecked(bool(style['StrikeOut']))
-            self.scale_x_spin.setValue(style['ScaleX'])
-            self.scale_y_spin.setValue(style['ScaleY'])
-            self.spacing_spin.setValue(style['Spacing'])
-            self.angle_spin.setValue(style['Angle'])
-            self.border_style_combo.setCurrentIndex(0 if style['BorderStyle'] == 1 else 1)
-            self.outline_spin.setValue(style['Outline'])
-            self.shadow_spin.setValue(style['Shadow'])
-            self.set_alignment(style['Alignment'])
-            self.margin_l_spin.setValue(style['MarginL'])
-            self.margin_r_spin.setValue(style['MarginR'])
-            self.margin_v_spin.setValue(style['MarginV'])
-        finally:
-            self.blockSignals(False)
-        
-        self.update_preview()
-        with open(JSON_FILE, 'w',encoding='utf-8') as f:
-            json.dump(style, f, indent=4)
+            preset_path = Path(PRESET_DIR) / f'{self.current_preset}.json'
+            with open(preset_path, 'w', encoding='utf-8') as f:
+                json.dump(style, f, indent=4, ensure_ascii=False)
+
+            # 记录上次使用的默认预设名
+            Path(PRESET_INI).write_text(self.current_preset, encoding='utf-8')
+        except Exception:
+            pass
+
+        settings['cjk_len'] = self.cjk_len.text()
+        settings['other_len'] = self.other_len.text()
+        settings.save()
+        if not continue_open:
+            self.close()
+
+    def restore_defaults(self):
+        """恢复为 DEFAULT_STYLE（不改文件，用户点击保存后才生效）。"""
+        self.apply_style(dict(DEFAULT_STYLE))
 
     def get_current_style(self):
         style = {
-            'Name': 'Default',
+            'Name': self.current_preset or 'Default',
             'Fontname': self.font_combo.currentText(),
             'Bottom_Fontname': self.bottom_font_combo.currentText(),
             'Fontsize': self.font_size_spin.value(),
             'Bottom_Fontsize': self.bottom_font_size_spin.value(),
             'PrimaryColour': self.primary_color_picker.to_ass_color(),
             'Bottom_PrimaryColour': self.bottom_primary_color_picker.to_ass_color(),
-            
             'SecondaryColour': self.secondary_color_picker.to_ass_color(),
             'OutlineColour': self.outline_color_picker.to_ass_color(),
             'BackColour': self.back_color_picker.to_ass_color(),
             'Bold': 1 if self.bold_check.isChecked() else 0,
             'Italic': 1 if self.italic_check.isChecked() else 0,
-            
             'Bottom_SecondaryColour': self.bottom_secondary_color_picker.to_ass_color(),
             'Bottom_OutlineColour': self.bottom_outline_color_picker.to_ass_color(),
             'Bottom_BackColour': self.bottom_back_color_picker.to_ass_color(),
             'Bottom_Bold': 1 if self.bottom_bold_check.isChecked() else 0,
             'Bottom_Italic': 1 if self.bottom_italic_check.isChecked() else 0,
-            
-            
             'Underline': 1 if self.underline_check.isChecked() else 0,
             'StrikeOut': 1 if self.strikeout_check.isChecked() else 0,
             'ScaleX': self.scale_x_spin.value(),
@@ -654,6 +730,17 @@ class SET_ASS(QDialog):
         }
         return style
 
+    # ------------------------------------------------------------------
+    # 预览刷新（防抖）
+    # ------------------------------------------------------------------
     def update_preview(self):
-        style = self.get_current_style()
-        self.preview_widget.update_preview(style)
+        """触发预览刷新（防抖：60ms 内多次调用只执行最后一次）。"""
+        if self._preview_timer is not None:
+            self._preview_timer.start()
+
+    def _refresh_preview(self):
+        try:
+            style = self.get_current_style()
+            self.preview_widget.update_preview(style)
+        except Exception:
+            pass

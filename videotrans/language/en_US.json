@@ -1243,7 +1243,11 @@
   "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.": "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.",
   "No ElevenLabs voices are available to test": "No ElevenLabs voices are available to test",
   "verify_ssl_title": "Requests request to verify the SSL certificate",
-  "verify_ssl_notice": "Requests requests to verify the SSL certificate. Verification is disabled by default; selecting this option improves security."
+  "verify_ssl_notice": "Requests requests to verify the SSL certificate. Verification is disabled by default; selecting this option improves security.",
+  "preset_name": "Preset Name",
+  "preset": "Preset",
+  "save_as": "Save As",
+  "enter_preset_name": "Enter Preset Name"
 
 
 }

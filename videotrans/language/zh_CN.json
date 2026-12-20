@@ -1242,6 +1242,10 @@
   "Unset OPENAI_CUSTOM_HEADERS before using bf16.ai to avoid sending headers meant for another service.": "请先取消设置 OPENAI_CUSTOM_HEADERS，以免向 bf16.ai 发送其他服务的请求头。",
   "No ElevenLabs voices are available to test": "没有可供测试的 ElevenLabs 声音",
    "verify_ssl_title": "requests请求校验ssl证书",
-   "verify_ssl_notice": "requests请求校验ssl证书，默认不校验，选中可提高安全性"
+   "verify_ssl_notice": "requests请求校验ssl证书，默认不校验，选中可提高安全性",
+  "preset_name": "设置预设名称",
+  "preset": "预设",
+  "save_as": "另存为",
+  "enter_preset_name": "输入预设名字"
 
 }
