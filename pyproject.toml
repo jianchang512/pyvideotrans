@@ -4,7 +4,7 @@ version = "4.21"
 requires-python = ">=3.10, <3.11"
 dependencies = [
     "absl-py==2.0.0",
-    "accelerate==1.12.0",
+
     "addict==2.4.0",
     "aenum==3.1.15",
     "aiofiles==24.1.0",
@@ -35,7 +35,7 @@ dependencies = [
     "async-timeout==5.0.1",
     "attrs==25.3.0",
     "audioread==3.0.1",
-    "av==16.0.1",
+
     "azure-cognitiveservices-speech",
     "blinker==1.8.2",
     "cachetools==5.3.2",
@@ -49,11 +49,10 @@ dependencies = [
     "contourpy==1.1.1",
     "crcmod==1.7",
     "cryptography==45.0.4",
-    "ctranslate2==4.8",
     "cycler==0.12.1",
     "dashscope",
     "dataclasses-json==0.6.7",
-    "datasets==3.0.0",
+
     "decorator==5.2.1",
     "deepgram-sdk",
     "deepl==1.18.0",
@@ -64,7 +63,7 @@ dependencies = [
     "editdistance==0.8.1",
     "exceptiongroup==1.2.2",
     "executing==2.0.1",
-    "ffmpeg-python==0.2.0",
+
     "filelock==3.13.1",
     "flatbuffers==25.9.23",
     "fonttools==4.43.1",
@@ -79,19 +78,18 @@ dependencies = [
     "h2==3.2.0",
     "h5py==3.10.0",
     "hdbscan==0.8.40",
-    "hf-xet",
+
     "hpack==3.0.0",
     "hstspreload==2023.1.1",
     "httpcore==1.0.6",
     "httplib2==0.22.0",
     "httpx[socks]==0.28.1",
-    "huggingface",
+
     "humanfriendly==10.0",
     "hydra-core==1.3.2",
     "hyperframe==5.2.0",
     "idna==3.11",
-    "imageio==2.31.4",
-    "imageio-ffmpeg==0.4.9",
+
     "importlib-metadata==8.7.0",
     "inflate64==1.0.0",
     "ipython==8.23.0",
@@ -106,13 +104,11 @@ dependencies = [
     "jmespath==0.10.0",
     "joblib==1.5.1",
     "kaldiio==2.18.1",
-    "keras==2.9.0",
-    "keras-preprocessing==1.1.2",
+
     "kiwisolver==1.4.5",
     "lazy-loader==0.4",
     "libclang==16.0.6",
-    "librosa==0.11.0",
-    "llvmlite==0.44.0",
+
     "markdown==3.5",
     "markdown-it-py==4.0.0",
     "markupsafe==2.1.3",
@@ -125,7 +121,7 @@ dependencies = [
     "mypy-extensions==1.0.0",
     "networkx==3.2",
     "norbert==0.2.1",
-    "numba==0.61.2",
+
     "numpy==1.26.0",
     "oauthlib==3.2.2",
     "omegaconf==2.3.0",
@@ -133,11 +129,10 @@ dependencies = [
     "ordered-set==4.1.0",
     "oss2==2.19.1",
     "packaging==25.0",
-    "pandas==2.3.0",
-    "parso==0.8.3",
+
     "pefile==2023.2.7",
     "peft==0.15.2",
-    "pip==25.1.1",
+
     "platformdirs==4.3.8",
     "plyer==2.1.0",
     "pooch==1.8.2",
@@ -148,7 +143,7 @@ dependencies = [
     "protobuf==4.21.6",
     "psutil==6.0.0",
     "pure-eval==0.2.2",
-    "py7zr==0.22.0",
+
     "pyarrow==20.0.0",
     "pyasn1==0.5.0",
     "pyasn1-modules==0.3.0",
@@ -160,8 +155,7 @@ dependencies = [
     "pydantic-core==2.41.5",
     "pydub==0.25.1",
     "pygments==2.17.2",
-    "pyinstaller==6.16.0",
-    "pyinstaller-hooks-contrib==2025.8",
+
     "pynndescent==0.5.13",
     "pyparsing==3.1.1",
     "pyppmd==1.1.0",
@@ -170,7 +164,7 @@ dependencies = [
     "pyside6-essentials==6.9.2",
     "pysoundfile==0.9.0.post1",
     "python-dateutil==2.9.0.post0",
-    "pytorch-wpe==0.0.1",
+
     "pytz==2025.2",
     "pyyaml==6.0.3",
     "pyzstd==0.16.1",
@@ -182,9 +176,7 @@ dependencies = [
     "rfc3986==1.5.0",
     "rich==14.2.0",
     "rsa==4.9",
-    "safetensors==0.8.0",
-    "scikit-learn==1.7.0",
-    "scipy==1.15.3",
+
     "sentencepiece==0.2.0",
     "setuptools==80.9.0",
     "shellingham==1.5.4",
@@ -195,7 +187,7 @@ dependencies = [
     "sniffio==1.3.1",
     "sortedcontainers==2.4.0",
     "soundfile==0.13.1",
-    "soxr==0.5.0.post1",
+
     "speechrecognition==3.10.0",
     "srt==3.5.2",
     "stack-data==0.6.3",
@@ -205,11 +197,8 @@ dependencies = [
     "tencentcloud-sdk-python==3.0.1223",
     "tencentcloud-sdk-python-common==3.0.1032",
     "tencentcloud-sdk-python-tmt==3.0.1032",
-    "tensorboardx==2.6.4",
-    "tiktoken==0.8.0",
-    "torch==2.7.1",
-    "torch-complex==0.4.4",
-    "torchaudio==2.7.1",
+
+
     "tqdm==4.67.1",
     "typer==0.19.2",
     "typing-extensions==4.15.0",
@@ -223,10 +212,7 @@ dependencies = [
     "xxhash==3.5.0",
     "yarl==1.20.1",
     "zhconv==1.4.3",
-    "sherpa-onnx>=1.13.0",
-    "sherpa-onnx-core>=1.13.0",
-    "sounddevice>=0.5.3",
-    "openai-whisper>=20250625",
+
     "multidict>=6.7",
     "pytsmod>=0.3.8",
     "pyrubberband>=0.4.0",
@@ -234,13 +220,9 @@ dependencies = [
     "pillow>=12.0.0",
     "gradio-client>=2.0.1",
     "ten-vad>=1.0.6.8",
-    "pyannote-audio",
-    "modelscope==1.34.0",
-    "funasr==1.3.1",
+
     "edge-tts",
-    "onnxruntime",
     "openai",
-    "litellm>=1.85.0,<2.0",
     "faster-whisper",
     "google-genai",
     "elevenlabs",
@@ -248,25 +230,13 @@ dependencies = [
     "brotli>=1.2.0",
     "gtts>=2.5.4",
     "importlib-resources",
-    "g2pw>=0.1.1",
+
     "unicode-rbnf>=2.4.0",
     "sentence-stream>=1.3.0",
     "google-cloud-storage>=3.12.0",
-    "pynini",
-    "WeTextProcessing",
-    "transformers4576==4.57.6.4",
-    "omnivoice",
-    "qwen-tts-pvt",
-    "f5-tts",
-    "gradio",
+
     "inflect>=7.5.0",
-    "chatterbox-tts>=0.1.7",
-    "transformers>=5.13.1",
-    "huggingface-hub>=1.10.0",
-    "bitsandbytes>=0.49.2",
-    "soynlp==0.0.493",
-    "nagisa==0.2.11",
-    "nvidia-ml-py>=13.615.71",
+
 ]
 
 [dependency-groups]
@@ -276,9 +246,73 @@ dev = [
 lint = [
   "ruff",
 ]
+api = []
+
+# 重型依赖集中管理
+heavy = [
+    "accelerate==1.12.0",
+    "av==16.0.1",
+    "datasets==3.0.0",
+    "ffmpeg-python==0.2.0",
+    "huggingface",
+    "hf-xet",
+    "imageio==2.31.4",
+    "imageio-ffmpeg==0.4.9",
+    "keras==2.9.0",
+    "keras-preprocessing==1.1.2",
+    "librosa==0.11.0",
+    "llvmlite==0.44.0",
+    "numba==0.61.2",
+    "pandas==2.3.0",
+    "parso==0.8.3",
+    "pip==25.1.1",
+    "py7zr==0.22.0",
+    "pyinstaller==6.16.0",
+    "pyinstaller-hooks-contrib==2025.8",
+    "pytorch-wpe==0.0.1",
+    "safetensors==0.8.0",
+    "scikit-learn==1.7.0",
+    "scipy==1.15.3",
+    "tensorboardx==2.6.4",
+    "tiktoken==0.8.0",
+    "torch==2.7.1",
+    "torch-complex==0.4.4",
+    "torchaudio==2.7.1",
+    "sherpa-onnx>=1.13.0",
+    "sherpa-onnx-core>=1.13.0",
+    "sounddevice>=0.5.3",
+    "openai-whisper>=20250625",
+    "pyannote-audio",
+    "modelscope==1.34.0",
+    "funasr==1.3.1",
+    "onnxruntime",
+    "litellm>=1.85.0,<2.0",
+    "g2pw>=0.1.1",
+    "pynini",
+    "WeTextProcessing",
+    "transformers4576==4.57.6.4",
+    "omnivoice",
+    "qwen-tts-pvt",
+    "f5-tts",
+    "gradio",
+    "chatterbox-tts>=0.1.7",
+    "transformers>=5.13.1",
+    "huggingface-hub>=1.10.0",
+    "bitsandbytes>=0.49.2",
+    "soynlp==0.0.493",
+    "nagisa==0.2.11",
+    "nvidia-ml-py>=13.615.71",
+    "soxr==0.5.0.post1",
+
+
+
+]
+
 
 # 忽略版本冲突错误
 [tool.uv]
+default-groups = ["dev", "heavy"]  # dev 保留你原有的
+
 override-dependencies = [
 	"torch==2.7.1",
     "transformers==5.13.1",
