@@ -137,9 +137,9 @@ class TTSAPI(BaseTTS):
                 kwargs[_kv[0]]=True
             elif _value=='false':
                 kwargs[_kv[0]]=False
-            elif re.match(r'^\d+$',_value):
+            elif re.match(r'^[+-]?\d+$',_value):
                 kwargs[_kv[0]]=int(_value)
-            elif re.match(r'^\d*?\.\d+$',_value):
+            elif re.match(r'^[+-]?\d*\.\d+$',_value):
                 kwargs[_kv[0]]=float(_value)
             else:
                 kwargs[_kv[0]]=_kv[1]
