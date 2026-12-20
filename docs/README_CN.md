@@ -98,6 +98,13 @@ cd pyvideotrans
 uv sync
 ```
 
+> **只使用在线 API？** 可以不安装 torch 和本地模型相关依赖：
+> ```bash
+> uv sync --only-group api
+> uv run --no-sync sp.py    # cli.py 和 webui.py 同理
+> ```
+> 请保留 `--no-sync`：直接 `uv run` 会安装完整依赖。需要完整安装时执行 `uv sync`。
+
 > 默认不安装 `whisper.net` 本地渠道，若需要全部安装请执行 `uv sync --all-extras`
 > - 单独安装 `whisper.net`：`uv sync --extra dotnet`
 
