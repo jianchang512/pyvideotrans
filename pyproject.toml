@@ -4,7 +4,6 @@ version = "4.21"
 requires-python = ">=3.10, <3.11"
 dependencies = [
     "absl-py==2.0.0",
-
     "addict==2.4.0",
     "aenum==3.1.15",
     "aiofiles==24.1.0",
@@ -35,7 +34,6 @@ dependencies = [
     "async-timeout==5.0.1",
     "attrs==25.3.0",
     "audioread==3.0.1",
-
     "azure-cognitiveservices-speech",
     "blinker==1.8.2",
     "cachetools==5.3.2",
@@ -52,7 +50,6 @@ dependencies = [
     "cycler==0.12.1",
     "dashscope",
     "dataclasses-json==0.6.7",
-
     "decorator==5.2.1",
     "deepgram-sdk",
     "deepl==1.18.0",
@@ -63,7 +60,6 @@ dependencies = [
     "editdistance==0.8.1",
     "exceptiongroup==1.2.2",
     "executing==2.0.1",
-
     "filelock==3.13.1",
     "flatbuffers==25.9.23",
     "fonttools==4.43.1",
@@ -76,20 +72,15 @@ dependencies = [
     "grpcio-status==1.60.0",
     "h11==0.14.0",
     "h2==3.2.0",
-    "h5py==3.10.0",
-    "hdbscan==0.8.40",
-
     "hpack==3.0.0",
     "hstspreload==2023.1.1",
     "httpcore==1.0.6",
     "httplib2==0.22.0",
     "httpx[socks]==0.28.1",
-
     "humanfriendly==10.0",
     "hydra-core==1.3.2",
     "hyperframe==5.2.0",
     "idna==3.11",
-
     "importlib-metadata==8.7.0",
     "inflate64==1.0.0",
     "ipython==8.23.0",
@@ -104,11 +95,9 @@ dependencies = [
     "jmespath==0.10.0",
     "joblib==1.5.1",
     "kaldiio==2.18.1",
-
     "kiwisolver==1.4.5",
     "lazy-loader==0.4",
     "libclang==16.0.6",
-
     "markdown==3.5",
     "markdown-it-py==4.0.0",
     "markupsafe==2.1.3",
@@ -121,7 +110,6 @@ dependencies = [
     "mypy-extensions==1.0.0",
     "networkx==3.2",
     "norbert==0.2.1",
-
     "numpy==1.26.0",
     "oauthlib==3.2.2",
     "omegaconf==2.3.0",
@@ -129,10 +117,6 @@ dependencies = [
     "ordered-set==4.1.0",
     "oss2==2.19.1",
     "packaging==25.0",
-
-    "pefile==2023.2.7",
-    "peft==0.15.2",
-
     "platformdirs==4.3.8",
     "plyer==2.1.0",
     "pooch==1.8.2",
@@ -143,7 +127,6 @@ dependencies = [
     "protobuf==4.21.6",
     "psutil==6.0.0",
     "pure-eval==0.2.2",
-
     "pyarrow==20.0.0",
     "pyasn1==0.5.0",
     "pyasn1-modules==0.3.0",
@@ -155,8 +138,6 @@ dependencies = [
     "pydantic-core==2.41.5",
     "pydub==0.25.1",
     "pygments==2.17.2",
-
-    "pynndescent==0.5.13",
     "pyparsing==3.1.1",
     "pyppmd==1.1.0",
     "pyside6==6.9.2",
@@ -164,7 +145,6 @@ dependencies = [
     "pyside6-essentials==6.9.2",
     "pysoundfile==0.9.0.post1",
     "python-dateutil==2.9.0.post0",
-
     "pytz==2025.2",
     "pyyaml==6.0.3",
     "pyzstd==0.16.1",
@@ -176,7 +156,6 @@ dependencies = [
     "rfc3986==1.5.0",
     "rich==14.2.0",
     "rsa==4.9",
-
     "sentencepiece==0.2.0",
     "setuptools==80.9.0",
     "shellingham==1.5.4",
@@ -187,7 +166,6 @@ dependencies = [
     "sniffio==1.3.1",
     "sortedcontainers==2.4.0",
     "soundfile==0.13.1",
-
     "speechrecognition==3.10.0",
     "srt==3.5.2",
     "stack-data==0.6.3",
@@ -197,8 +175,6 @@ dependencies = [
     "tencentcloud-sdk-python==3.0.1223",
     "tencentcloud-sdk-python-common==3.0.1032",
     "tencentcloud-sdk-python-tmt==3.0.1032",
-
-
     "tqdm==4.67.1",
     "typer==0.19.2",
     "typing-extensions==4.15.0",
@@ -212,7 +188,6 @@ dependencies = [
     "xxhash==3.5.0",
     "yarl==1.20.1",
     "zhconv==1.4.3",
-
     "multidict>=6.7",
     "pytsmod>=0.3.8",
     "pyrubberband>=0.4.0",
@@ -220,7 +195,6 @@ dependencies = [
     "pillow>=12.0.0",
     "gradio-client>=2.0.1",
     "ten-vad>=1.0.6.8",
-
     "edge-tts",
     "openai",
     "faster-whisper",
@@ -230,26 +204,28 @@ dependencies = [
     "brotli>=1.2.0",
     "gtts>=2.5.4",
     "importlib-resources",
-
     "unicode-rbnf>=2.4.0",
     "sentence-stream>=1.3.0",
     "google-cloud-storage>=3.12.0",
-
     "inflect>=7.5.0",
-
 ]
 
 [dependency-groups]
 dev = [
-  "pytest",
+    "pytest",
 ]
 lint = [
-  "ruff",
+    "ruff",
 ]
 api = []
 
 # 重型依赖集中管理
 heavy = [
+    "pynndescent==0.5.13",
+    "h5py==3.10.0",
+    "hdbscan==0.8.40",
+    "pefile==2023.2.7",
+    "peft==0.15.2",
     "accelerate==1.12.0",
     "av==16.0.1",
     "datasets==3.0.0",
@@ -303,28 +279,25 @@ heavy = [
     "nagisa==0.2.11",
     "nvidia-ml-py>=13.615.71",
     "soxr==0.5.0.post1",
-
-
-
 ]
 
 
 # 忽略版本冲突错误
 [tool.uv]
-default-groups = ["dev", "heavy"]  # dev 保留你原有的
+default-groups = ["dev", "heavy"]
 
 override-dependencies = [
-	"torch==2.7.1",
+    "torch==2.7.1",
     "transformers==5.13.1",
     "torchaudio==2.7.1",
     "diffusers==0.33.1",
-	"safetensors==0.8.0",
-	"f5-tts==1.1.22",
-	"huggingface-hub==1.10.0",
-	"chatterbox-tts==0.1.7",
-	"gradio>=6.8.0",
-	"google-cloud-storage==3.12.0",
-	"torchcodec ; sys_platform == 'never'",
+    "safetensors==0.8.0",
+    "f5-tts==1.1.22",
+    "huggingface-hub==1.10.0",
+    "chatterbox-tts==0.1.7",
+    "gradio>=6.8.0",
+    "google-cloud-storage==3.12.0",
+    "torchcodec ; sys_platform == 'never'",
 ]
 
 index-strategy = "unsafe-best-match"
@@ -346,7 +319,7 @@ explicit = true
 [tool.uv.sources]
 torch = [
     { index = "pytorch-cu128", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
-    { index = "pytorch-cpu", marker = "sys_platform == 'darwin'" },  # darwin 为 macOS
+    { index = "pytorch-cpu", marker = "sys_platform == 'darwin'" }, # darwin 为 macOS
 ]
 torchaudio = [
     { index = "pytorch-cu128", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
