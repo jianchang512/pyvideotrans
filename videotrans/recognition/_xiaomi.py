@@ -72,7 +72,7 @@ class XiaomiASRRecogn(BaseRecogn):
             except APIConnectionError as e:
                 raise StopTask(f'{tr("Unable to connect to API",self.api_url)}\n{e.message}') from e
             except (NotFoundError,AuthenticationError,PermissionDeniedError,BadRequestError) as e:
-                raise StopTask((e.body.get('message') if e.body else e.message)+f'\n{self.api_url}') from e
+                raise StopTask((e.body.get('message') if e.body else e.message)+f'\nduration={it["end_time"]-it["start_time"]}ms\n{self.api_url}') from e
             except APIError as e: 
                 if re.search(r"insufficient.*?balance",e.message,flags=re.I):
                     raise StopTask(tr('The server returned an error message: Insufficient balance','Xiaomi ASR',self.api_url))

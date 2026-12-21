@@ -36,7 +36,7 @@ class DeepSeekASR(BaseRecogn):
                     response = requests.post(url, headers=headers, files={ "file": (Path(it['filename']).name, audio_file)}, verify=settings.get("verify_ssl",False))
                     # 有望恢复的，继续下一个识别
                     if response and response.status_code in [503,504]:
-                        err=f"{response.status_code=}: Recognition timed out or server busy"
+                        err=f'{response.status_code=}: Recognition timed out or server busy\nduration={it["end_time"]-it["start_time"]}ms'
                         time.sleep(self.asr_wait or 1)
                         continue
                     response.raise_for_status()
