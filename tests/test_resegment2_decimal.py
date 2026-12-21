@@ -42,6 +42,21 @@ def test_a_short_gap_inside_a_decimal_does_not_split():
     assert "3." in result[0]["text"] and "14" in result[0]["text"]
 
 
+def test_a_long_pause_between_numbers_splits_the_cue():
+    texts = _words([
+        ("It ended in", 0.5, 0.0),
+        ("2024.", 0.5, 2.0),
+        ("2025", 0.5, 0.0),
+        ("was different.", 0.5, 0.0),
+    ])
+    result = resegment2(
+        texts=texts, language="en", max_speech_ms=6000, min_speech_ms=3000
+    )
+    assert _texts(result) == ["It ended in 2024.", "2025 was different."]
+    assert result[0]["end_time"] == 1000
+    assert result[1]["start_time"] == 3000
+
+
 def test_a_decimal_does_not_override_the_maximum_duration():
     texts = _words([
         ("3.", 0.9, 0.05),
