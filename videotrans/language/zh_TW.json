@@ -737,7 +737,7 @@
   "Default punctuation": "預設標點",
   "Restore punctuation": "恢復標點(cn/en)",
   "Delete punctuation": "刪除標點",
-  "Unable to connect to API": "無法連線到 {}，可能當前網路不可訪問該API, 若是本地服務,請確認已部署並啟動",
+  "Unable to connect to API": "無法連線到 {}",
   "Unable to connect to remote API": "無法連線到 {}，可能當前網路不可訪問該API",
   "end": "任務已完成",
   "stop": "任務已停止",

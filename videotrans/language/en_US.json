@@ -737,7 +737,7 @@
   "Default punctuation": "Default Punct",
   "Restore punctuation": "Restore Punct(zh/en)",
   "Delete punctuation": "Remove Punct",
-  "Unable to connect to API": "Cannot connect to {}. Check network access or verify local server deployment.",
+  "Unable to connect to API": "Cannot connect to {}. Check network access.",
   "Unable to connect to remote API": "Cannot connect to remote API: {}",
   "end": "Completed",
   "stop": "Stop",

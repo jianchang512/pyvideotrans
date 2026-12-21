@@ -188,14 +188,16 @@ class BaseRecogn(BaseCon):
 
         data = []
         for i, (start_ms, end_ms) in enumerate(segs):
+            if end_ms - start_ms < 500:continue
             startraw = ms_to_time_string(ms=start_ms)
             endraw = ms_to_time_string(ms=end_ms)
             file_name = f"{dir_name}/audio_{i}.wav"
             chunk = audio[start_ms:end_ms]
             final_audio = silent_segment + chunk + silent_segment
             final_audio.export(file_name, format="wav")
+            if not Path(file_name).is_file():continue
             data.append(SrtItem(
-                line=i + 1,
+                line=len(data)+1,
                 text="",
                 start_time=start_ms,
                 end_time=end_ms,
