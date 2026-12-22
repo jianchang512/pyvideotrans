@@ -198,6 +198,7 @@ class AppSettings:
 
             "max_audio_speed_rate": 50,
             "max_video_pts_rate": 10,
+            "max_video_speedup_rate": 10,
 
             "threshold": 0.45,
             "no_speech_threshold": 0.6,
@@ -307,6 +308,7 @@ class AppSettings:
             "batch_nums",
             "max_audio_speed_rate",
             "max_video_pts_rate",
+            "max_video_speedup_rate",
             "min_speech_duration_ms",
             "max_speech_duration_s",
             "min_silence_duration_ms",

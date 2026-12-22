@@ -18,19 +18,25 @@
 
 """
 
+import math
 import os
 import shutil
 import threading
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 # 引入 soundfile 和 audio 处理
-import soundfile as sf
 import numpy as np  # 新增 numpy 用于声道处理
+import soundfile as sf
 from pydub import AudioSegment
+
+from videotrans.configure import config
+from videotrans.configure.config import CPU_NUMS, ROOT_DIR, logger, settings, tr
 
 # 尝试导入 pyrubberband
 from videotrans.configure.constants import INSTALL_RUBBERBAND_TIPS
+from videotrans.util import tools
 from videotrans.util.help_misc import read_last_n_lines
 
 try:
@@ -40,10 +46,81 @@ try:
 except ImportError:
     HAS_RUBBERBAND = False
 
-from videotrans.configure.config import ROOT_DIR, tr, settings, logger, CPU_NUMS
-from videotrans.configure import config
-from videotrans.util import tools
-from concurrent.futures import ProcessPoolExecutor
+
+DEFAULT_MAX_VIDEO_SPEEDUP_RATE = 10.0
+
+
+def validate_video_speedup_factor(
+        factor, *, max_factor=DEFAULT_MAX_VIDEO_SPEEDUP_RATE
+) -> float:
+    """Return a safe video speed-up factor (1x through ``max_factor``)."""
+    if isinstance(factor, bool) or isinstance(max_factor, bool):
+        raise TypeError("Video speed-up factor must be a number")
+    try:
+        value = float(factor)
+        maximum = float(max_factor)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Video speed-up factor must be a number") from exc
+    if not math.isfinite(value) or not math.isfinite(maximum):
+        raise ValueError("Video speed-up factor must be finite")
+    if maximum < 1:
+        raise ValueError("Maximum video speed-up factor must be at least 1")
+    if not 1 <= value <= maximum:
+        raise ValueError(
+            f"Video speed-up factor must be between 1 and {maximum:g}"
+        )
+    return value
+
+
+def _format_filter_number(value: float) -> str:
+    text = f"{value:.10g}"
+    return f"{text}.0" if "." not in text and "e" not in text.lower() else text
+
+
+def build_atempo_filter(speed_factor: float) -> str:
+    """Build an FFmpeg atempo chain without changing pitch.
+
+    Individual ``atempo`` stages are kept inside FFmpeg's portable 0.5-2.0
+    range.  Video speed-up uses factors above 1, but supporting both directions
+    keeps this helper symmetric with the existing slow-motion calculations.
+    """
+    try:
+        remaining = float(speed_factor)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Audio tempo factor must be a number") from exc
+    if not math.isfinite(remaining) or remaining <= 0:
+        raise ValueError("Audio tempo factor must be finite and greater than 0")
+
+    stages = []
+    while remaining > 2:
+        stages.append("atempo=2.0")
+        remaining /= 2
+    while remaining < 0.5:
+        stages.append("atempo=0.5")
+        remaining /= 0.5
+    stages.append(f"atempo={_format_filter_number(remaining)}")
+    return ",".join(stages)
+
+
+def build_video_speedup_filters(
+        factor, *, max_factor=DEFAULT_MAX_VIDEO_SPEEDUP_RATE
+) -> tuple[str, str]:
+    """Return synchronized FFmpeg video/audio filters for a speed-up factor."""
+    speed_factor = validate_video_speedup_factor(factor, max_factor=max_factor)
+    pts_factor = 1 / speed_factor
+    return (
+        f"setpts={_format_filter_number(pts_factor)}*PTS",
+        build_atempo_filter(speed_factor),
+    )
+
+
+def _build_video_setpts_filter(source_duration_ms, target_duration_ms) -> str:
+    """Build the PTS filter shared by video slow-down and speed-up."""
+    source_duration = float(source_duration_ms)
+    target_duration = float(target_duration_ms)
+    if source_duration <= 0 or target_duration <= 0:
+        raise ValueError("Video source and target durations must be greater than 0")
+    return f"setpts={_format_filter_number(target_duration / source_duration)}*PTS"
 
 
 def _cut_video_get_duration(task, novoice_mp4_original, preset, crf, fps_mode)->dict:
@@ -82,6 +159,7 @@ def _cut_video_get_duration(task, novoice_mp4_original, preset, crf, fps_mode)->
 
     # PTS 系数
     pts_factor = target_duration_ms / source_duration_ms #task.get('pts', 1.0)
+    video_filter = _build_video_setpts_filter(source_duration_ms, target_duration_ms)
 
     flag = f'[Video-Cut] 字幕{task.get("tts_index")}: 裁切时长={source_duration_ms}ms,  PTS={pts_factor}, 变速目标时长={target_duration_ms}ms'
 
@@ -97,7 +175,7 @@ def _cut_video_get_duration(task, novoice_mp4_original, preset, crf, fps_mode)->
         '-preset', preset,
         '-crf', crf,
         '-pix_fmt', 'yuv420p',
-        '-vf',f"setpts={pts_factor}*PTS"
+        '-vf', video_filter
     ]
 
     cmd.extend(fps_mode)
@@ -214,23 +292,11 @@ def _precise_speed_up_audio(input_path=None, target_duration=None,idx=0)->bool:
     # 使用 pydub 获取当前时长（避免双重读取）
     current_duration_ms = len(AudioSegment.from_file(input_path, format='wav'))
 
-    # 构造 atempo 滤镜链
-    # atempo 限制：参数必须在 [0.5, 2.0] 之间
-    atempo_list = []
     speed_factor = current_duration_ms / target_duration
     logger.debug(
         f"[ffmpeg atempo]字幕{idx} 配音时长:{current_duration_ms}ms, 目标时长:{target_duration}ms, 倍率:{speed_factor:.2f}")
 
-    # 处理加速情况 (> 2.0)
-    while speed_factor > 2.0:
-        atempo_list.append("atempo=2.0")
-        speed_factor /= 2.0
-
-    # 放入剩余的倍率
-    atempo_list.append(f"atempo={speed_factor}")
-
-    # 用逗号连接滤镜，形成串联效果，如 "atempo=2.0,atempo=1.5"
-    filter_str = ",".join(atempo_list)
+    filter_str = build_atempo_filter(speed_factor)
 
     cmd = [
         '-y',
@@ -263,6 +329,7 @@ class SpeedRate:
                  *,
                  queue_tts=None,#配音后的字幕队列数据
                  should_videorate=False,
+                 should_video_speedup=False,
                  should_audiorate=False,
                  uuid=None,
                  novoice_mp4=None,
@@ -282,6 +349,7 @@ class SpeedRate:
                     'end_time': 4670,
                     'filename': '配音文件'},...]
             should_videorate: 是否选中视频慢速
+            should_video_speedup: 是否选中视频加速
             should_audiorate: 是否选中音频加速
             uuid: 唯一ID，用于信号传输
             novoice_mp4: 原始无声视频
@@ -299,6 +367,8 @@ class SpeedRate:
         self.len_queue = len(queue_tts)
         # 是否选中了 视频慢速
         self.should_videorate = should_videorate
+        # 是否选中了 视频加速
+        self.should_video_speedup = should_video_speedup
         # 是否选中了 音频加速
         self.should_audiorate = should_audiorate
         self.uuid = uuid
@@ -323,6 +393,13 @@ class SpeedRate:
         # 超过 50 和 10 会发生致命错误
         self.max_audio_speed_rate = float(settings.get('max_audio_speed_rate', 50))
         self.max_video_pts_rate = float(settings.get('max_video_pts_rate', 10))
+        try:
+            self.max_video_speedup_rate = validate_video_speedup_factor(
+                settings.get('max_video_speedup_rate', DEFAULT_MAX_VIDEO_SPEEDUP_RATE),
+                max_factor=DEFAULT_MAX_VIDEO_SPEEDUP_RATE,
+            )
+        except (TypeError, ValueError):
+            self.max_video_speedup_rate = DEFAULT_MAX_VIDEO_SPEEDUP_RATE
         # 存放待 音频加速 数据
         self.audio_data = []
         # 存放待视频慢速 数据
@@ -348,14 +425,15 @@ class SpeedRate:
 
         self.audio_speed_rubberband = shutil.which("rubberband")
         logger.debug(
-            f"开始语音视频字幕对齐处理：音频加速={self.should_audiorate}, 视频慢速={self.should_videorate}")
+            f"开始语音视频字幕对齐处理：音频加速={self.should_audiorate}, "
+            f"视频慢速={self.should_videorate}, 视频加速={self.should_video_speedup}")
         if not HAS_RUBBERBAND or not self.audio_speed_rubberband:
             logger.warning(f"Rubberband 不可用，将使用 pydub+ffmpeg 处理音频加速(较粗糙不精确)。\n建议安装，加速效果更精确\n{INSTALL_RUBBERBAND_TIPS}")
 
     def run(self):
         if not self.queue_tts:
             return []
-        if not self.should_audiorate and not self.should_videorate:
+        if not self.should_audiorate and not self.should_videorate and not self.should_video_speedup:
             logger.debug("未选中任何变速，进入普通拼接模式。")
             self._run_no_rate_change_mode()
             return self.queue_tts
@@ -367,10 +445,10 @@ class SpeedRate:
         self._calculate_adjustments()
 
         # 3. 先视频变速 因视频变速不准确，有误差，变速后，音频再按实际视频时长做变速
-        if self.should_videorate and self.video_for_clips:
-            tools.set_process(text=tr('Slow video') + '...', uuid=self.uuid)
+        if (self.should_videorate or self.should_video_speedup) and self.video_for_clips:
+            tools.set_process(text=tr('Adjust video speed') + '...', uuid=self.uuid)
             self.had_processed_video_clips, _total_ms = self._video_speeddown()
-            logger.debug(f'视频慢速处理完毕，有效视频片段:{len(self.had_processed_video_clips)=}个, 片段累计时长:{_total_ms}ms')
+            logger.debug(f'视频变速处理完毕，有效视频片段:{len(self.had_processed_video_clips)=}个, 片段累计时长:{_total_ms}ms')
             self._concat_video(self.had_processed_video_clips)
             try:
                 self.raw_total_time = tools.get_video_duration(self.novoice_mp4)
@@ -410,7 +488,7 @@ class SpeedRate:
             else:
                 self.queue_tts[-1]['end_time'] = self.raw_total_time
                 logger.debug(f'最后一条字幕结束时间强制设为 {self.raw_total_time=}ms')
-        elif self.should_videorate and self.queue_tts[-1]['start_time'] < self.raw_total_time < self.queue_tts[-1]['end_time']:
+        elif (self.should_videorate or self.should_video_speedup) and self.queue_tts[-1]['start_time'] < self.raw_total_time < self.queue_tts[-1]['end_time']:
             # 视频慢速时，超出视频末尾的部分没有画面可慢放，截到视频末尾
             logger.debug(f"最后一条字幕结束时间 {self.queue_tts[-1]['end_time']}ms 超出视频时长，强制设为 {self.raw_total_time=}ms")
             self.queue_tts[-1]['end_time'] = self.raw_total_time
@@ -457,7 +535,7 @@ class SpeedRate:
             audio_target = source_duration
 
             # 仅音频加速
-            if self.should_audiorate and not self.should_videorate:
+            if self.should_audiorate and not self.should_videorate and not self.should_video_speedup:
                 # 配音大于原字幕时长时，对音频做加速处理，短于时不处理，在合并时末尾加静音
                 ratio = 1.0
                 if dubb_duration > source_duration:
@@ -478,19 +556,21 @@ class SpeedRate:
                 continue
 
 
-            # 仅视频慢速 或 两者都选中
-            mode_log = "[仅视频慢速]" if not self.should_audiorate and self.should_videorate else "[音频加速+视频慢速]"
-            if dubb_duration <= source_duration:
-                mode_log+=f": 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms, [无需变速]"
-            else:
+            modes = []
+            if self.should_audiorate:
+                modes.append("音频加速")
+            if self.should_videorate:
+                modes.append("视频慢速")
+            if self.should_video_speedup:
+                modes.append("视频加速")
+            mode_log = f"[{'+'.join(modes)}]"
+            if dubb_duration > source_duration:
                 slow_video_no=""
-                # 仅视频慢速
-                if not self.should_audiorate and self.should_videorate:
+                if self.should_videorate and not self.should_audiorate:
                     video_target = dubb_duration
                     if video_target / source_duration > self.max_video_pts_rate:
                         video_target = int(source_duration * self.max_video_pts_rate)
-                else:
-                    # 两者都选中 音频加速+视频慢速
+                elif self.should_videorate and self.should_audiorate:
                     # < 1.2  视频不需要变速，
                     if dubb_duration / source_duration > self.BOTH_MODE_AUDIO_ONLY_THRESHOLD:
                         # 音频加速和视频慢速各自负担一半时间差
@@ -499,7 +579,23 @@ class SpeedRate:
                     else:
                         slow_video_no=f" [仅音频加速可低于 {self.BOTH_MODE_AUDIO_ONLY_THRESHOLD}, 跳过视频慢速处理]"
 
-                    mode_log+=f": 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms, 需变速 {slow_video_no}"
+                mode_log+=f": 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms, 需变速 {slow_video_no}"
+            elif 0 < dubb_duration < source_duration and self.should_video_speedup:
+                video_target = max(
+                    dubb_duration,
+                    math.ceil(source_duration / self.max_video_speedup_rate),
+                )
+                speed_factor = source_duration / video_target
+                # Keep the computed value on the same validation path as UI/settings.
+                validate_video_speedup_factor(
+                    speed_factor, max_factor=self.max_video_speedup_rate
+                )
+                mode_log += (
+                    f": 字幕{i} 可用区间: {source_duration}ms, "
+                    f"配音时长: {dubb_duration}ms, 视频加速 {speed_factor:.2f}x"
+                )
+            else:
+                mode_log+=f": 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms, [无需变速]"
 
             logger.debug(mode_log)
             # 所有片段均注册,无需视频慢速的则 PTS=1.0
@@ -541,7 +637,7 @@ class SpeedRate:
         all_task = []
         processed_clips = []
         _wok = min(12, len(data), max(CPU_NUMS, 1))
-        logger.debug(f'[视频慢速] 使用{_wok}个进程处理 {len(data)} 个视频片段')
+        logger.debug(f'[视频变速] 使用{_wok}个进程处理 {len(data)} 个视频片段')
         with ProcessPoolExecutor(max_workers=int(_wok)) as pool:
             for i, d in enumerate(data):
                 all_task.append(
@@ -555,18 +651,25 @@ class SpeedRate:
                     if res:
                         processed_clips.append(res)
                 except Exception as e:
-                    logger.error(f"[视频慢速] 任务异常: {e}")
+                    logger.error(f"[视频变速] 任务异常: {e}")
 
         processed_clips.sort(key=lambda x: x.get('tts_index', 0))
         _total_ms = sum([it.get('actual_duration', 0) for it in processed_clips])
-        # 无音频加速，无需处理，直接相连
-        if not self.should_audiorate:
+        # Preserve the existing video-slow-only behavior: without audio auto-rate,
+        # slow motion must never enqueue an audio speed-up task.
+        if not self.should_audiorate and not self.should_video_speedup:
             return processed_clips, _total_ms
 
         if len(processed_clips) != len(self.queue_tts):
             logger.warning(
                 f'共 {len(processed_clips)} 个视频切片数量，与原始字幕数量 {len(self.queue_tts)} 不等，可能存在对齐或双字幕嵌入匹配错误, 放弃音频加速处理')
             return processed_clips, _total_ms
+
+        speedup_indexes = {
+            clip['tts_index']
+            for clip in self.video_for_clips
+            if clip['target_time'] < clip['end'] - clip['start']
+        }
 
         # 根据 process_clips 实际时长，更新队列
         self.audio_data = []
@@ -580,6 +683,11 @@ class SpeedRate:
             st=ed
 
         for i, it in enumerate(self.queue_tts):
+            # When audio auto-rate is disabled, only a clip that was actually
+            # shortened may need correction for post-encode duration drift.
+            # Unchanged 1x clips must not accelerate a longer dub.
+            if not self.should_audiorate and i not in speedup_indexes:
+                continue
             tmp={
                 "filename": it['filename'],
                 "dubb_time": it['dubb_time'],  # 变速前实际配音时长

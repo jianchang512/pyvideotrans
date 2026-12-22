@@ -118,7 +118,7 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
                 os.environ['HTTP_PROXY'] = app_cfg.proxy
                 os.environ['HTTPS_PROXY'] = app_cfg.proxy
         self.proxy.setText(app_cfg.proxy)
-        if not params.get('voice_autorate') and not params.get('video_autorate'):
+        if not params.get('voice_autorate') and not params.get('video_autorate') and not params.get('video_speedup'):
             self.remove_silent_mid.setVisible(True)
             self.align_sub_audio.setVisible(True)
         self.callback('Set default value ...')
@@ -128,6 +128,7 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
         self.pitch_rate.setValue(int(params.get('pitch', '0').replace('Hz', '')))
         self.voice_autorate.setChecked(bool(params.get('voice_autorate', False)))
         self.video_autorate.setChecked(bool(params.get('video_autorate', False)))
+        self.video_speedup.setChecked(bool(params.get('video_speedup', False)))
         self.fix_punc.setCurrentIndex(int(params.get('fix_punc', 0)))
         self.recogn2pass.setChecked(bool(params.get('recogn2pass', False)))
         self.only_out_mp4.setChecked(bool(params.get('only_out_mp4', False)))
@@ -221,4 +222,3 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
         super().changeEvent(event)
         if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
             self.aisendsrt.setChecked(settings.get('aisendsrt'))
-

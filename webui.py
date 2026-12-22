@@ -1085,6 +1085,9 @@ def build_ui():
                             video_autorate = gr.Checkbox(
                                 label=tr("Video Slowdown"), value=False
                             )
+                            video_speedup = gr.Checkbox(
+                                label=tr("Video Speedup"), value=False
+                            )
                         with gr.Row():
                             voice_rate = gr.Slider(
                                 minimum=-50,
@@ -1307,6 +1310,7 @@ def build_ui():
                         voice_role_name,
                         voice_autorate_val,
                         video_autorate_val,
+                        video_speedup_val,
                         voice_rate_val,
                         volume_rate_val,
                         pitch_rate_val,
@@ -1408,6 +1412,7 @@ def build_ui():
                             "pitch": _format_pitch(int(pitch_rate_val)),
                             "voice_autorate": voice_autorate_val,
                             "video_autorate": video_autorate_val,
+                            "video_speedup": video_speedup_val,
                             "align_sub_audio": True,
                             "translate_type": translate_idx,
                             "is_separate": is_separate_val,
@@ -1559,6 +1564,7 @@ def build_ui():
                         voice_role,
                         voice_autorate,
                         video_autorate,
+                        video_speedup,
                         voice_rate,
                         volume_rate,
                         pitch_rate,

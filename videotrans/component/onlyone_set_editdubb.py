@@ -275,6 +275,11 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
         self.video_autorate.setObjectName("voice_autorate")
         self.video_autorate.setChecked(app_cfg.onlyone_video_autorate)
         self.video_autorate.setText(tr("Slow video"))
+
+        self.video_speedup = QCheckBox()
+        self.video_speedup.setObjectName("video_speedup")
+        self.video_speedup.setChecked(app_cfg.onlyone_video_speedup)
+        self.video_speedup.setText(tr("Speed up video"))
         
         self.remove_silent_mid = QCheckBox()
         self.remove_silent_mid.setObjectName("remove_silent_mid")
@@ -286,17 +291,19 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
         self.align_sub_audio.setChecked(app_cfg.onlyone_align_sub_audio)
         self.align_sub_audio.setText(tr("Align subtitles and audio"))
 
-        self.remove_silent_mid.setVisible(not app_cfg.onlyone_voice_autorate and not app_cfg.onlyone_video_autorate)
-        self.align_sub_audio.setVisible(not app_cfg.onlyone_voice_autorate and not app_cfg.onlyone_video_autorate)
+        self.remove_silent_mid.setVisible(not app_cfg.onlyone_voice_autorate and not app_cfg.onlyone_video_autorate and not app_cfg.onlyone_video_speedup)
+        self.align_sub_audio.setVisible(not app_cfg.onlyone_voice_autorate and not app_cfg.onlyone_video_autorate and not app_cfg.onlyone_video_speedup)
         
         
         self.voice_autorate.toggled.connect(self.check_voice_autorate)
         self.video_autorate.toggled.connect(self.check_video_autorate)
+        self.video_speedup.toggled.connect(self.check_video_speedup)
         
         tipslabe=QLabel(tr('You can select again whether to enable voice acceleration video slow'))
         tipslabe.setStyleSheet("""color:#999999""")
         hautorate.addWidget(self.voice_autorate)
         hautorate.addWidget(self.video_autorate)
+        hautorate.addWidget(self.video_speedup)
         hautorate.addWidget(self.remove_silent_mid)
         hautorate.addWidget(self.align_sub_audio)
         hautorate.addWidget(tipslabe)       
@@ -325,7 +332,7 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
         if state:
             self.remove_silent_mid.setVisible(False)
             self.align_sub_audio.setVisible(False)
-        elif not self.video_autorate.isChecked():
+        elif not self.video_autorate.isChecked() and not self.video_speedup.isChecked():
             self.remove_silent_mid.setVisible(True)
             self.align_sub_audio.setVisible(True)
 
@@ -333,7 +340,15 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
         if state:
             self.remove_silent_mid.setVisible(False)
             self.align_sub_audio.setVisible(False)
-        elif not self.voice_autorate.isChecked():
+        elif not self.voice_autorate.isChecked() and not self.video_speedup.isChecked():
+            self.remove_silent_mid.setVisible(True)
+            self.align_sub_audio.setVisible(True)
+
+    def check_video_speedup(self, state):
+        if state:
+            self.remove_silent_mid.setVisible(False)
+            self.align_sub_audio.setVisible(False)
+        elif not self.voice_autorate.isChecked() and not self.video_autorate.isChecked():
             self.remove_silent_mid.setVisible(True)
             self.align_sub_audio.setVisible(True)
 
@@ -1040,6 +1055,7 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
         self._release_media()
         self.save_button.setDisabled(True)
         app_cfg.onlyone_video_autorate=self.video_autorate.isChecked()
+        app_cfg.onlyone_video_speedup=self.video_speedup.isChecked()
         app_cfg.onlyone_voice_autorate=self.voice_autorate.isChecked()
         app_cfg.onlyone_remove_silent_mid=self.remove_silent_mid.isChecked()
         app_cfg.onlyone_align_sub_audio=self.align_sub_audio.isChecked()

@@ -65,7 +65,7 @@ class DubbingSrt(BaseTask):
             f'Volume:{self.cfg.volume}, Speed:{self.cfg.voice_rate}, {isTrue[self.cfg.voice_autorate]} {tr("Dubbing acceler")}')
         _msg.append(f'{tr("Out format")}: {self.out_ext}')
 
-        if not self.cfg.voice_autorate and not self.cfg.video_autorate:
+        if not self.cfg.voice_autorate and not self.cfg.video_autorate and not self.cfg.video_speedup:
             _msg.append(
                 f'{isTrue[self.cfg.remove_silent_mid]} {tr("Del inline mute?")},  {isTrue[self.cfg.align_sub_audio]} {tr("Align subtitles and audio")}')
 

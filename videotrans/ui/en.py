@@ -363,6 +363,8 @@ class Ui_MainWindow(object):
         self.voice_autorate.setToolTip(tr("shuoming03"))
         self.video_autorate.setText(tr("Slow video"))
         self.video_autorate.setToolTip(tr("Video Auto Slow"))
+        self.video_speedup.setText(tr("Speed up video"))
+        self.video_speedup.setToolTip(tr("Automatically speed up video when dubbing is shorter"))
 
         self.remove_silent_mid.setText(tr("Del inline mute?"))
         self.remove_silent_mid.setToolTip(

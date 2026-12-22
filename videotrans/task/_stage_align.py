@@ -22,10 +22,10 @@ class AlignMixin:
 
         self.signal(text=tr('duiqicaozuo'))
         self.precent += 3
-        if self.cfg.voice_autorate or self.cfg.video_autorate:
+        if self.cfg.voice_autorate or self.cfg.video_autorate or self.cfg.video_speedup:
             self.signal(text=tr("Sound & video speed alignment stage"))
 
-        if self.cfg.video_autorate:
+        if self.cfg.video_autorate or self.cfg.video_speedup:
             is_novoice_mp4(self.cfg.novoice_mp4, self.uuid)
         if vail_file(self.cfg.novoice_mp4):
             self.video_time = get_video_duration(self.cfg.novoice_mp4)
@@ -40,11 +40,12 @@ class AlignMixin:
             uuid=self.uuid,
             should_audiorate=self.cfg.voice_autorate,
             should_videorate=self.cfg.video_autorate if not self.is_audio_trans else False,
+            should_video_speedup=self.cfg.video_speedup if not self.is_audio_trans else False,
             novoice_mp4=self.cfg.novoice_mp4 if not self.is_audio_trans else None,
             raw_total_time=self.video_time,
             target_audio=self.cfg.target_wav,
             cache_folder=self.cfg.cache_folder,
-            align_sub_audio=self.cfg.align_sub_audio and not self.cfg.voice_autorate and not self.cfg.video_autorate,
+            align_sub_audio=self.cfg.align_sub_audio and not self.cfg.voice_autorate and not self.cfg.video_autorate and not self.cfg.video_speedup,
             remove_silent_mid=self.cfg.remove_silent_mid
         )
         self.queue_tts = rate_inst.run()

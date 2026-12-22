@@ -153,7 +153,7 @@ class AssembleMixin:
         logger.debug(f'最终合并视频前：音频时长 {audio_ms}ms, 视频时长: {duration_ms}ms ' + (f'，音频大于时长 {a_v_offset}ms, 应实现视频末尾定格' if a_v_offset>0 else ''))
         # 中间处理均为 h264, 若最终输出也是264，可直接 copy
         is_copy_mode = str(self.video_codec_num) == '264'
-        is_lossless= is_copy_mode and not self.cfg.video_autorate and self.cfg.subtitle_type not in [1, 3]
+        is_lossless= is_copy_mode and not self.cfg.video_autorate and not self.cfg.video_speedup and self.cfg.subtitle_type not in [1, 3]
         if is_lossless:
             logger.debug(f'当前原始视频是标准264, 输出也是264，未视频慢速，未嵌入硬字幕，实现无损输出。')
 
@@ -190,7 +190,7 @@ class AssembleMixin:
             fps_mode=None
             if settings.get('fps_mode')=='cfr':
                 fps_mode=["-r",f"{self.video_info['video_fps']}","-fps_mode","cfr"]
-            elif self.cfg.video_autorate:
+            elif self.cfg.video_autorate or self.cfg.video_speedup:
                 fps_mode=["-fps_mode","vfr"]
             if self.cfg.subtitle_type not in [1, 3]:
                 if self.cfg.subtitle_type in [2, 4]:

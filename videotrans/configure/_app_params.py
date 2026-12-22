@@ -137,6 +137,7 @@ class AppParams:
             "model_name": "large-v3-turbo",#默认语音识别模型
             "voice_autorate": True,# 默认选中配音加速
             "video_autorate": False,# 默认不选视频慢速
+            "video_speedup": False,# 默认不选视频加速
             "align_sub_audio": True,#默认选中字幕对齐
             "voice_role": "No",#默认不选中配音角色
             "voice_rate": "0",

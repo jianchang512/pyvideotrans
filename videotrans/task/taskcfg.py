@@ -146,6 +146,7 @@ class TaskCfgTTS(TaskCfgBase):
     voice_role: str = None  # 配音角色
     voice_autorate: bool = False  # 是否启用配音加速
     video_autorate: bool = False  # 是否启用视频慢速
+    video_speedup: bool = False  # 是否启用视频加速
     remove_silent_mid: bool = False  # 是否移除字幕间的空隙
     align_sub_audio: bool = True  # 是否强制对齐字幕和声音
     tts_model_name: str = None  # 配音模型
