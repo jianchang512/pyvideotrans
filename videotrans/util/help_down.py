@@ -5,8 +5,6 @@ from pathlib import Path
 import shutil, os
 import zipfile
 
-import modelscope_hub
-
 from videotrans.configure.config import tr, logger, app_cfg, settings
 from urllib.parse import urlparse
 import threading
@@ -531,6 +529,7 @@ def check_and_down_ms(model_id, callback=None, local_dir=None, allow_patterns=No
         # _orig_download_file_lists = ms_sd._download_file_lists
     from modelscope.hub.callback import TqdmCallback
     from modelscope.hub.snapshot_download import snapshot_download
+    from modelscope_hub.errors import CacheNotFound
 
     _state = {"completed": 0, "total_files": 0}
 
@@ -573,7 +572,7 @@ def check_and_down_ms(model_id, callback=None, local_dir=None, allow_patterns=No
             snapshot_download(model_id=model_id, local_files_only=True, progress_callbacks=[Pro], local_dir=local_dir)
             if callback:
                 callback(f'{model_id} exists')
-        except modelscope_hub.errors.CacheNotFound:
+        except CacheNotFound:
             # 线程锁，避免同时多个下载或其他线程也在下载
             if callback:
                 callback('wait get download lock...')
