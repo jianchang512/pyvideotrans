@@ -159,8 +159,8 @@ def resegment2(*,texts: List[Dict[str, Any]], language: str, max_speech_ms: int,
         elif has_end_punc or has_comma_punc:
             split = True
 
-        # 上个结尾是小数或数字，当前开头是数字，不断句
-        if split and not forced_split and _continues_number(prev_text, word['word']):
+        # 数字间的短停顿可视为同一个数字，长停顿保留断句。
+        if split and not forced_split and gap_ms < 1500 and _continues_number(prev_text, word['word']):
             split = False
 
         if split:
