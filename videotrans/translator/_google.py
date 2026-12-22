@@ -15,7 +15,7 @@ from tenacity import (
     wait_fixed,
 )
 
-from videotrans.configure.config import TEMP_ROOT, logger, settings, tr
+from videotrans.configure.config import TEMP_ROOT, logger, settings, tr,ROOT_DIR
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, TranslateSrtError
 from videotrans.translator._base import BaseTrans
 
@@ -61,6 +61,9 @@ class Google(BaseTrans):
             "sec-ch-ua-platform": "iOS",
             "sec-ch-ua-platform-version": "18.5",
         }
+        # 自定义 cookie，规避 google 429
+        if Path(f'{ROOT_DIR}/google-cookie.txt').is_file():
+            headers['cookie']=Path(f'{ROOT_DIR}/google-cookie.txt').read_text(encoding="utf-8")
 
         response = requests.get(
             url,

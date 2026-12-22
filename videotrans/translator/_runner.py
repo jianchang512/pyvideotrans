@@ -24,6 +24,9 @@ def _check_gorm(name='google'):
             "sec-ch-ua-platform": "iOS",
             "sec-ch-ua-platform-version": "18.5"
         }
+        # 自定义 cookie，规避 google 429
+        if Path(f'{ROOT_DIR}/google-cookie.txt').is_file():
+            headers['cookie']=Path(f'{ROOT_DIR}/google-cookie.txt').read_text(encoding="utf-8")
         res=requests.get(f"https://translate.google.com/m", timeout=5,verify=settings.get("verify_ssl",False),headers=headers)
         return res.status_code
     except Exception as e:
