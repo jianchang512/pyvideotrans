@@ -65,10 +65,24 @@ def get_video_codec(compat=None,force=False) -> str:
     def test_encoder_internal(encoder_to_test: str, timeout: int = 20) -> bool:
         timestamp = int(time.time() * 1000)
         output_file = temp_dir / f"test_{encoder_to_test}_{timestamp}.mp4"
+        # command = [
+        #     "ffmpeg", "-y", "-hide_banner",
+        #     "-t", "1", "-i", str(test_input_file),
+        #     "-c:v", encoder_to_test, "-f", "mp4", str(output_file)
+        # ]
         command = [
-            "ffmpeg", "-y", "-hide_banner",
-            "-t", "1", "-i", str(test_input_file),
-            "-c:v", encoder_to_test, "-f", "mp4", str(output_file)
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel", "error",      # 只输出错误，减少 stderr 解析开销
+            "-nostdin",                # 不等待 stdin
+            "-nostats",                # 不输出进度统计
+            "-f", "lavfi",
+            "-i", "testsrc=size=128x128:rate=1",  # 现场生成测试源，避免读文件/解码
+            "-frames:v", "1",          # 只编码 1 帧
+            "-c:v", encoder_to_test,
+            "-pix_fmt", "yuv420p",     # 主流硬件编码器通用输入格式
+            "-f", "mp4",
+            "-y", str(output_file),
         ]
         creationflags = subprocess.CREATE_NO_WINDOW if platform.system() == 'Windows' else 0
 

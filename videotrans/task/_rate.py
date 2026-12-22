@@ -592,7 +592,7 @@ class SpeedRate:
                 )
                 mode_log += (
                     f": 字幕{i} 可用区间: {source_duration}ms, "
-                    f"配音时长: {dubb_duration}ms, 视频加速 {speed_factor:.2f}x"
+                    f"配音时长: {dubb_duration}ms, 视频变速 {speed_factor:.2f}x"
                 )
             else:
                 mode_log+=f": 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms, [无需变速]"
