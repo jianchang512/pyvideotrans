@@ -51,25 +51,12 @@ def get_video_codec(compat=None,force=False) -> str:
         'Linux': ['nvenc', 'vaapi', 'qsv']
     }
 
-    try:
-        test_input_file = Path(ROOT_DIR) / "videotrans/styles/no-remove.mp4"
-        temp_dir = Path(config.TEMP_DIR)
-    except Exception as e:
-        _bak_codec = _codec_cache[cache_key] if _codec_cache and cache_key in _codec_cache else  default_codec
-        logger.warning(f"准备测试{compat}硬件编码器时出错: {e}。将使用缓存编码器或软件编码 {_bak_codec}。")
+    temp_dir = Path(config.TEMP_DIR)
 
-        _codec_cache[cache_key] = _bak_codec
-        app_cfg.codec_cache=_codec_cache
-        return _bak_codec
 
     def test_encoder_internal(encoder_to_test: str, timeout: int = 20) -> bool:
         timestamp = int(time.time() * 1000)
         output_file = temp_dir / f"test_{encoder_to_test}_{timestamp}.mp4"
-        # command = [
-        #     "ffmpeg", "-y", "-hide_banner",
-        #     "-t", "1", "-i", str(test_input_file),
-        #     "-c:v", encoder_to_test, "-f", "mp4", str(output_file)
-        # ]
         command = [
             "ffmpeg",
             "-hide_banner",
@@ -128,6 +115,7 @@ def get_video_codec(compat=None,force=False) -> str:
         logger.debug(f"平台: {plat}。正在按优先级检测最佳的 '{h_prefix}' 编码器: {encoders_to_test}")
         try:
             update_cache=True
+            #TODO Linux 测试存在问题，待修改
             for encoder_suffix in encoders_to_test:
                 if encoder_suffix == 'nvenc':
                     try:
