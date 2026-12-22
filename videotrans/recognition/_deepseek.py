@@ -5,11 +5,10 @@ from typing import List,  Union
 
 import requests
 from requests.exceptions import SSLError
-from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
 from urllib3.exceptions import MaxRetryError
 
-from videotrans.configure.config import params,settings,logger
-from videotrans.configure.excepts import NO_RETRY_EXCEPT, SpeechToTextError
+from videotrans.configure.config import params,settings
+from videotrans.configure.excepts import SpeechToTextError
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 

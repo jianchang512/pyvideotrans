@@ -24,12 +24,6 @@ class Ui_ai302(QDialog):
         v1 = QtWidgets.QVBoxLayout(form)
 
         h1 = QtWidgets.QHBoxLayout()
-        self.label_1 = QtWidgets.QLabel()
-        self.label_1.setObjectName("label_1")
-        self.label_1.setText(
-            tr("Has been connected to the text model translation subtitles and speech recognition and openai/doubao/Azure/Minimaxi/Dubbingx dubbing characters"))
-        v1.addWidget(self.label_1)
-
         self.label_2 = QtWidgets.QLabel()
         self.label_2.setObjectName("label_2")
         self.ai302_key = QtWidgets.QLineEdit()
@@ -104,7 +98,7 @@ class Ui_ai302(QDialog):
             self.ai302_model.setCurrentText(str(params.get("ai302_model", '')))
 
     def retranslateUi(self, form):
-        form.setWindowTitle("302.AI" + tr("Access translation and dubbing channel configuration"))
+        form.setWindowTitle("302.AI")
         self.label_3.setText(tr('Text  Or Srt  Translation') + tr("Model"))
         self.label_allmodels.setText(
             tr('Fill in all available models, separated by commas. After filling in, you can select them above'))

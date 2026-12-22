@@ -38,7 +38,7 @@ def get_model_by_type(recogn_type: int) -> List[str]:
         return constants.ELEVENLABS_ASR_MODELS.split(',')
     if recogn_type == CAMB_ASR:
         return constants.CAMBAI_ASR_MODELS.split(',')
-    if recogn_type in [OPENAI_API,AI_302]:
+    if recogn_type in [OPENAI_API]:
         return constants.OPENAIRECOGNAPI_MODELS.split(',')
     if recogn_type==XIAOMIASR:
         return constants.XIAOMO_ASR_MODELS.split(',')

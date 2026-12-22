@@ -175,21 +175,6 @@ def get_piper_role():
         Path(file_path).write_text(json.dumps(rolelist, indent=4), encoding='utf-8')
     return rolelist
 
-@lru_cache
-def get_302ai():
-    role_dict = dict(get_azure_rolelist())
-
-    with open(ROOT_DIR + "/videotrans/voicejson/302.json", 'r', encoding='utf-8-sig') as f:
-        ai302_voice_roles = json.loads(f.read())
-        _doubao = ai302_voice_roles.get("AI302_doubao", {})
-        _minimaxi = ai302_voice_roles.get("AI302_minimaxi", {})
-        _dubbingx = ai302_voice_roles.get("AI302_dubbingx", {})
-        _doubao_ja = ai302_voice_roles.get("AI302_doubao_ja", {})
-    _openai = constants.OPENAITTS_ROLES.split(",")
-    role_dict['zh'] = role_dict['zh'] | _doubao | _minimaxi | _dubbingx | {k: k for k in _openai}
-    role_dict['ja'] = role_dict['ja'] | _doubao_ja
-    return role_dict
-
 def _resolve_role(roles_dict, role_name, default=None):
     if not roles_dict or not role_name:
         return default
@@ -501,8 +486,6 @@ def role_menu(tts_type, langcode=None) -> List:
         _roledict = get_piper_role()
     elif tts_type == tts.VITSCNEN_TTS:
         _roledict = get_vits_role()
-    elif tts_type == tts.AI302_TTS:
-        _roledict = get_302ai()
     elif tts_type == tts.DOUBAO2_TTS:
         _roledict = get_doubao2_rolelist()
     elif tts_type == tts.MINIMAXI_TTS:

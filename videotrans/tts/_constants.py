@@ -40,36 +40,37 @@ BAILIAN_TTS = 20
 XIAOMI_TTS = 21
 GLM_TTS = 22
 MINIMAXI_TTS = 23
+SILICONFLOW_API = 24
+OPENROUTER_API = 25
+DEEPGRAM_TTS = 26
+FISHAUDIOAPI_TTS=27
+
 
 # 海外 API
-OPENAI_TTS = 24
-GEMINI_TTS = 25
-ELEVENLABS_TTS = 26
+OPENAI_TTS = 28
+GEMINI_TTS = 29
+ELEVENLABS_TTS = 30
 
 # 本地 API
-CHATTTS = 27
-SPARK_TTS = 28
-KOKORO_TTS = 29
-FISHTTS = 30
+CHATTTS = 31
+SPARK_TTS = 32
+KOKORO_TTS = 33
+FISHTTS = 34
 
 # 不推荐
 # 在线API
-XAI_TTS = 31
-G_TTS = 32
-AZURE_TTS = 33
-AI302_TTS = 34
-CAMB_TTS = 35
+XAI_TTS = 35
+G_TTS = 36
+AZURE_TTS = 37
+
+CAMB_TTS = 38
 
 # 自定义API
-TTS_API = 36
+TTS_API = 39
 # 在线API
-SILICONFLOW_API = 37
-OPENROUTER_API = 38
-DEEPGRAM_TTS = 39
-FISHAUDIOAPI_TTS=40
-CLONE_VOICE_TTS = 41
+CLONE_VOICE_TTS = 40
 # 在线API
-LOKUTOR_TTS = 42
+LOKUTOR_TTS = 41
 
 # 支持界面中切换不同TTS模型
 
@@ -122,10 +123,10 @@ LOCAL_BUILTIN = [
     VITSCNEN_TTS
 ]
 # 支持 音量调节 的渠道，无需使用ffmpeg额外处理
-SUPPORT_VOLUME=[EDGE_TTS, AZURE_TTS,FISHAUDIOAPI_TTS,MINIMAXI_TTS,DOUBAO2_TTS,GLM_TTS,AI302_TTS]
+SUPPORT_VOLUME=[EDGE_TTS, AZURE_TTS,FISHAUDIOAPI_TTS,MINIMAXI_TTS,DOUBAO2_TTS,GLM_TTS]
 
 # 配音角色根据语言不同而变化的渠道
-CHANGE_BY_LANGUAGE = [EDGE_TTS, MINIMAXI_TTS, AZURE_TTS, DOUBAO2_TTS, AI302_TTS, KOKORO_TTS,
+CHANGE_BY_LANGUAGE = [EDGE_TTS, MINIMAXI_TTS, AZURE_TTS, DOUBAO2_TTS,  KOKORO_TTS,
                       PIPER_TTS, VITSCNEN_TTS, DEEPGRAM_TTS,FISHAUDIOAPI_TTS]
 
 # 在设置中选择配音模型的渠道，值为保存所选模型的 params 键，渠道配音时从中读取模型
@@ -230,6 +231,23 @@ ID_NAME_DICT = {
                                   imp="._minimaxi",
                                   key_name="minimaxi_key",
                                   win="minimaxi"),
+    SILICONFLOW_API: ChannelProvider(tr("SiliconFlow"),
+                                     imp="._siliconflow",
+                                     key_name="siliconflow_key",
+                                     win="siliconflow"),
+    OPENROUTER_API: ChannelProvider("OpenRouter.ai",
+                                    imp="._openrouter",
+                                    key_name="openrouter_key",
+                                    win="openrouter"),
+    DEEPGRAM_TTS: ChannelProvider("Deepgram.com",
+                                  imp="._deepgram",
+                                  key_name="deepgram_key",
+                                  win="deepgram"),
+    FISHAUDIOAPI_TTS: ChannelProvider(f"Fish-Audio API",
+                                     imp="._fishaudio",
+                                     key_name="fishaudio_key",
+                                     win="fishaudio"),
+
 
     OPENAI_TTS: ChannelProvider("OpenAI TTS",
                                 imp="._openaitts",
@@ -272,10 +290,7 @@ ID_NAME_DICT = {
                                imp="._azuretts",
                                key_name="azuretts_key",
                                win="azuretts"),
-    AI302_TTS: ChannelProvider("302.ai",
-                               imp="._ai302",
-                               key_name="ai302_key",
-                               win="ai302"),
+
     CAMB_TTS: ChannelProvider("CAMB.ai",
                               imp="._camb",
                               key_name="camb_api_key",
@@ -285,22 +300,6 @@ ID_NAME_DICT = {
                              imp="._ttsapi",
                              key_name="ttsapi_url",
                              win="ttsapi"),
-    SILICONFLOW_API: ChannelProvider(tr("SiliconFlow"),
-                                     imp="._siliconflow",
-                                     key_name="siliconflow_key",
-                                     win="siliconflow"),
-    OPENROUTER_API: ChannelProvider("OpenRouter.ai",
-                                    imp="._openrouter",
-                                    key_name="openrouter_key",
-                                    win="openrouter"),
-    DEEPGRAM_TTS: ChannelProvider("Deepgram.com",
-                                  imp="._deepgram",
-                                  key_name="deepgram_key",
-                                  win="deepgram"),
-    FISHAUDIOAPI_TTS: ChannelProvider(f"Fish-Audio API",
-                                     imp="._fishaudio",
-                                     key_name="fishaudio_key",
-                                     win="fishaudio"),
     CLONE_VOICE_TTS: ChannelProvider(f"clone-voice({tr('Local')}API)",
                                      imp="._clone",
                                      key_name="clone_api",

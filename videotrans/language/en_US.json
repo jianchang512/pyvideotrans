@@ -132,7 +132,6 @@
   "Fill in the full address starting with http": "Enter full URL starting with http:// or https://",
   "Fill in the names of the available voiceover characters, separating multiple ones with English commas": "Voice Names",
   "Fill out the tutorial": "View Setup Guide",
-  "Has been connected to the text model translation subtitles and speech recognition and openai/doubao/Azure/Minimaxi/Dubbingx dubbing characters": "Integrated LLM translation, STT, and TTS voices (OpenAI, Doubao, Azure, MiniMax, DubbingX, etc.)",
   "Folder": "Folder",
   "From  Text  Into  Speech": "Text-to-Speech",
   "FunASR-Chinese": "Alibaba FunASR",

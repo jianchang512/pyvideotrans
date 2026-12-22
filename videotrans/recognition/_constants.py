@@ -44,21 +44,22 @@ PARAKEET = 22
 STT_API = 23
 
 # 在线API
-AI_302 = 24
-ElevenLabs = 25
-GOOGLE_SPEECH = 26
-Deepgram = 27
+SILICONFLOW_API = 24
+OPENROUTER_API = 25
+MINIMAX_API = 26
+FISHAUDIO_API = 27
+
+ElevenLabs = 28
+GOOGLE_SPEECH = 29
+Deepgram = 30
 
 # 自定义API
-CUSTOM_API = 28
+CUSTOM_API = 31
 
 # 在线API
-SILICONFLOW_API = 29
-OPENROUTER_API = 30
-MINIMAX_API = 31
-FISHAUDIO_API = 32
-CAMB_ASR = 33
-AUDEXUM_API = 34
+
+CAMB_ASR = 32
+AUDEXUM_API = 33
 
 # 允许切换不同模型的渠道
 ALLOW_CHANGE_MODEL = [
@@ -70,7 +71,7 @@ ALLOW_CHANGE_MODEL = [
 
 # 允许所有语言，无需语言支持检测
 ALLOW_ALL_LANGUAGES = [FASTER_WHISPER, OPENAI_WHISPER, WHISPERX_API, Faster_Whisper_XXL, CRISPASR, OPENAI_API,
-                       AI_302, GEMINI_SPEECH,  GOOGLE_SPEECH, AUDEXUM_API,FISHAUDIO_API]
+                        GEMINI_SPEECH,  GOOGLE_SPEECH, AUDEXUM_API,FISHAUDIO_API]
 
 # 渠道id对应的设置窗口和sk键名,
 # key_name: 存储 SK 或 api url的键，通过 app_cfg.params 调用，如果不存在该值，在使用时报错未填写
@@ -149,27 +150,6 @@ ID_NAME_DICT = {
                              key_name="stt_url",
                              win="sttapi",
                              imp="._sttapi"),
-
-    AI_302: ChannelProvider("302.ai",
-                            key_name="ai302_key",
-                            win="ai302",
-                            imp="._ai302"),
-    ElevenLabs: ChannelProvider("ElevenLabs.io",
-                                key_name="elevenlabstts_key",
-                                win="elevenlabs",
-                                imp="._elevenlabs"),
-    GOOGLE_SPEECH: ChannelProvider(tr("Google Speech to Text"),
-                                   imp="._google"),
-    Deepgram: ChannelProvider("Deepgram.com",
-                              key_name="deepgram_key",
-                              win="deepgram",
-                              imp="._deepgram"),
-
-
-    CUSTOM_API: ChannelProvider(tr("Custom API"),
-                                key_name="recognapi_url",
-                                win="recognapi",
-                                imp="._recognapi"),
     SILICONFLOW_API: ChannelProvider(tr("SiliconFlow"),
                                      key_name="siliconflow_key",
                                      win="siliconflow",
@@ -186,6 +166,23 @@ ID_NAME_DICT = {
                                  key_name="fishaudio_key",
                                  win="fishaudio",
                                  imp="._fishaudio"),
+    ElevenLabs: ChannelProvider("ElevenLabs.io",
+                                key_name="elevenlabstts_key",
+                                win="elevenlabs",
+                                imp="._elevenlabs"),
+    GOOGLE_SPEECH: ChannelProvider(tr("Google Speech to Text"),
+                                   imp="._google"),
+    Deepgram: ChannelProvider("Deepgram.com",
+                              key_name="deepgram_key",
+                              win="deepgram",
+                              imp="._deepgram"),
+
+
+    CUSTOM_API: ChannelProvider(tr("Custom API"),
+                                key_name="recognapi_url",
+                                win="recognapi",
+                                imp="._recognapi"),
+
     CAMB_ASR: ChannelProvider("CAMB.ai",
                               key_name="camb_api_key",
                               win="camb",

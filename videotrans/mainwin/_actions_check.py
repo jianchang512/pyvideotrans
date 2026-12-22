@@ -179,11 +179,12 @@ class WinActionCheckMixin:
         self.cfg['volume'] = f'+{volume}%' if volume >= 0 else f'{volume}%'
         self.cfg['pitch'] = f'+{pitch}Hz' if pitch >= 0 else f'{pitch}Hz'
 
-        self.cfg['recogn_type'] = self.main.recogn_type.currentIndex()
-        if self.cfg['recogn_type'] == recognition.Faster_Whisper_XXL and not self.show_xxl_select():
+        recogn_type = self.main.recogn_type.currentIndex()
+        self.cfg['recogn_type'] = recogn_type
+        if recogn_type == recognition.Faster_Whisper_XXL and not self.show_xxl_select():
             self.main.startbtn.setDisabled(False)
             return
-        self.cfg['model_name'] = self.main.model_name.currentText()
+        self.cfg['model_name'] = self.main.model_name.currentText() if recogn_type in recognition.ALLOW_CHANGE_MODEL else None
         self.cfg['remove_noise'] = self.main.remove_noise.isChecked()
         self.cfg['noise_model'] = self.main.noise_model.currentText()
 

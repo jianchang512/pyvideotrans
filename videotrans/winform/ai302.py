@@ -3,8 +3,7 @@
 def openwin():
     from pathlib import Path
     from videotrans.winform import get_cls
-    import webbrowser
-    from videotrans.configure.config import tr,params,app_cfg
+    from videotrans.configure.config import tr,params
     from videotrans.util.TestSrtTrans import TestSrtTrans
     from videotrans import translator
     from videotrans.winform._helpers import make_feed_translator, make_setallmodels

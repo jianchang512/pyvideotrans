@@ -148,8 +148,11 @@ def _cut_video_get_duration(task, novoice_mp4_original, preset, crf, fps_mode)->
     # PTS 系数
     pts_factor = target_duration_ms / source_duration_ms #task.get('pts', 1.0)
     video_filter = _build_video_setpts_filter(source_duration_ms, target_duration_ms)
+    speed_type="裁切不变速"
+    if pts_factor!=1.0:
+        speed_type="视频慢速" if pts_factor>1.0 else "视频加速"
 
-    flag = f'[Video-Cut] 字幕{task.get("tts_index")}: 裁切时长={source_duration_ms}ms,  PTS={pts_factor}, 变速目标时长={target_duration_ms}ms'
+    flag = f'[Video-Cut {speed_type}] 字幕{task.get("tts_index")}: 裁切时长={source_duration_ms}ms,  PTS={pts_factor}, 变速目标时长={target_duration_ms}ms'
 
     # 主命令构建
     cmd = [
@@ -512,7 +515,16 @@ class SpeedRate:
         """
         tools.set_process(text=tr("Calculating sync adjustments"), uuid=self.uuid)
 
+        modes = []
+        if self.should_audiorate:
+            modes.append("音频加速")
+        if self.should_videorate:
+            modes.append("视频慢速")
+        if self.should_video_speedup:
+            modes.append("视频加速")
+        logger.debug(f"[{'+'.join(modes)}]")
         for i, it in enumerate(self.queue_tts):
+            mode_log=""
             source_duration = it['source_duration']
             if source_duration <= 0:
                 continue
@@ -543,15 +555,6 @@ class SpeedRate:
                     f'仅音频加速: {dubb_duration=}ms, {audio_target=}ms, ratio={min(ratio, self.max_audio_speed_rate)}')
                 continue
 
-
-            modes = []
-            if self.should_audiorate:
-                modes.append("音频加速")
-            if self.should_videorate:
-                modes.append("视频慢速")
-            if self.should_video_speedup:
-                modes.append("视频加速")
-            mode_log = f"[{'+'.join(modes)}]"
             if dubb_duration > source_duration:
                 slow_video_no=""
                 if self.should_videorate and not self.should_audiorate:
@@ -568,7 +571,7 @@ class SpeedRate:
                     else:
                         slow_video_no=f" [仅音频加速可低于 {self.BOTH_MODE_AUDIO_ONLY_THRESHOLD}, 跳过视频慢速处理]"
 
-                mode_log+=f"\n[配音大于原区间 考虑 配音加速 + 视频慢速]: 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms,目标时长:{video_target}ms,  {slow_video_no}"
+                mode_log+=f"[配音大于原区间 考虑 配音加速 + 视频慢速]: 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms,目标时长:{video_target}ms,  {slow_video_no}"
             elif 0 < dubb_duration < source_duration and self.should_video_speedup:
                 video_target = max(
                     dubb_duration,
@@ -580,13 +583,14 @@ class SpeedRate:
                     speed_factor, max_factor=self.max_video_speedup_rate
                 )
                 mode_log += (
-                    f"\n[配音小于原区间 考虑 视频加速]: 字幕{i} 可用区间: {source_duration}ms, "
+                    f"[配音小于原区间 考虑 视频加速]: 字幕{i} 可用区间: {source_duration}ms, "
                     f"配音时长: {dubb_duration}ms, 视频加速 {speed_factor:.2f}x"
                 )
             else:
-                mode_log+=f"\n[无需变速]: 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms,"
+                mode_log+=f"[无需变速]: 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms,"
 
-            logger.debug(mode_log)
+            if mode_log:
+                logger.debug(mode_log)
             # 所有片段均注册,无需视频慢速的则 PTS=1.0
             self.video_for_clips.append({
                 "start": it['start_time_source'],  # 需截取的开始时间点
