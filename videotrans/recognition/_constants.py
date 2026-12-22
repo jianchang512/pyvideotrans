@@ -37,26 +37,25 @@ ZIJIE_RECOGN_MODEL = 17
 ZHIPUAI_API = 18
 GEMINI_SPEECH = 19
 
-# 本地API
-Faster_Whisper_XXL = 20
-WHISPERX_API = 21
-PARAKEET = 22
-STT_API = 23
+
 
 # 在线API
-SILICONFLOW_API = 24
-OPENROUTER_API = 25
-MINIMAX_API = 26
-FISHAUDIO_API = 27
+SILICONFLOW_API = 20
+OPENROUTER_API = 21
+MINIMAX_API = 22
+FISHAUDIO_API = 23
 
-ElevenLabs = 28
-GOOGLE_SPEECH = 29
-Deepgram = 30
+ElevenLabs = 24
+GOOGLE_SPEECH = 25
+Deepgram = 26
 
+# 本地API
+Faster_Whisper_XXL = 27
+WHISPERX_API = 28
+PARAKEET = 29
+STT_API = 30
 # 自定义API
 CUSTOM_API = 31
-
-# 在线API
 
 CAMB_ASR = 32
 AUDEXUM_API = 33
@@ -138,18 +137,7 @@ ID_NAME_DICT = {
                                    imp="._gemini"),
 
 
-    Faster_Whisper_XXL: ChannelProvider("Faster-Whisper-XXL.exe",
-                                        imp="._xxl"),
-    WHISPERX_API: ChannelProvider(f"WhisperX({tr('Local')}API)",
-                                  imp="._whisperxapi"),
-    PARAKEET: ChannelProvider(f"Parakeet-tdt({tr('Local')}API)",
-                              key_name="parakeet_api",
-                              win="parakeet",
-                              imp="._parakeet"),
-    STT_API: ChannelProvider(f"STT({tr('Local')}API)",
-                             key_name="stt_url",
-                             win="sttapi",
-                             imp="._sttapi"),
+
     SILICONFLOW_API: ChannelProvider(tr("SiliconFlow"),
                                      key_name="siliconflow_key",
                                      win="siliconflow",
@@ -177,7 +165,18 @@ ID_NAME_DICT = {
                               win="deepgram",
                               imp="._deepgram"),
 
-
+    Faster_Whisper_XXL: ChannelProvider("Faster-Whisper-XXL.exe",
+                                        imp="._xxl"),
+    WHISPERX_API: ChannelProvider(f"WhisperX({tr('Local')}API)",
+                                  imp="._whisperxapi"),
+    PARAKEET: ChannelProvider(f"Parakeet-tdt({tr('Local')}API)",
+                              key_name="parakeet_api",
+                              win="parakeet",
+                              imp="._parakeet"),
+    STT_API: ChannelProvider(f"STT({tr('Local')}API)",
+                             key_name="stt_url",
+                             win="sttapi",
+                             imp="._sttapi"),
     CUSTOM_API: ChannelProvider(tr("Custom API"),
                                 key_name="recognapi_url",
                                 win="recognapi",
