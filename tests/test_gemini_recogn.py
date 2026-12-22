@@ -56,6 +56,20 @@ def test_req_retries_503_then_returns_success(monkeypatch):
     assert client.files.upload.call_count == 2
 
 
+def test_req_retries_500_then_returns_success(monkeypatch):
+    internal_error = errors.APIError(500, {"message": "internal error"})
+    uploaded = SimpleNamespace(
+        name="files/audio", uri="mock://audio", mime_type="audio/wav"
+    )
+    client = _client([internal_error, uploaded])
+    monkeypatch.setattr(_gemini.genai, "Client", MagicMock(return_value=client))
+
+    result = _recognizer()._req("unused.wav")
+
+    assert result == ([], "transcript")
+    assert client.files.upload.call_count == 2
+
+
 def test_req_persistent_503_surfaces_original_error(monkeypatch):
     unavailable = errors.APIError(503, {"message": "unavailable"})
     client = _client(unavailable)
@@ -68,9 +82,10 @@ def test_req_persistent_503_surfaces_original_error(monkeypatch):
     assert client.files.upload.call_count == GeminiRecogn._req.retry.stop.max_attempt_number
 
 
-def test_req_stop_code_is_not_retried(monkeypatch):
-    bad_request = errors.APIError(400, {"message": "bad request"})
-    client = _client(bad_request)
+@pytest.mark.parametrize("status_code", [400, 403, 404])
+def test_req_stop_code_is_not_retried(monkeypatch, status_code):
+    permanent_error = errors.APIError(status_code, {"message": "permanent error"})
+    client = _client(permanent_error)
     monkeypatch.setattr(_gemini.genai, "Client", MagicMock(return_value=client))
 
     with pytest.raises(StopRetry):
@@ -166,6 +181,41 @@ def test_req_delete_error_does_not_mask_request_error(monkeypatch):
     client.close.assert_called_once_with()
 
 
+def test_req_close_error_does_not_change_success(monkeypatch):
+    uploaded = SimpleNamespace(
+        name="files/success", uri="mock://audio", mime_type="audio/wav"
+    )
+    client = _client([uploaded])
+    client.close.side_effect = RuntimeError("close failed")
+    warning_log = MagicMock()
+    monkeypatch.setattr(_gemini.logger, "warning", warning_log)
+    monkeypatch.setattr(_gemini.genai, "Client", MagicMock(return_value=client))
+
+    result = _recognizer()._req("unused.wav")
+
+    assert result == ([], "transcript")
+    warning_log.assert_called_once_with("Failed to close Gemini client: close failed")
+
+
+def test_req_close_error_does_not_mask_request_error(monkeypatch):
+    request_error = StopRetry("request failed")
+    uploaded = SimpleNamespace(
+        name="files/failure", uri="mock://audio", mime_type="audio/wav"
+    )
+    client = _client([uploaded])
+    client.interactions.create.side_effect = request_error
+    client.close.side_effect = RuntimeError("close failed")
+    warning_log = MagicMock()
+    monkeypatch.setattr(_gemini.logger, "warning", warning_log)
+    monkeypatch.setattr(_gemini.genai, "Client", MagicMock(return_value=client))
+
+    with pytest.raises(StopRetry) as exc_info:
+        _recognizer()._req("unused.wav")
+
+    assert exc_info.value is request_error
+    warning_log.assert_called_once_with("Failed to close Gemini client: close failed")
+
+
 def test_req_does_not_delete_when_upload_fails(monkeypatch):
     upload_error = StopRetry("upload failed")
     client = _client(upload_error)
@@ -198,11 +248,11 @@ def test_exec_skips_empty_chunk_preview(monkeypatch, empty_text):
     recognizer._req = lambda _filename: next(responses)
     recognizer.signal = lambda **kwargs: signals.append(kwargs)
 
-    def fake_resegment(texts, *_args):
-        captured["texts"] = texts
+    def fake_resegment(**kwargs):
+        captured["texts"] = kwargs["texts"]
         return sentinel
 
-    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+    monkeypatch.setattr(_gemini, "resegment", fake_resegment)
 
     result = recognizer._exec()
 
@@ -363,11 +413,11 @@ def test_exec_sets_bounds_from_collected_absolute_words(
     recognizer._cut = lambda: chunks
     recognizer._req = lambda _filename: next(responses)
 
-    def fake_resegment(texts, *_args):
-        captured["texts"] = texts
+    def fake_resegment(**kwargs):
+        captured["texts"] = kwargs["texts"]
         return sentinel
 
-    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+    monkeypatch.setattr(_gemini, "resegment", fake_resegment)
 
     result = recognizer._exec()
 
@@ -388,11 +438,11 @@ def test_exec_uses_chunk_text_when_word_annotations_are_missing(monkeypatch):
     sentinel = object()
     warning = MagicMock()
 
-    def fake_resegment(texts, *_args):
-        captured["texts"] = texts
+    def fake_resegment(**kwargs):
+        captured["texts"] = kwargs["texts"]
         return sentinel
 
-    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+    monkeypatch.setattr(_gemini, "resegment", fake_resegment)
     monkeypatch.setattr(_gemini.logger, "warning", warning)
 
     result = recognizer._exec()
@@ -442,11 +492,11 @@ def test_exec_keeps_word_and_text_only_chunks_in_order(monkeypatch):
     captured = {}
     sentinel = object()
 
-    def fake_resegment(texts, *_args):
-        captured["texts"] = texts
+    def fake_resegment(**kwargs):
+        captured["texts"] = kwargs["texts"]
         return sentinel
 
-    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+    monkeypatch.setattr(_gemini, "resegment", fake_resegment)
 
     result = recognizer._exec()
 
@@ -479,11 +529,11 @@ def test_exec_uses_chunk_text_when_all_annotations_are_blank(monkeypatch):
     captured = {}
     sentinel = object()
 
-    def fake_resegment(texts, *_args):
-        captured["texts"] = texts
+    def fake_resegment(**kwargs):
+        captured["texts"] = kwargs["texts"]
         return sentinel
 
-    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+    monkeypatch.setattr(_gemini, "resegment", fake_resegment)
 
     result = recognizer._exec()
 
@@ -504,11 +554,11 @@ def test_exec_text_fallback_uses_start_when_chunk_end_is_missing(monkeypatch):
     captured = {}
     sentinel = object()
 
-    def fake_resegment(texts, *_args):
-        captured["texts"] = texts
+    def fake_resegment(**kwargs):
+        captured["texts"] = kwargs["texts"]
         return sentinel
 
-    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+    monkeypatch.setattr(_gemini, "resegment", fake_resegment)
 
     result = recognizer._exec()
 
@@ -533,11 +583,11 @@ def test_exec_does_not_add_fallback_for_empty_chunk_text(monkeypatch, empty_text
     sentinel = object()
     warning = MagicMock()
 
-    def fake_resegment(texts, *_args):
-        captured["texts"] = texts
+    def fake_resegment(**kwargs):
+        captured["texts"] = kwargs["texts"]
         return sentinel
 
-    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+    monkeypatch.setattr(_gemini, "resegment", fake_resegment)
     monkeypatch.setattr(_gemini.logger, "warning", warning)
 
     result = recognizer._exec()
@@ -557,11 +607,11 @@ def test_exec_text_fallback_collapses_newlines(monkeypatch):
     captured = {}
     sentinel = object()
 
-    def fake_resegment(texts, *_args):
-        captured["texts"] = texts
+    def fake_resegment(**kwargs):
+        captured["texts"] = kwargs["texts"]
         return sentinel
 
-    monkeypatch.setattr(_gemini, "_resegment", fake_resegment)
+    monkeypatch.setattr(_gemini, "resegment", fake_resegment)
 
     result = recognizer._exec()
 

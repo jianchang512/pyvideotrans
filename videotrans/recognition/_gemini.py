@@ -1,23 +1,34 @@
 import logging
 import random
-
-import httpx,time
+import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Union
 
+import httpx
 from google import genai
-from google.genai import types,errors
-from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_exception_type, before_log, after_log
+from google.genai import errors, types
+from pydub import AudioSegment
+from tenacity import (
+    after_log,
+    before_log,
+    retry,
+    retry_if_not_exception_type,
+    stop_after_attempt,
+    wait_fixed,
+)
 
-from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopRetry, SpeechToTextError,StopTask
-from videotrans.configure.config import params, logger,  settings,tr
+from videotrans.configure.config import logger, params, settings, tr
+from videotrans.configure.excepts import (
+    NO_RETRY_EXCEPT,
+    SpeechToTextError,
+    StopRetry,
+    StopTask,
+)
+from videotrans.process._stt_utils import no_space_langs, resegment, resegment_for_clone
 from videotrans.process.vad import get_speech_timestamp_silero
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util._srt_parse import ms_to_time_string
-from videotrans.process._stt_utils import resegment, no_space_langs,resegment_for_clone
-from pydub import AudioSegment
 
 
 def _offset_seconds(value):
@@ -100,7 +111,7 @@ class GeminiRecogn(BaseRecogn):
             raise StopTask(f' {tr("Unable to connect to remote API","Gemini AI")}\n{e}') from e
         except errors.APIError as e:
             logger.error(str(e))
-            if e.code in [400,403,404,429,500]:
+            if e.code in [400, 403, 404]:
                 raise StopRetry(e.message)
             raise
         finally:
@@ -113,12 +124,15 @@ class GeminiRecogn(BaseRecogn):
                         )
                     except Exception as e:  # noqa: BLE001
                         logger.warning(f"Failed to delete uploaded file {audio_file.name}: {e}")
-                client.close()
+                try:
+                    client.close()
+                except Exception as e:  # noqa: BLE001
+                    logger.warning(f"Failed to close Gemini client: {e}")
 
-    def _exec(self)->Union[List[SrtItem], None]:
+    def _exec(self)->list[SrtItem] | None:
         srts = self._cut()
         if len(srts) < 1:
-            raise SpeechToTextError(f'VAD error')
+            raise SpeechToTextError('VAD error')
         texts = [{
             "start": 0.0,
             "end": 0.0,
@@ -128,11 +142,11 @@ class GeminiRecogn(BaseRecogn):
         _min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         _max_speech = max(min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 20000), _min_speech + 1000)
         for it in srts:
-            words,_text=self._req(it['filename'])
+            words, _text = self._req(it['filename'])
             offset = it['start_time'] / 1000.0
             words_before = len(texts[0]['words'])
             previous_end = None
-            for w in words:
+            for w in words or ():
                 # 跳过缺少文本的词
                 if w.text is None or not w.text.strip():
                     continue
@@ -158,7 +172,7 @@ class GeminiRecogn(BaseRecogn):
                         f"Gemini returned no word timestamps for {it['filename']}"
                     )
                     texts[0]['words'].extend(fallback_words)
-            if _text and _text.strip():
+            if isinstance(_text, str) and _text.strip():
                 self.signal(
                     text=f"{_text[:60]}...\n",
                     type='subtitle'
@@ -176,8 +190,8 @@ class GeminiRecogn(BaseRecogn):
     def _cut(self):
         audio = AudioSegment.from_wav(self.audio_file)
         _len=len(audio)
-        _min_segments=60000#最小5分钟
-        _max_segments=300000#最大10分钟，减少发送次数，避免超频
+        _min_segments=60000  # 最小1分钟
+        _max_segments=300000  # 最大5分钟，减少发送次数，避免超频
         if _len<=_max_segments:
             _endraw=ms_to_time_string(ms=_len)
             return [{
@@ -192,8 +206,6 @@ class GeminiRecogn(BaseRecogn):
             }]
 
 
-        dir_name = f"{self.cache_folder}/clip_{time.time()}"
-        Path(dir_name).mkdir(parents=True, exist_ok=True)
         kw = {
             "input_wav": self.audio_file,
             "threshold": 0.45,
@@ -202,7 +214,22 @@ class GeminiRecogn(BaseRecogn):
             "min_silent_duration_ms": 2000
         }
         speech_timestamps=get_speech_timestamp_silero(**kw)
+        if not speech_timestamps:
+            logger.warning("VAD returned no speech segments; using the original audio file")
+            _endraw=ms_to_time_string(ms=_len)
+            return [{
+                "line":1,
+                "text":"",
+                "start_time":0,
+                "end_time":_len,
+                "startraw":'00:00:00,000',
+                "endraw":_endraw,
+                "time":f'00:00:00,000 --> {_endraw}',
+                "filename":self.audio_file
+            }]
 
+        dir_name = f"{self.cache_folder}/clip_{time.time()}"
+        Path(dir_name).mkdir(parents=True, exist_ok=True)
         data = []
         for i, (start_ms, end_ms) in enumerate(speech_timestamps):
             startraw = ms_to_time_string(ms=start_ms)
@@ -232,4 +259,3 @@ class GeminiRecogn(BaseRecogn):
                     if getattr(annotation, "type", None) == "word_info":
                         words.append(annotation)
         return words
-
