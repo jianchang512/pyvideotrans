@@ -20,6 +20,52 @@ from videotrans.util.help_misc import make_executable
 _os=platform.system()
 
 
+def _offsets_in_seconds(item):
+    offsets = item.get("offsets")
+    if not isinstance(offsets, dict):
+        return None
+    try:
+        return float(offsets["from"]) / 1000, float(offsets["to"]) / 1000
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _parse_transcription_segment(segment):
+    """Normalize CrispASR word, legacy token, and text-only segments."""
+    raw_words = segment.get("words")
+    if not raw_words:
+        raw_words = segment.get("tokens") or []
+
+    words = []
+    for item in raw_words:
+        text = item.get("text", "")
+        offsets = _offsets_in_seconds(item)
+        if not text or offsets is None:
+            continue
+        if text.startswith("[") and text.endswith("]"):
+            continue
+        words.append({"word": text, "start": offsets[0], "end": offsets[1]})
+
+    segment_offsets = _offsets_in_seconds(segment)
+    if segment_offsets is None and words:
+        segment_offsets = (words[0]["start"], words[-1]["end"])
+    if segment_offsets is None:
+        return None
+
+    text = segment.get("text", "")
+    if not text and words:
+        text = " ".join(word["word"].strip() for word in words).strip()
+    if not text and not words:
+        return None
+
+    return {
+        "text": text,
+        "start": segment_offsets[0],
+        "end": segment_offsets[1],
+        "words": words,
+    }
+
+
 
 
 @dataclass(repr=False)
@@ -146,20 +192,9 @@ class CPPRecogn(BaseRecogn):
             texts=[]
             d=json.loads(Path(_sub+".json").read_text(encoding="utf-8",errors="ignore"))
             for segment in d['transcription']:
-                tmp={
-                    "text": segment["text"],
-                    "start": segment["offsets"]["from"]/1000,
-                    "end": segment["offsets"]["to"]/1000,
-                    "words": []
-                }
-                _words=segment.get("words",segment.get('tokens'))
-                if not _words:
-                    continue
-                for it in _words:
-                    if it['text'].startswith("[") and it['text'].endswith(']'):
-                        continue
-                    tmp['words'].append({"word":it['text'],"start":it['offsets']['from']/1000,"end":it['offsets']['to']/1000})
-                texts.append(tmp)
+                parsed = _parse_transcription_segment(segment)
+                if parsed:
+                    texts.append(parsed)
             if not texts:
                 raise RuntimeError(f'result is empty: {self.detect_language=},{self.model_name=}')
             min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
