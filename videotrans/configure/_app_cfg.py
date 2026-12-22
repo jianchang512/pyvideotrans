@@ -68,6 +68,7 @@ class AppCfg:
     onlyone_recogn2_video: Any = None
     onlyone_voice_autorate: bool = True
     onlyone_video_autorate: bool = False
+    onlyone_video_speedup: bool = False
     onlyone_align_sub_audio: bool = True
     onlyone_remove_silent_mid: bool = False
     onlyone_trans: bool = False

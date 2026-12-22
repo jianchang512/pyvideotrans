@@ -95,6 +95,8 @@ def _nowords(texts):
     return srt_output
 
 
+# 几个 resegment 函数极度相似，分别用于不同用途，为保持简单易理解，大量重复冗余
+
 """
 针对二次识别后 whisper 返回的字级时间戳
 texts=[
@@ -109,8 +111,6 @@ max_speech_ms=允许的最长时长ms
 min_speech_ms=最短时长ms
 language=语言代码，zh,ja,en等
 """
-
-
 def resegment2(*,texts: List[Dict[str, Any]], language: str, max_speech_ms: int, min_speech_ms: int, logs_file=None) ->List[Any]:
     if not texts:
         return []
@@ -128,7 +128,6 @@ def resegment2(*,texts: List[Dict[str, Any]], language: str, max_speech_ms: int,
 
     raw_chunks = []
     cur_chunk = []
-    _rc = min_speech_ms
 
     for i, word in enumerate(all_words):
         if not word['word'].strip(): continue
@@ -152,7 +151,7 @@ def resegment2(*,texts: List[Dict[str, Any]], language: str, max_speech_ms: int,
         split = False
 
         # 超过最大允许时长，强制在此切分
-        forced_split = new_duration >= (max_speech_ms + _rc)
+        forced_split = new_duration >= max_speech_ms
         if forced_split or gap_ms >= 100:
             split = True
         # 按标点
@@ -192,14 +191,11 @@ def resegment2(*,texts: List[Dict[str, Any]], language: str, max_speech_ms: int,
     return srt_output
 
 
+# 针对模型返回的字级时间戳数据，根据静音和标点重新断句 no_resegment: 如果存在不重新断句 no_resegment.txt ,则直接返回模型切分好的句子
 """
-针对模型返回的字级时间戳数据，根据静音和标点重新断句
-no_resegment: 如果存在不重新断句 no_resegment.txt ,则直接返回模型切分好的句子
-
-用于克隆语音，需限制最短时长>=min_speech_ms，减少克隆出错
+用于克隆语音，严格限制最短时长>=min_speech_ms，减少克隆出错
+最长可能句子: max_speech_ms  + min_speech_ms
 """
-
-
 def resegment_for_clone(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, logs_file=None,
                         no_resegment=False, words_file=None) -> List:
     if not texts: return []
@@ -362,7 +358,8 @@ def resegment_for_clone(*, texts, language='en', max_speech_ms=6000, min_speech_
     return srt_output
 
 
-# 不用于克隆，不严格限制最短时长，允许短于 min_speech_ms
+# 不用于克隆，不严格遵循最短时长，允许 min_speech_ms/2 的字幕
+# 最长可能句子: max_speech_ms  + min_speech_ms
 # words_file: 保留字级时间戳数据，用于单视频模式+说话人分离时重新断句
 def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, logs_file=None, no_resegment=False,
               words_file=None) -> List:
@@ -465,13 +462,35 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
 
     # 最后剩余
     if current_chunk:
-        final_segments.append({
-            'text': _build_text(current_chunk, use_space),
-            'start': chunk_start_ms,
-            'end': prev_word_end_ms
-        })
+        if final_segments and prev_word_end_ms - chunk_start_ms < min_speech_ms/2:
+            final_segments[-1]['text'] += (" " if use_space else '') + _build_text(current_chunk, use_space)
+            final_segments[-1]['end'] = prev_word_end_ms
+        else:
+            final_segments.append({
+                'text': _build_text(current_chunk, use_space),
+                'start': chunk_start_ms,
+                'end': prev_word_end_ms
+            })
 
+    _merged = []
+    _len = len(final_segments)
     for idx, seg in enumerate(final_segments):
+        # 第一个直接 append 或 当前大于最小/2，直接 append
+        is_allow_seg=seg['end'] - seg['start']>= min_speech_ms/2
+        if not _merged or  is_allow_seg:
+            _merged.append(seg)
+            continue
+
+        if (_merged[-1]['end'] - _merged[-1]['start'] >= max_speech_ms) and is_allow_seg:
+            _merged.append(seg)
+            continue
+
+        # 其他情况合并进前面
+        _merged[-1]['text'] += (' ' if use_space else '') + seg['text']
+        _merged[-1]['end'] = seg['end']
+
+
+    for idx, seg in enumerate(_merged):
         text = seg['text'].replace(origin_end, ' ')
         if not text.strip(): continue
 
@@ -493,7 +512,9 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
     return srt_output
 
 
-# 字级时间戳插入说话人后，重新据此断句
+# 字级时间戳插入说话人后，重新据此断句,
+# 不严格遵循最小时长限制，说话人优先，允许极短字幕
+# 最长可能句子: max_speech_ms  + min_speech_ms
 def resegment_for_spk(*, all_words=None, language='en', max_speech_ms=6000, min_speech_ms=3000, subtitle_file=None, speaker_file=None):
     # 最长可能句子: max_speech_ms  + min_speech_ms
     # 最短句子: min_speech_ms

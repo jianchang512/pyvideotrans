@@ -197,6 +197,7 @@ class WinActionCheckMixin:
         self.cfg['voice_rate'] = f"+{voice_rate}%" if voice_rate >= 0 else f"{voice_rate}%"
         self.cfg['voice_autorate'] = self.main.voice_autorate.isChecked()
         self.cfg['video_autorate'] = self.main.video_autorate.isChecked()
+        self.cfg['video_speedup'] = self.main.video_speedup.isChecked()
 
         self.cfg['is_separate'] = self.main.is_separate.isChecked()
         self.cfg['embed_bgm'] = self.main.embed_bgm.isChecked()
@@ -231,7 +232,7 @@ class WinActionCheckMixin:
 
         self.cfg['remove_silent_mid'] = False
         self.cfg['align_sub_audio'] = True
-        if not self.cfg['voice_autorate'] and not self.cfg['video_autorate']:
+        if not self.cfg['voice_autorate'] and not self.cfg['video_autorate'] and not self.cfg['video_speedup']:
             self.cfg['remove_silent_mid'] = self.main.remove_silent_mid.isChecked()
             self.cfg['align_sub_audio'] = self.main.align_sub_audio.isChecked()
 
@@ -305,4 +306,3 @@ class WinActionCheckMixin:
         _del=r'[%?*"\|<>:]'
         for i,it in enumerate(self.queue_mp4):
             self.queue_mp4[i]=ensure_safe_media_file(it)
-

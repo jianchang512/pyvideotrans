@@ -54,11 +54,12 @@ class WinActionBaseModeMixin:
         self.main.label_6.show()
         self.main.voice_autorate.show()
         self.main.video_autorate.show()
+        self.main.video_speedup.show()
 
         self.main.output_srt_label.hide()
         self.main.output_srt.hide()
 
-        if not self.main.voice_autorate.isChecked() and not self.main.video_autorate.isChecked():
+        if not self.main.voice_autorate.isChecked() and not self.main.video_autorate.isChecked() and not self.main.video_speedup.isChecked():
             self.main.remove_silent_mid.setVisible(True)
             self.main.align_sub_audio.setVisible(True)
         else:
@@ -114,6 +115,7 @@ class WinActionBaseModeMixin:
         self.main.voice_rate.hide()
         self.main.voice_autorate.hide()
         self.main.video_autorate.hide()
+        self.main.video_speedup.hide()
         self.main.output_srt.show()
         self.main.output_srt_label.show()
 
@@ -188,6 +190,7 @@ class WinActionBaseModeMixin:
         self.main.recogn_type.setDisabled(type)
         self.main.voice_autorate.setDisabled(type)
         self.main.video_autorate.setDisabled(type)
+        self.main.video_speedup.setDisabled(type)
         self.main.voice_role.setDisabled(type)
         self.main.voice_rate.setDisabled(type)
         self.main.is_loop_bgm.setDisabled(type)

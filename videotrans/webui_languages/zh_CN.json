@@ -348,6 +348,7 @@
   "Voice Role": "配音角色",
   "Audio Speedup": "配音加速",
   "Video Slowdown": "视频慢放",
+  "Video Speedup": "视频加速",
   "Voice Speed (%)": "配音语速 (%)",
   "Volume (%)": "音量增益 (%)",
   "Pitch (Hz)": "音调 (Hz)",
@@ -416,6 +417,7 @@
     "other_len_title": "其他语言字幕单行字符数",
     "max_audio_speed_rate_title": "音频加速最大倍数",
     "max_video_pts_rate_title": "视频慢放最大倍数",
+    "max_video_speedup_rate_title": "视频加速最大倍数",
     "batch_nums_title": "批量翻译视频时每批数量",
     "dont_notify_title": "禁用桌面通知",
     "llm_ai_type_title": "LLM纠错所用AI渠道",
@@ -549,6 +551,7 @@
     "edgetts_retry_nums_notice": "EdgeTTS渠道失败后重试次数,有些失败无论多少次重试也无法恢复，太大只会延长耗时",
     "max_audio_speed_rate_notice": "最大音频加速倍数，默认100",
     "max_video_pts_rate_notice": "视频慢放最大倍数，默认10，不可大于10",
+    "max_video_speedup_rate_notice": "视频加速最大倍数，默认10，不可大于10",
     "cjk_len_notice": "中日韩字幕单行字符数，多于将换行，仅针对视频翻译中的目标字幕或单独的语音转录功能字幕",
     "other_len_notice": "其他语言字幕单行字符数，多于将换行，仅针对视频翻译中的目标字幕或单独的语音转录功能字幕",
     "llm_resegment_notice": "使用LLM重新断句替代LLM纠错,若选中将使用AI模型重新断句，而非仅仅修正错别字"

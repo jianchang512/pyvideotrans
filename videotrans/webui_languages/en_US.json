@@ -348,6 +348,7 @@
   "Voice Role": "Dubbing Voice",
   "Audio Speedup": "Audio Speedup",
   "Video Slowdown": "Video Slowdown",
+  "Video Speedup": "Video Speedup",
   "Voice Speed (%)": "Speech Rate (%)",
   "Volume (%)": "Volume Adjustment (%)",
   "Pitch (Hz)": "Pitch (Hz)",
@@ -415,6 +416,7 @@
     "other_len_title": "Max Line Length (Non-CJK)",
     "max_audio_speed_rate_title": "Max Audio Speedup Multiplier",
     "max_video_pts_rate_title": "Max Video Slowdown Multiplier",
+    "max_video_speedup_rate_title": "Max Video Speedup Multiplier",
     "batch_nums_title": "Batch Size for Video Translation",
     "dont_notify_title": "Disable Desktop Notifications",
     "llm_ai_type_title": "LLM Provider for Proofreading",
@@ -546,8 +548,8 @@
     "edgetts_retry_nums_notice": "Number of retry attempts upon EdgeTTS failure. Non-recoverable failures will not resolve with excessive retries and will slow down processing.",
     "max_audio_speed_rate_notice": "Maximum allowed audio acceleration multiplier. Default: 100.",
     "max_video_pts_rate_notice": "Maximum allowed video slow-motion multiplier. Default: 10 (maximum value: 10).",
+    "max_video_speedup_rate_notice": "Maximum allowed video speedup multiplier. Default: 10 (maximum value: 10).",
     "cjk_len_notice": "Maximum characters per line for CJK subtitles before line-wrapping. Applies to translated subtitles or standalone transcription outputs.",
     "other_len_notice": "Maximum characters per line for non-CJK subtitles before line-wrapping. Applies to translated subtitles or standalone transcription outputs.",
     "llm_resegment_notice": "Use the LLM for sentence re-segmentation instead of simple error correction. Subtitles will be restructured and re-split based on semantic boundaries rather than just correcting typos."
 }
-

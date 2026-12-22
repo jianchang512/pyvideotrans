@@ -114,6 +114,7 @@ class TransCreate(
             self.should_hebing = False
             self.cfg.recogn2pass = False
             self.cfg.video_autorate = False
+            self.cfg.video_speedup = False
             self.cfg.subtitle_type = 0
 
         if not self.cfg.target_language_code:
@@ -235,9 +236,9 @@ class TransCreate(
         else:
             _msg.extend([
                 f"{tr('Dubbing channel')}:{get_tts_type(self.cfg.tts_type)}, {tr('Dubbing role')}:{self.cfg.voice_role}, {tr('Target lang')}:{self.cfg.target_language}",
-                f'Volume:{self.cfg.volume}, Speed:{self.cfg.voice_rate}, {isTrue[self.cfg.voice_autorate]} {tr("Dubbing acceler")}, {isTrue[self.cfg.video_autorate]} {tr("Slow video")}'
+                f'Volume:{self.cfg.volume}, Speed:{self.cfg.voice_rate}, {isTrue[self.cfg.voice_autorate]} {tr("Dubbing acceler")}, {isTrue[self.cfg.video_autorate]} {tr("Slow video")}, {isTrue[self.cfg.video_speedup]} {tr("Speed up video")}'
             ])
-            if not self.cfg.voice_autorate and not self.cfg.video_autorate:
+            if not self.cfg.voice_autorate and not self.cfg.video_autorate and not self.cfg.video_speedup:
                 _msg.append(
                     f'{isTrue[self.cfg.remove_silent_mid]} {tr("Del inline mute?")},  {isTrue[self.cfg.align_sub_audio]} {tr("Align subtitles and audio")}')
 

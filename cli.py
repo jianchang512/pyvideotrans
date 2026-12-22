@@ -132,6 +132,7 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
     # --- VTV extra params ---
     "group_vtv":           {"zh": "VTV (视频翻译) 额外参数", "en": "VTV Extra Parameters"},
     "help_video_autorate": {"zh": "自动慢速视频以对齐字幕", "en": "Auto-slow video to match subtitles"},
+    "help_video_speedup": {"zh": "配音较短时自动加速视频", "en": "Auto-speed video when dubbing is shorter"},
     "help_is_separate":    {"zh": "分离人声背景声", "en": "Separate vocals and background"},
     "help_recogn2pass":    {"zh": "二次语音识别", "en": "Enable 2-pass recognition"},
     "help_subtitle_type":  {"zh": "字幕类型 (0=无, 1=硬, 2=软, 3=硬双, 4=软双)", "en": "Subtitle type (0=None, 1=Hard, 2=Soft, 3=Hard Dual, 4=Soft Dual)"},
@@ -393,6 +394,7 @@ def build_parser() -> argparse.ArgumentParser:
     # --- VTV extra ---
     vtv_group = parser.add_argument_group(tr("group_vtv"))
     vtv_group.add_argument('--video_autorate', action='store_true', help=tr("help_video_autorate"))
+    vtv_group.add_argument('--video_speedup', action='store_true', help=tr("help_video_speedup"))
     vtv_group.add_argument('--is_separate', action='store_true', help=tr("help_is_separate"))
     vtv_group.add_argument('--recogn2pass', action='store_true', help=tr("help_recogn2pass"))
     vtv_group.add_argument('--subtitle_type', type=int, default=1, help=tr("help_subtitle_type"))
@@ -510,6 +512,7 @@ def build_vtv_params(args: argparse.Namespace) -> dict:
         "translate_type": args.translate_type,
         "translate_model_name": args.translate_model_name,
         "video_autorate": args.video_autorate,
+        "video_speedup": args.video_speedup,
         "is_separate": args.is_separate,
         "recogn2pass": args.recogn2pass,
         "subtitle_type": args.subtitle_type,

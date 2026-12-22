@@ -229,6 +229,9 @@ def _create_alignment_row(ui, parent):
     ui.video_autorate = QtWidgets.QCheckBox(parent)
     ui.video_autorate.setObjectName("videoe_autorate")
 
+    ui.video_speedup = QtWidgets.QCheckBox(parent)
+    ui.video_speedup.setObjectName("video_speedup")
+
     ui.remove_silent_mid = QtWidgets.QCheckBox()
     ui.remove_silent_mid.setObjectName("remove_silent_mid")
     ui.remove_silent_mid.setVisible(False)
@@ -243,6 +246,7 @@ def _create_alignment_row(ui, parent):
     layout.addWidget(ui.align_btn)
     layout.addWidget(ui.voice_autorate)
     layout.addWidget(ui.video_autorate)
+    layout.addWidget(ui.video_speedup)
     layout.addWidget(ui.remove_silent_mid)
     layout.addWidget(ui.align_sub_audio)
     layout.addWidget(ui.subtitle_type)

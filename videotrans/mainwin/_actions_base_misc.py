@@ -12,7 +12,7 @@ class WinActionBaseMiscMixin:
         if state:
             self.main.remove_silent_mid.setVisible(False)
             self.main.align_sub_audio.setVisible(False)
-        elif not self.main.video_autorate.isChecked():
+        elif not self.main.video_autorate.isChecked() and not self.main.video_speedup.isChecked():
             self.main.remove_silent_mid.setVisible(True)
             self.main.align_sub_audio.setVisible(True)
 
@@ -20,7 +20,15 @@ class WinActionBaseMiscMixin:
         if state:
             self.main.remove_silent_mid.setVisible(False)
             self.main.align_sub_audio.setVisible(False)
-        elif not self.main.voice_autorate.isChecked():
+        elif not self.main.voice_autorate.isChecked() and not self.main.video_speedup.isChecked():
+            self.main.remove_silent_mid.setVisible(True)
+            self.main.align_sub_audio.setVisible(True)
+
+    def check_video_speedup(self, state):
+        if state:
+            self.main.remove_silent_mid.setVisible(False)
+            self.main.align_sub_audio.setVisible(False)
+        elif not self.main.voice_autorate.isChecked() and not self.main.video_autorate.isChecked():
             self.main.remove_silent_mid.setVisible(True)
             self.main.align_sub_audio.setVisible(True)
 
