@@ -1,12 +1,12 @@
+from pathlib import Path
 from typing import Union, List, Type
 
-from videotrans.configure.config import app_cfg, logger, settings, params
+from videotrans.configure.config import logger, settings, params,ROOT_DIR
 from videotrans.configure.constants import LLAMA_MODEL_MAP
 from videotrans.translator._base import BaseTrans
 from videotrans import get_class
 from videotrans.translator._constants import (
-    GOOGLE_INDEX, MICROSOFT_INDEX, ID_NAME_DICT, SHOW_MODEL_LIST, LLAMA_CPP_INDEX, LOCALLLM_INDEX, GEMINI_INDEX,
-    CHATGPT_INDEX, AZUREGPT_INDEX, ZIJIE_INDEX
+    GOOGLE_INDEX, MICROSOFT_INDEX, ID_NAME_DICT, SHOW_MODEL_LIST, LLAMA_CPP_INDEX
 )
 from videotrans.translator._lang_utils import get_source_target_code
 

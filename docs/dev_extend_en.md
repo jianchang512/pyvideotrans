@@ -2,6 +2,8 @@
 
 > This guide provides step-by-step instructions for extending **pyvideotrans** with custom providers for **Speech-to-Text (STT)**, **Subtitle Translation (Trans)**, and **Text-to-Speech (TTS)**.
 
+**Suggest adding STT and TTS channels; there are already too many subtitle translation channels.**
+
 ---
 
 ## Table of Contents
