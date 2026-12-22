@@ -4,7 +4,7 @@ import shutil
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Union
+from typing import List, Optional, Union
 from videotrans.configure.config import tr, app_cfg, logger, ROOT_DIR, settings
 from videotrans.configure.base import BaseCon
 from videotrans.configure.constants import BUILTINT_URL_HF, NEMOTRON_3_DIARIZATION_URL
@@ -135,6 +135,30 @@ class BaseTask(BaseCon):
         for it in _source:
             it['text'] = _time2srt.get(it['time'], '')
         return _source
+
+    # 查找每行目标字幕对应的原始字幕，返回其在原始字幕中的索引，没有对应的行则为 None
+    # 在校对面板中清空文本会删除该行，其后各行的行号与原始字幕不再一致，此时根据时间轴查找
+    @staticmethod
+    def match_source_sub(source_srt_list: List[SrtItem], target_srt_list: List[SrtItem]) -> List[Optional[int]]:
+        if len(source_srt_list) == len(target_srt_list):
+            return list(range(len(target_srt_list)))
+
+        times = [(it['start_time'], it['end_time']) for it in source_srt_list]
+        matched = []
+        last = -1
+        for it in target_srt_list:
+            start, end = it['start_time'], it['end_time']
+            overlapped = [i for i, (s, e) in enumerate(times) if s < end and e > start]
+            # 取起止时间最接近的原始字幕，时间相同的多行字幕则依次对应
+            best = min(
+                overlapped,
+                key=lambda i: (abs(times[i][0] - start) + abs(times[i][1] - end), i <= last),
+                default=None
+            )
+            if best is not None:
+                last = best
+            matched.append(best)
+        return matched
 
     # 手动调用设为结束，成功完成或出错时
     def set_end(self, succeed=False):

@@ -45,6 +45,7 @@ class DubbingMixin:
         source_subs = get_subtitle_from_srt(self.cfg.source_sub)
         if len(subs) < 1:
             raise DubbingSrtError(f"SRT file error:{self.cfg.target_sub}")
+        source_index = self.match_source_sub(source_subs, subs)
         try:
             rate = int(str(self.cfg.voice_rate).replace('%', ''))
         except (ValueError,TypeError):
@@ -88,6 +89,7 @@ class DubbingMixin:
 
             _key = get_md5(f"{self.cfg.target_language_code}-{it['text']}-{voice}-{rate}-{self.cfg.volume}-{self.cfg.pitch}-{self.cfg.tts_type}-{settings.get('remove_dubb_silence', True)}-{settings.get('remove_dubb_all_silence', True)}-{settings.get('remove_dubb_silence_level', 'default')}-{settings.get('dubbing_normalize',False)}{_clone}{_model}{_line_style}")
 
+            source = source_subs[source_index[i]] if source_index[i] is not None else None
             tmp_dict = {
                 "text": it['text'],
                 "line": it['line'],
@@ -95,11 +97,11 @@ class DubbingMixin:
                 "end_time": it['end_time'],
                 "startraw": it['startraw'],
                 "endraw": it['endraw'],
-                "ref_text": source_subs[i]['text'] if source_subs and i < len(source_subs) else '',
-                "start_time_source": source_subs[i]['start_time'] if source_subs and i < len(source_subs) else it[
-                    'start_time'],
-                "end_time_source": source_subs[i]['end_time'] if source_subs and i < len(source_subs) else it[
-                    'end_time'],
+                "ref_text": source['text'] if source else '',
+                "start_time_source": source['start_time'] if source else it['start_time'],
+                "end_time_source": source['end_time'] if source else it['end_time'],
+                # 对应的原始字幕，嵌入双语字幕时据此取原文
+                "source_index": source_index[i],
                 "role": voice,
                 "rate": rate,
                 "volume": self.cfg.volume,

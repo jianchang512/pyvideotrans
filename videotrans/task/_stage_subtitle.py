@@ -41,6 +41,10 @@ class SubtitleMixin:
         if self.cfg.subtitle_type in [3, 4]:
             source_sub_list = get_subtitle_from_srt(self.cfg.source_sub)
             source_length = len(source_sub_list)
+            # 配音时会去掉无译文的行，对齐后时间轴也会改变，因此使用配音时记录的对应关系
+            source_index = [it.get('source_index') for it in self.queue_tts]
+            if len(source_index) != len(target_sub_list):
+                source_index = self.match_source_sub(source_sub_list, target_sub_list)
             source_maxlen = int(
                 settings.get('cjk_len', 15) if self.cfg.source_language_code.split('-')[0] in constants.CJK_LANG   else
                 settings.get('other_len', 60))
@@ -50,8 +54,8 @@ class SubtitleMixin:
             for i, it in enumerate(target_sub_list):
                 _text = simple_wrap(it['text'].strip(), maxlen, self.cfg.target_language_code)
                 srt_string += f"{it['line']}\n{it['time']}\n"
-                if source_length > 0 and i < source_length:
-                    _text_source = simple_wrap(source_sub_list[i]['text'], source_maxlen,
+                if source_index[i] is not None and source_index[i] < source_length:
+                    _text_source = simple_wrap(source_sub_list[source_index[i]]['text'], source_maxlen,
                                                      self.cfg.source_language_code)
                     _text = f'{_text_source}\n{_join_flag}{_text}' if self.cfg.output_srt == 1 else f'{_text}\n{_join_flag}{_text_source}'
                 srt_string += f"{_text}\n\n"
