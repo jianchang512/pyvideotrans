@@ -5,6 +5,8 @@ from pathlib import Path
 import shutil, os
 import zipfile
 
+import modelscope_hub
+
 from videotrans.configure.config import tr, logger, app_cfg, settings
 from urllib.parse import urlparse
 import threading
@@ -37,13 +39,8 @@ def file_exists(dirname, glob_patter='*.bin') -> bool:
     return False
 
 
-"""
-若无法连接 huggingface.co
-    针对 faster-whisper 系列模型， 使用 modelscope.cn 下载[https://modelscope.cn/collections/himyworld/faster-whisper]，速度更快，其他模型使用国内镜像 https://hf-mirror.com 下载(慢易报错429)
-若可连接 huggingface.co ，则始终使用
-"""
-_original_http_get = None
 
+_original_http_get = None
 
 def check_and_down_hf(model_id, repo_id, local_dir, callback=None, allow_list=None, token=None) -> bool:
     Path(local_dir).mkdir(exist_ok=True, parents=True)
@@ -530,19 +527,19 @@ _orig_download_file_lists = None
 def check_and_down_ms(model_id, callback=None, local_dir=None, allow_patterns=None) -> bool:
     global _orig_download_file_lists
     import modelscope.hub.snapshot_download as ms_sd
-    if not _orig_download_file_lists:
-        _orig_download_file_lists = ms_sd._download_file_lists
+    # if not _orig_download_file_lists:
+        # _orig_download_file_lists = ms_sd._download_file_lists
     from modelscope.hub.callback import TqdmCallback
     from modelscope.hub.snapshot_download import snapshot_download
 
     _state = {"completed": 0, "total_files": 0}
 
-    def _patched_dfl(repo_files, *args, **kwargs):
-        # 简单统计非 tree 条目数
-        _state["total_files"] = sum(1 for f in repo_files if f.get('Type') != 'tree')
-        return _orig_download_file_lists(repo_files, *args, **kwargs)
+    # def _patched_dfl(repo_files, *args, **kwargs):
+    #     # 简单统计非 tree 条目数
+    #     _state["total_files"] = sum(1 for f in repo_files if f.get('Type') != 'tree')
+    #     return _orig_download_file_lists(repo_files, *args, **kwargs)
 
-    ms_sd._download_file_lists = _patched_dfl
+    # ms_sd._download_file_lists = _patched_dfl
 
     # 回调类：追踪字节，不依赖 str(tqdm)
     class Pro(TqdmCallback):
@@ -576,7 +573,7 @@ def check_and_down_ms(model_id, callback=None, local_dir=None, allow_patterns=No
             snapshot_download(model_id=model_id, local_files_only=True, progress_callbacks=[Pro], local_dir=local_dir)
             if callback:
                 callback(f'{model_id} exists')
-        except ValueError:
+        except modelscope_hub.errors.CacheNotFound:
             # 线程锁，避免同时多个下载或其他线程也在下载
             if callback:
                 callback('wait get download lock...')
@@ -592,7 +589,7 @@ def check_and_down_ms(model_id, callback=None, local_dir=None, allow_patterns=No
         from videotrans.configure.excepts import DownloadModelsError
         raise DownloadModelsError(
             tr("hf_model error", local_dir, f'https://modelscope.cn/models/{model_id}/files')) from e
-    finally:
-        ms_sd._download_file_lists = _orig_download_file_lists
+    # finally:
+    #     ms_sd._download_file_lists = _orig_download_file_lists
     return True
 

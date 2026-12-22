@@ -51,7 +51,7 @@ def funasr_mlt(
                 disable_progress_bar=True,
                 disable_log=True,
                 trust_remote_code=True,
-                remote_code=f"{ROOT_DIR}/videotrans/codes/model.py",
+                #remote_code=f"{ROOT_DIR}/videotrans/codes/model.py",
                 hub='ms',
             )
 

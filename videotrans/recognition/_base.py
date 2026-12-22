@@ -196,6 +196,7 @@ class BaseRecogn(BaseCon):
             final_audio = silent_segment + chunk + silent_segment
             final_audio.export(file_name, format="wav")
             if not Path(file_name).is_file():continue
+            logger.debug(f'[VAD cut_audio]:{i=}, duration={end_ms-start_ms}ms')
             data.append(SrtItem(
                 line=len(data)+1,
                 text="",
