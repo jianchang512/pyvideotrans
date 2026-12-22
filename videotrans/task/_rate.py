@@ -102,18 +102,6 @@ def build_atempo_filter(speed_factor: float) -> str:
     return ",".join(stages)
 
 
-def build_video_speedup_filters(
-        factor, *, max_factor=DEFAULT_MAX_VIDEO_SPEEDUP_RATE
-) -> tuple[str, str]:
-    """Return synchronized FFmpeg video/audio filters for a speed-up factor."""
-    speed_factor = validate_video_speedup_factor(factor, max_factor=max_factor)
-    pts_factor = 1 / speed_factor
-    return (
-        f"setpts={_format_filter_number(pts_factor)}*PTS",
-        build_atempo_filter(speed_factor),
-    )
-
-
 def _build_video_setpts_filter(source_duration_ms, target_duration_ms) -> str:
     """Build the PTS filter shared by video slow-down and speed-up."""
     source_duration = float(source_duration_ms)
@@ -576,10 +564,11 @@ class SpeedRate:
                         # 音频加速和视频慢速各自负担一半时间差
                         diff = dubb_duration - source_duration
                         video_target = round(source_duration + (diff / 2))
+                        slow_video_no=f" [视频慢速 + 音频加速 各承担一半]"
                     else:
                         slow_video_no=f" [仅音频加速可低于 {self.BOTH_MODE_AUDIO_ONLY_THRESHOLD}, 跳过视频慢速处理]"
 
-                mode_log+=f": 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms, 需变速 {slow_video_no}"
+                mode_log+=f"\n[配音大于原区间 考虑 配音加速 + 视频慢速]: 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms,目标时长:{video_target}ms,  {slow_video_no}"
             elif 0 < dubb_duration < source_duration and self.should_video_speedup:
                 video_target = max(
                     dubb_duration,
@@ -591,11 +580,11 @@ class SpeedRate:
                     speed_factor, max_factor=self.max_video_speedup_rate
                 )
                 mode_log += (
-                    f": 字幕{i} 可用区间: {source_duration}ms, "
-                    f"配音时长: {dubb_duration}ms, 视频变速 {speed_factor:.2f}x"
+                    f"\n[配音小于原区间 考虑 视频加速]: 字幕{i} 可用区间: {source_duration}ms, "
+                    f"配音时长: {dubb_duration}ms, 视频加速 {speed_factor:.2f}x"
                 )
             else:
-                mode_log+=f": 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms, [无需变速]"
+                mode_log+=f"\n[无需变速]: 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms,"
 
             logger.debug(mode_log)
             # 所有片段均注册,无需视频慢速的则 PTS=1.0
