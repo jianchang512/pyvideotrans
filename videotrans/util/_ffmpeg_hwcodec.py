@@ -77,12 +77,13 @@ def get_video_codec(compat=None,force=False) -> str:
         success = False
         try:
 
-            subprocess.run(
+            rs=subprocess.run(
                 command, check=True, capture_output=True, text=True,
                 encoding='utf-8', errors='ignore', creationflags=creationflags, timeout=timeout
             )
-            logger.debug(f"硬件编码器 '{encoder_to_test}' 可用。")
-            success = True
+
+            logger.debug(f"硬件编码器 '{encoder_to_test}' 可用。{rs.returncode=}")
+            success = rs.returncode==0
         except FileNotFoundError:
             logger.error("'ffmpeg' 命令在 PATH 中未找到。无法进行编码器测试。")
             raise
