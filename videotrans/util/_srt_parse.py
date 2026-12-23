@@ -62,6 +62,11 @@ def delete_punc(text):
     return re.sub(r'\s+', ' ', res).strip()
 
 
+def delete_ellipsis(text):
+    # 翻译提示词要求在被断开的句子首尾加省略号，此处移除；单个句点是正常标点，需保留
+    return re.sub(r'^(?:…+|\.{2,})|(?:…+|\.{2,})$', '', text.strip()).strip()
+
+
 def _clean_subtitle_text(text: str) -> str:
     text = re.sub(r'[^\S\n]*</?br(?=[\s/>])[^>]*>[^\S\n]*', '\n', text, flags=re.IGNORECASE)
     text = re.sub(

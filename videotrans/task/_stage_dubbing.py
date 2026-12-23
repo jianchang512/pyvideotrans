@@ -10,7 +10,7 @@ from videotrans.configure.excepts import DubbingSrtError, StopTask
 from videotrans.tts import run as run_tts, SUPPORT_CLONE, AUDIOCPP_TTS, INDEX_TTS, TTS_MODEL_PARAMS, TTS_STYLE_PARAMS
 from videotrans.tts._index_emotion import emotion_cache_suffix, version_cache_suffix
 from videotrans.util.help_misc import get_md5, vail_file
-from videotrans.util.help_srt import get_subtitle_from_srt, delete_punc
+from videotrans.util.help_srt import get_subtitle_from_srt, delete_punc, delete_ellipsis
 
 
 class DubbingMixin:
@@ -30,7 +30,7 @@ class DubbingMixin:
             for it in subs:
                 if self.cfg.fix_punc==2:
                     it['text']=delete_punc(it['text'])
-                it['text']=it['text'].strip('...').strip('…').strip()
+                it['text']=delete_ellipsis(it['text'])
             self._save_srt_target(subs, self.cfg.source_sub)
         if self.should_dubbing:
             self.signal(text=tr('The dubbing is finished'))
@@ -139,7 +139,7 @@ class DubbingMixin:
             outname = self.cfg.target_dir + f'/segment_audio_{self.cfg.noextname}'
             Path(outname).mkdir(parents=True, exist_ok=True)
         for it in self.queue_tts:
-            it['text']=it['text'].strip('...').strip('…').strip()
+            it['text']=delete_ellipsis(it['text'])
             if self.cfg.fix_punc==2:
                 it['text']=delete_punc(it['text'])
             if vail_file(it['filename']):

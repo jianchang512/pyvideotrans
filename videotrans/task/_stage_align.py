@@ -10,7 +10,7 @@ from videotrans.tts import  SUPPORT_VOLUME
 from videotrans.util.help_down import down_zip
 from videotrans.util.help_ffmpeg import get_video_duration, runffmpeg
 from videotrans.util.help_misc import vail_file, is_novoice_mp4
-from videotrans.util.help_srt import ms_to_time_string, delete_punc
+from videotrans.util.help_srt import ms_to_time_string, delete_punc, delete_ellipsis
 
 
 class AlignMixin:
@@ -56,7 +56,7 @@ class AlignMixin:
         for it in self.queue_tts:
             it['startraw'] = ms_to_time_string(ms=it['start_time'])
             it['endraw'] = ms_to_time_string(ms=it['end_time'])
-            it['text']=it['text'].strip('...')
+            it['text']=delete_ellipsis(it['text'])
             if self.cfg.fix_punc==2:
                 it['text']=delete_punc(it['text'])
         # 不嵌入字幕，则在此保存修改后的目标字幕
