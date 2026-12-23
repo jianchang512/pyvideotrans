@@ -64,7 +64,7 @@ class TranslateSrt(BaseTask):
 
     def trans(self):
         if self._exit(): return
-        from videotrans.util.help_srt import get_subtitle_from_srt
+        from videotrans.util.help_srt import get_subtitle_from_srt, delete_ellipsis
         source_sub_list: List[SrtItem] = get_subtitle_from_srt(self.cfg.source_sub)
         raw_subtitles = run(
             translate_type=self.cfg.translate_type,
@@ -83,7 +83,7 @@ class TranslateSrt(BaseTask):
         raw_subtitles = self.check_target_sub(source_sub_list, raw_subtitles)
 
         for it in raw_subtitles:
-            it['text']=it['text'].strip().strip('...').strip('…').strip()
+            it['text']=delete_ellipsis(it['text'])
 
         # 单语字幕
         if self.out_format == 0:

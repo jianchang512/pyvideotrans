@@ -6,7 +6,7 @@ from pathlib import Path
 from videotrans.configure.config import tr, logger
 from videotrans.translator import run as run_trans
 from videotrans.util.help_misc import vail_file
-from videotrans.util.help_srt import get_subtitle_from_srt, delete_punc
+from videotrans.util.help_srt import get_subtitle_from_srt, delete_punc, delete_ellipsis
 
 
 class TranslateMixin:
@@ -48,7 +48,7 @@ class TranslateMixin:
         # 无需配音或提取模式，在此移除标点
         if self.cfg.app_mode=='tiqu' or not self.should_dubbing:
             for it in target_srt:
-                it['text']=it['text'].strip('...').strip('…').strip()
+                it['text']=delete_ellipsis(it['text'])
                 if self.cfg.fix_punc==2:
                     it['text']=delete_punc(it['text'])
 
