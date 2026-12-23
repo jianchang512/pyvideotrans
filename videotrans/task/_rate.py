@@ -1,20 +1,44 @@
 # 原理解释见 @docs/Synchronize.md
 # 源码地址 https://github.com/jianchang512/pyvideotrans/blob/main/videotrans/task/_rate.py
 """
-# 2026-0923 修改
+# 2026-1224 修改
 
-视频慢速 + 音频加速，单选或全选，进行同步处理
-
- - 因 【视频慢速】处理无法精确到ms，每个片段会存在 几十ms到几百ms 的误差，随着视频时长增长，误差越来越大，为弥补该误差，先执行【视频慢速】处理，再根据真实视频片段时长，执行配音变速处理，当使用 pyrubberband 扩展处理音频时，误差最终可消除为0
-
-- 若同时选中【音频加速】，实际视频和音频变速幅度均为约一半[特例：先判断单独音频加速倍数是否小于1.2，若是，则跳过视频慢速]
-
+视频慢速 + 音频加速 + 视频加速，单选或全选，进行同步处理
 ---
 
 处理之前，会将所有字幕开始和结束时刻设为首尾相连，并将第一条字幕开始时间强制设为0，以便吞并可能存在的开始短片段，方便处理。
 同时将最后一条字幕结束时间设为视频总长
 
-在最终处理完毕后合并音频前，再判断如果第1条配音时长短语第一条视频片段，则音频左侧再补充静音，防止某些类似 第 3秒才开始的音频错误的第0秒开始
+在最终处理完毕后合并音频前，再判断如果第1条配音时长短于第一条视频片段，则音频左侧再补充静音，防止某些类似 第 3秒才开始的音频错误的第0秒开始
+
+
+ - 因 【视频慢速】处理无法精确到ms，每个片段会存在 几十ms到几百ms 的误差，随着视频时长增长，误差越来越大，为弥补该误差，先执行【视频慢速】处理，再根据真实视频片段时长，执行配音变速处理，当使用 pyrubberband 扩展处理音频时，误差最终可消除为0
+
+- 若同时选中【音频加速】，实际视频和音频变速幅度均为约一半[特例：先判断单独音频加速倍数是否小于1.2，若是，则跳过视频慢速]
+
+
+
+---
+
+# 【视频加速特别说明】
+
+[视频加速]：效果不佳，不建议使用
+
+字幕原区间前后可能存在静音区域。例如，字幕5与字幕6之间可能有数百毫秒至数秒的静音。出于以下两点考虑，在同步对齐前，会将字幕5后的静音区间合并给字幕5，导致字幕5的原区间比实际更大：
+
+1. 尽量利用静音区间，以减小配音加速幅度，降低音调变化烈度。
+2. 几十到几百毫秒的极短区间在视频裁切和视频慢速（set=PTS）时极可能失败，且误差较大；大量短片段误差累积，会导致最终实际视频产生极大误差。
+
+因此，在最终同步之前，会让每条字幕吸收其后的空白区间。这就在判断和实际进行视频加速时引发了以下问题：
+
+1. 判断“配音时长 < 原区间时长”就进行视频加速，但这里的原区间时长是吸收静音区间后的；真实原区间可能小于或等于配音时长，自然不应进行加速。
+2. 即便配音时长 < 真实原区间（未吸收静音区间），也应仅对真实原区间片段的视频加速；然而实际上会连同已吸收的静音区间一同加速，显然不合理。例如：配音3秒，真实原区间5秒，静音区间6秒。正确情况下应对5秒的真实原区间加速到3秒，但实际却是将5秒+6秒一起加速到3秒，这显然不合理。
+
+要解决这个问题，就要求每条字幕严格保持原始真实区间，不吸收其后的静音区间。但正如上述所说，这会导致大量极短片段（几十毫秒到几百毫秒），在ffmpeg裁切时极可能出错（一帧本身需要占据数十毫秒）；而且每次裁切都会有数毫秒到数十毫秒的误差，长视频累积下来影响很大，还会严重增加程序复杂性。
+
+
+当前实际采用策略:
+变速倍数按照 未吸收静音前的原始字幕区间计算，然后照此比例得出应加速到的目标时长，例如 配音2s，原始吸收前字幕6s，当前吸收后9s，实际视频加速应为 6s/2s=3x, 9s/3=3s(实际目标时长达到3s)，而非简单 9s加速到2s，以尽量降低加速幅度
 
 """
 
@@ -27,14 +51,13 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 # 引入 soundfile 和 audio 处理
-import numpy as np  # 新增 numpy 用于声道处理
+import numpy as np
 import soundfile as sf
 from pydub import AudioSegment
 
 from videotrans.configure import config
 from videotrans.configure.config import CPU_NUMS, ROOT_DIR, logger, settings, tr
 
-# 尝试导入 pyrubberband
 from videotrans.configure.constants import INSTALL_RUBBERBAND_TIPS
 from videotrans.util import tools
 from videotrans.util.help_misc import read_last_n_lines
@@ -468,6 +491,7 @@ class SpeedRate:
         logger.debug(f'原始视频时长：{self.raw_total_time=}ms')
 
         # 强制第一条字幕开始时间为0
+        self.queue_tts[0]['real_sub_duration']=self.queue_tts[0]['end_time']-self.queue_tts[0]['start_time']
         if self.queue_tts[0]['start_time'] > 0:
             self.audio0_left_pad = self.queue_tts[0]['start_time']
             self.queue_tts[0]['start_time'] = 0
@@ -486,7 +510,9 @@ class SpeedRate:
 
 
         for i, current in enumerate(self.queue_tts):
-            # 将字幕开始时间、结束时间，首尾相连
+            # 将字幕开始时间、结束时间，首尾相连,相连之前先保存原始真实字幕区间长度
+            if "real_sub_duration" not in current:
+                current['real_sub_duration']=current['end_time']-current['start_time']
             if i < len(self.queue_tts) - 1:
                 next_sub = self.queue_tts[i + 1]
                 current['end_time'] = next_sub['start_time']
@@ -572,10 +598,13 @@ class SpeedRate:
                         slow_video_no=f" [仅音频加速可低于 {self.BOTH_MODE_AUDIO_ONLY_THRESHOLD}, 跳过视频慢速处理]"
 
                 mode_log+=f"[配音大于原区间 考虑 配音加速 + 视频慢速]: 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms,目标时长:{video_target}ms,  {slow_video_no}"
-            elif 0 < dubb_duration < source_duration and self.should_video_speedup:
+            elif 0 < dubb_duration < it['real_sub_duration'] and self.should_video_speedup:
+                # 视频加速，需配音小于真实的原字幕区间时长 real_sub_duration
                 video_target = max(
                     dubb_duration,
                     math.ceil(source_duration / self.max_video_speedup_rate),
+                    # 变速倍数按照 未吸收静音前的原始字幕区间计算，然后照此比例得出应加速到的目标时长，例如 配音2s，原始吸收前字幕6s，当前吸收后9s，实际视频加速应为 6s/2s=3x, 9s/3=3s(实际目标时长达到3s)，而非简单 9s加速到2s，以尽量降低加速幅度
+                    math.ceil(source_duration*dubb_duration/it['real_sub_duration'])
                 )
                 speed_factor = source_duration / video_target
                 # Keep the computed value on the same validation path as UI/settings.
@@ -583,8 +612,8 @@ class SpeedRate:
                     speed_factor, max_factor=self.max_video_speedup_rate
                 )
                 mode_log += (
-                    f"[配音小于原区间 考虑 视频加速]: 字幕{i} 可用区间: {source_duration}ms, "
-                    f"配音时长: {dubb_duration}ms, 视频加速 {speed_factor:.2f}x"
+                    f"[配音小于原区间 考虑 视频加速]: 字幕{i} 可用区间: {source_duration}ms, real_sub_duration:{it['real_sub_duration']}ms,"
+                    f"配音时长: {dubb_duration}ms, 目标时长:{video_target}ms, 视频加速 {speed_factor:.2f}x"
                 )
             else:
                 mode_log+=f"[无需变速]: 字幕{i} 可用区间: {source_duration}ms, 配音时长: {dubb_duration}ms,"

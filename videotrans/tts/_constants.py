@@ -57,7 +57,6 @@ SPARK_TTS = 32
 KOKORO_TTS = 33
 FISHTTS = 34
 
-# 不推荐
 # 在线API
 XAI_TTS = 35
 G_TTS = 36
@@ -66,9 +65,8 @@ CAMB_TTS = 38
 
 # 自定义API
 TTS_API = 39
-# 在线API
+
 CLONE_VOICE_TTS = 40
-# 在线API
 LOKUTOR_TTS = 41
 
 # 支持界面中切换不同TTS模型
