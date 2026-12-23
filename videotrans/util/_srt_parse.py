@@ -56,7 +56,8 @@ def cleartext(text: str) -> str:
 
 
 def delete_punc(text):
-    pattern = r'''[,?/;:，。？、：；！!]+|(?<!\d)\.|\.(?!\d)'''
+    # . , : and / between two digits are part of the number: 3.5, 1,000, 10:30, 24/7
+    pattern = r'''[?;，。？、；！!]+|(?<!\d)[.,:：/]|[.,:：/](?!\d)'''
     res = re.sub(pattern, ' ', text)
     return re.sub(r'\s+', ' ', res).strip()
 

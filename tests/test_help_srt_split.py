@@ -144,6 +144,13 @@ class TestDeletePunc:
         assert "Hello" in result
         assert "world" in result
 
+    def test_delete_punc_keeps_numbers(self):
+        from videotrans.util.help_srt import delete_punc
+        assert delete_punc("It costs 1,000 dollars, not 3.5.") == "It costs 1,000 dollars not 3.5"
+        assert delete_punc("Open 24/7, from 10:30: come in!") == "Open 24/7 from 10:30 come in"
+        assert delete_punc("时间：10：30，共1,000人。") == "时间 10：30 共1,000人"
+        assert delete_punc("and/or, 5, 6: yes") == "and or 5 6 yes"
+
 
 class TestSrtStrToListdict:
     def test_valid_srt(self):
