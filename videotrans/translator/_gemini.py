@@ -11,6 +11,16 @@ from google import genai
 from google.genai import types,errors
 
 
+def _srt_block_headers(text: str) -> list[tuple[str, str]]:
+    headers = []
+    for block in re.split(r'\n[^\S\n]*\n', '\n'.join(text.splitlines()).strip()):
+        lines = block.strip().split('\n', 2)
+        if len(lines) != 3 or not lines[0].strip().isdecimal() or not lines[2].strip():
+            return []
+        headers.append((lines[0].strip(), lines[1].strip()))
+    return headers
+
+
 @dataclass(repr=False)
 class Gemini(BaseTrans):
 
@@ -62,11 +72,18 @@ class Gemini(BaseTrans):
                 logger.warning(f'[gemini]请求失败')
                 raise TranslateSrtError(f"[Gemini]result is empty")
 
-            match = re.search(r'<TRANSLATED_TEXT>(.*?)(?:</TRANSLATED_TEXT>|$)',
-                              re.sub(r'<think>(.*?)</think>', '', result.output_text, flags=re.I | re.S), re.S | re.I)
+            text = re.sub(r'<think>(.*?)</think>', '', result.output_text or '', flags=re.I | re.S).strip()
+            match = re.search(r'<TRANSLATED_TEXT>(.*?)(?:</TRANSLATED_TEXT>|$)', text, re.S | re.I)
             if match:
-                return match.group(1)
-            raise TranslateSrtError(f"Gemini result is emtpy:\n{result=}")
+                if match.group(1).strip():
+                    return match.group(1)
+            elif self.aisendsrt:
+                # The SRT parser also accepts prose. Only trust a bare reply when
+                # it preserves every index and timestamp in the requested batch.
+                headers = _srt_block_headers(text)
+                if headers and headers == _srt_block_headers(data):
+                    return text
+            raise TranslateSrtError(f"Gemini result is empty or invalid:\n{result=}")
         except httpx.ConnectTimeout as e:
             raise StopTask(f' {tr("Unable to connect to remote API","Gemini AI")}\n{e}') from e
         except errors.APIError as e:
