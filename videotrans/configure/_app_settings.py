@@ -298,6 +298,9 @@ class AppSettings:
             "compression_ratio_threshold",
             "translation_wait",
             "dubbing_wait",
+            "max_audio_speed_rate",
+            "max_video_pts_rate",
+            "max_video_speedup_rate",
         ]
         int_type = [
             "crf",
@@ -306,9 +309,6 @@ class AppSettings:
             "video_codec",
             "noise_separate_nums",
             "batch_nums",
-            "max_audio_speed_rate",
-            "max_video_pts_rate",
-            "max_video_speedup_rate",
             "min_speech_duration_ms",
             "max_speech_duration_s",
             "min_silence_duration_ms",
