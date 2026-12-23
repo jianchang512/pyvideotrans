@@ -82,8 +82,8 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
         "en": "List available options: providers, languages, models"
     },
     "help_output_dir": {
-        "zh": "输出目录 (默认: 与输入文件同级的 _video_out 目录)",
-        "en": "Output directory (default: _video_out alongside input file)"
+        "zh": "输出目录, vtv 会在其中为每个视频新建子目录 (默认: 软件目录下的 output/<文件名>)",
+        "en": "Output directory, vtv adds a folder for each video (default: output/<file name> in the program folder)"
     },
     "help_log_level": {
         "zh": "日志级别: DEBUG, INFO, WARNING, ERROR (默认: WARNING)",
@@ -136,8 +136,8 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
     "help_is_separate":    {"zh": "分离人声背景声", "en": "Separate vocals and background"},
     "help_recogn2pass":    {"zh": "二次语音识别", "en": "Enable 2-pass recognition"},
     "help_subtitle_type":  {"zh": "字幕类型 (0=无, 1=硬, 2=软, 3=硬双, 4=软双)", "en": "Subtitle type (0=None, 1=Hard, 2=Soft, 3=Hard Dual, 4=Soft Dual)"},
-    "help_clear_cache":    {"zh": "完成后清理缓存 (默认)", "en": "Clear cache after finish (default)"},
-    "help_no_clear_cache": {"zh": "不清理缓存", "en": "Do not clear cache"},
+    "help_clear_cache":    {"zh": "开始前删除该视频已有的结果 (默认)", "en": "Delete the earlier results of this video before starting (default)"},
+    "help_no_clear_cache": {"zh": "保留该视频已有的结果, 并复用其中的字幕", "en": "Keep the earlier results of this video and reuse its subtitles"},
 
     # --- Error messages ---
     "err_missing_task": {
@@ -445,6 +445,9 @@ def build_common_params(args: argparse.Namespace, output_dir: Optional[str] = No
 
     if output_dir:
         _target_dir = str(Path(output_dir).absolute())
+        if args.task == 'vtv':
+            # 视频翻译开始前会清空目标目录，且其中的字幕仅以语言代码命名，因此与界面一致，每个视频使用单独的子目录
+            _target_dir = (Path(_target_dir) / _nospacebasename).as_posix()
     else:
         _target_dir = f'{ROOT_DIR}/output/{_nospacebasename}'
 

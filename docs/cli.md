@@ -66,7 +66,7 @@ uv run cli.py --task <任务类型> --name "<文件路径>" [其他参数]
 |------|------|--------|
 | `--task {stt,tts,sts,vtv}` | **必选** — 任务类型 | — |
 | `--name FILE` | **必选** — 输入文件的绝对路径 | — |
-| `--output-dir DIR` | 输出目录 | `<软件目录>/output/<文件名>/` |
+| `--output-dir DIR` | 输出目录；`vtv` 会在其中为每个视频新建 `<文件名>/` 子目录 | `<软件目录>/output/<文件名>/` |
 | `--list {providers,languages,models}` | 查询可用渠道/语言/模型列表 | — |
 | `--log-level {DEBUG,INFO,WARNING,ERROR}` | 日志级别 | `WARNING` |
 | `-v, --verbose` | 详细输出（等同 `--log-level INFO`） | 否 |
@@ -337,8 +337,8 @@ VTV 模式包含 STT + TTS + STS 的所有参数，加上以下额外参数：
 | `--is_separate` | flag | 否 | 分离人声背景声 |
 | `--recogn2pass` | flag | 否 | 二次语音识别（生成更精准字幕） |
 | `--subtitle_type` | int | `1` | 字幕类型（0=无, 1=硬字幕, 2=软字幕, 3=硬字幕双语, 4=软字幕双语） |
-| `--clear_cache` | flag | 是 | 完成后清理缓存 |
-| `--no-clear-cache` | flag | — | 不清理缓存 |
+| `--clear_cache` | flag | 是 | 开始前删除该视频已有的结果 |
+| `--no-clear-cache` | flag | — | 保留该视频已有的结果，并复用其中的字幕 |
 
 ### 示例
 
@@ -393,6 +393,8 @@ uv run cli.py --task vtv --name "60.mp4" --source_language_code zh-cn --target_l
 ```bash
 uv run cli.py --task vtv --name "60.mp4" --source_language_code zh-cn --target_language_code en --voice_role "en-US-GuyNeural" --output-dir "D:/translated" --no-clear-cache
 ```
+
+> 结果保存在 `D:/translated/60-mp4/` 目录。
 
 **翻译为日文并配音：**
 
