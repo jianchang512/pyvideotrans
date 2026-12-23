@@ -132,7 +132,7 @@ uv run cli.py --task <任务类型> --name "<文件路径>" [其他参数]
 | `--cuda` | flag | 否 | 启用 CUDA GPU 加速 |
 | `--remove_noise` | flag | 否 | 启用降噪 |
 | `--enable_diariz` | flag | 否 | 启用说话人识别 |
-| `--nums_diariz` | int | `-1` | 说话人数量（-1=自动检测） |
+| `--nums_diariz` | int | `0` | 说话人数量，至少为 2（0=不限制） |
 | `--rephrase` | int | `0` | 重新断句（0=默认, 1=LLM 断句） |
 | `--fix_punc` | flag | 否 | 恢复标点符号 |
 

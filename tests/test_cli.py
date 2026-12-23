@@ -399,7 +399,7 @@ class TestBuildSttParams:
             "is_cuda": True,
             "remove_noise": True,
             "enable_diariz": True,
-            "nums_diariz": 3,
+            "nums_diariz": 2,  # the position in the window's list: no limit, 2, 3, ...
             "rephrase": 1,
             "fix_punc": True,
         }
