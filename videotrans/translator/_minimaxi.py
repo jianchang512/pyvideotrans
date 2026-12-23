@@ -17,10 +17,15 @@ class MiniMax(OpenAICampat):
         if not api_url.endswith('/v1'):
             api_url = api_url.strip('/')+"/v1"
         self.api_url=api_url
+        super().__post_init__()
+
         effort=params.get('minimaxi_reasoning_effort')
+        if self.model_name == 'MiniMax-M4':
+            # M4 fixes temperature at 1 and cannot disable thinking.
+            self.temperature = 1.0
+            if effort == 'none':
+                effort = 'low'
         if effort!='default':
             self.reasoning_effort=effort
             self.extra_body={"thinking": {"type": "adaptive" if effort !='none' else "disabled"}}
-
-        super().__post_init__()
 
