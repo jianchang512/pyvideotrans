@@ -71,4 +71,4 @@ Yeah.
 # NOW TRANSLATE
 <INPUT>{batch_input}</INPUT>
 
-Reminder: Start with `<TRANSLATED_TEXT>` and end with `</TRANSLATED_TEXT>`, with one translated SRT block for each input block.
+Reminder: Only output the translated SRT blocks to `<TRANSLATED_TEXT>`, with the same number of blocks as the input

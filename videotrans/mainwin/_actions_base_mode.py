@@ -6,12 +6,12 @@ class WinActionBaseModeMixin:
 
     def set_biaozhun(self):
         self.main.action_biaozhun.setChecked(True)
+        self.main.action_tiquzimu.setChecked(False)
         self.main.splitter.setSizes([self.main.width - 300, 300])
         self.main.app_mode = 'biaozhun'
         self.main.show_tips.setText(
             tr("Customize each configuration to batch video translation. When selecting a single video, you can pause to edit subtitles during processing."))
         self.main.startbtn.setText(tr('kaishichuli'))
-        self.main.action_tiquzimu.setChecked(False)
 
         self.main.copysrt_rawvideo.hide()
 
@@ -55,6 +55,8 @@ class WinActionBaseModeMixin:
         self.main.voice_autorate.show()
         self.main.video_autorate.show()
         self.main.video_speedup.show()
+        self.main.glossary.show()
+        self.main.set_ass.show()
 
         self.main.output_srt_label.hide()
         self.main.output_srt.hide()
@@ -71,11 +73,11 @@ class WinActionBaseModeMixin:
 
     def set_tiquzimu(self):
         self.main.action_tiquzimu.setChecked(True)
+        self.main.action_biaozhun.setChecked(False)
         self.main.splitter.setSizes([self.main.width - 300, 300])
         self.main.app_mode = 'tiqu'
         self.main.show_tips.setText(tr('tiquzimu'))
         self.main.startbtn.setText(tr('kaishitiquhefanyi'))
-        self.main.action_biaozhun.setChecked(False)
 
         self.main.copysrt_rawvideo.show()
 
@@ -121,6 +123,8 @@ class WinActionBaseModeMixin:
 
         self.main.remove_silent_mid.hide()
         self.main.align_sub_audio.hide()
+        self.main.glossary.hide()
+        self.main.set_ass.hide()
 
         self.show_adv_status = True
         self.toggle_adv()

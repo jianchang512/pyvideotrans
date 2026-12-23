@@ -290,6 +290,7 @@ class WinActionCheckMixin:
         self.delete_process()
         self.update_status('ing')
         settings['aisendsrt'] = self.main.aisendsrt.isChecked()
+        settings['proxy'] = self.main.proxy.text().strip()
         settings.save()
 
         self._disabled_button(True)

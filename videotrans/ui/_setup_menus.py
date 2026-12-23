@@ -1,8 +1,7 @@
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from videotrans.configure._i18n import tr
-from videotrans.ui.menu_list import MENU_CFG_TRANS, MENU_CFG_TTS, MENU_CFG_STT, MENU_CFG_TOOLS, MENU_CFG_HELP, \
-    MENU_CFG_PANEL, MENU_CFG_AGG
+from videotrans.ui.menu_list import MENU_CFG_TRANS, MENU_CFG_TTS, MENU_CFG_STT, MENU_CFG_TOOLS, MENU_CFG_HELP, MENU_CFG_PANEL, MENU_CFG_AGG
 from videotrans.util.help_misc import open_url, show_popup
 
 
@@ -12,6 +11,10 @@ def _make_action(ui, obj=None,menu=None,add_hr=True):
     action.setObjectName(k)
     action.setText(title)
     setattr(ui, k, action)
+    if k in ["action_biaozhun","action_tiquzimu"]:
+        action.setCheckable(True)
+        action.setChecked(k=="action_biaozhun")
+
     if _inst is not False:
         if _inst is None:
             from videotrans.winform import get_win
@@ -27,15 +30,10 @@ def _make_action(ui, obj=None,menu=None,add_hr=True):
             menu.addSeparator()
     return action
 
-
-
 def _fill_menu(menu, actions):
     for action in actions:
         menu.addAction(action)
         menu.addSeparator()
-
-
-
 
 def _setup_actions_and_menus(ui, MainWindow):
     ui.menuBar = QtWidgets.QMenuBar()
@@ -61,16 +59,8 @@ def _setup_actions_and_menus(ui, MainWindow):
     ui.toolBar.setMinimumSize(QtCore.QSize(0, 0))
     ui.toolBar.setMaximumSize(QtCore.QSize(16777215, 16777215))
     ui.toolBar.setMovable(True)
-
-    ui.toolBar.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
     ui.toolBar.setFloatable(True)
     ui.toolBar.setObjectName("toolBar")
-    ui.toolBar.setStyleSheet("""
-    QToolBar QToolButton {
-        min-width: 100px; 
-        text-align: center; 
-    }
-""")
     MainWindow.addToolBar(QtCore.Qt.LeftToolBarArea, ui.toolBar)
     # 翻译设置菜单
     for obj in MENU_CFG_TRANS:
@@ -81,10 +71,6 @@ def _setup_actions_and_menus(ui, MainWindow):
     ui.menu_Agg = QtWidgets.QMenu(ui.menu_Key)
     ui.menu_Agg.setObjectName("menu_Agg")
     ui.menu_Agg.setTitle(tr("AI aggregation platform"))
-    # ui.menu_Key.addMenu(ui.menu_Agg)
-    # ui.menu_Agg.menuAction().setIcon(
-    #     ui.menu_Key.style().standardIcon(QtWidgets.QStyle.SP_ArrowRight)
-    # )
 
 
     for obj in MENU_CFG_AGG:
