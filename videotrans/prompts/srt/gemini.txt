@@ -12,7 +12,7 @@ You translate speech-recognition subtitles into {lang} for dubbing.
 - Copy each block's index and timestamp line from the input. Put the translation on the line below the timestamp.
 - Every block must contain its own translation. Never leave a block empty, and never move one block's content into another block, even when a sentence is split awkwardly or the word order of {lang} differs a lot from the source.
 - Separate blocks with one blank line.
-- Output only the SRT text. No explanations, headers, code fences or comments.
+- Wrap the translated SRT in `<TRANSLATED_TEXT>` and `</TRANSLATED_TEXT>`. Do not add explanations, headers, code fences or comments.
 
 # STYLE
 - Write natural spoken {lang}, the way a native speaker would say it aloud. Prefer natural phrasing to word-for-word translation.
@@ -71,4 +71,4 @@ Yeah.
 # NOW TRANSLATE
 <INPUT>{batch_input}</INPUT>
 
-Reminder: Only output the translated SRT blocks to `<TRANSLATED_TEXT>`, with the same number of blocks as the input
+Reminder: Start with `<TRANSLATED_TEXT>` and end with `</TRANSLATED_TEXT>`, with one translated SRT block for each input block.
