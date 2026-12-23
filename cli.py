@@ -109,7 +109,7 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
     "help_cuda":           {"zh": "启用CUDA加速", "en": "Enable CUDA acceleration"},
     "help_remove_noise":   {"zh": "启用降噪", "en": "Enable noise reduction"},
     "help_enable_diariz":  {"zh": "启用说话人识别", "en": "Enable speaker diarization"},
-    "help_nums_diariz":    {"zh": "指定说话人数量", "en": "Number of speakers"},
+    "help_nums_diariz":    {"zh": "说话人数量, 至少为 2 (0=不限制)", "en": "Number of speakers, 2 or more (0=no limit)"},
     "help_rephrase":       {"zh": "重新断句 (0=默认, 1=LLM断句)", "en": "Rephrase (0=default, 1=LLM)"},
     "help_fix_punc":       {"zh": "恢复标点符号", "en": "Restore punctuation"},
 
@@ -471,7 +471,8 @@ def build_stt_params(args: argparse.Namespace) -> dict:
         "is_cuda": cuda_available(args.cuda),
         "remove_noise": args.remove_noise,
         "enable_diariz": args.enable_diariz,
-        "nums_diariz": args.nums_diariz,
+        # 任务使用的是界面下拉框的序号（0=不限制, 1=2人, 2=3人），内部会再加1
+        "nums_diariz": max(args.nums_diariz - 1, 0),
         "rephrase": args.rephrase,
         "fix_punc": args.fix_punc,
     }
