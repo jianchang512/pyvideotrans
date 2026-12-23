@@ -127,7 +127,7 @@ class TaskCfgSTT(TaskCfgBase):
     model_name: str = None  # 模型名字
     shibie_audio: Union[os.PathLike, str] = None  # 转为 pcm_s16le  16k 作为语音识别的音频文件
     remove_noise: bool = False  # 是否移除噪声
-    noise_model: str = None  # 降噪模型
+    noise_model: str = "dpdfnet2.onnx"  # 降噪模型
     enable_diariz: bool = False  # 是否进行说话人识别
     nums_diariz: int = 0  # 说话人数量，0不限制
     speaker_model: str = "built"  # 说话人分离模型
