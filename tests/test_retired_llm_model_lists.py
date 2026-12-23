@@ -2,12 +2,14 @@
 # Google shut down gemini-2.5-pro and gemini-2.5-flash on 2026-12-01 (requests auto-route);
 # Requesty's google/gemini-2.5-flash is the same model
 # Anthropic retired claude-sonnet-4-5 on 2026-11-30; TrustedRouter's anthropic/claude-sonnet-4.5 is the same model
+# Hopscotch marks anthropic/claude-haiku-4-5-20251001 deprecated as of 2026-10-15
 import pytest
 
 from videotrans.configure._default_params import channel_default_params
 from videotrans.configure.constants import (
     CHATGPT_MODELS,
     GEMINI_MODELS,
+    HOPSCOTCH_MODELS,
     REQUESTY_MODELS,
     TRUSTEDROUTER_MODELS,
 )
@@ -28,8 +30,13 @@ from videotrans.configure.constants import (
             ["anthropic/claude-sonnet-4.5"],
             "trustedrouter_model",
         ),
+        (
+            HOPSCOTCH_MODELS,
+            ["anthropic/claude-haiku-4-5-20251001"],
+            "hopscotch_model",
+        ),
     ],
-    ids=["chatgpt", "gemini", "requesty", "trustedrouter"],
+    ids=["chatgpt", "gemini", "requesty", "trustedrouter", "hopscotch"],
 )
 def test_retired_models_are_absent_and_default_is_unchanged(
     models, retired_ids, default_param
@@ -44,3 +51,7 @@ def test_retired_models_are_absent_and_default_is_unchanged(
 
 def test_trustedrouter_offers_replacement_claude_sonnet():
     assert "anthropic/claude-sonnet-5.5" in TRUSTEDROUTER_MODELS.split(",")
+
+
+def test_hopscotch_offers_replacement_model():
+    assert "z-ai/glm-5.3-flash" in HOPSCOTCH_MODELS.split(",")
