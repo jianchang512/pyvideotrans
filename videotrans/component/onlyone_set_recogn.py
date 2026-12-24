@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QSize, QUrl, QThread, Signal, QSettings
@@ -19,10 +20,12 @@ class EditRecognResultDialog(QDialog,DanspMixin):
     def __init__(
             self,
             parent=None,
+            cache_folder=None,#缓存目录
     ):
         super().__init__()
 
         self.parent = parent
+        self.cache_folder = cache_folder
         self.source_sub = app_cfg.onlyone_source_sub
         self.srt_list_dict = []
 
@@ -488,6 +491,7 @@ class EditRecognResultDialog(QDialog,DanspMixin):
         self.stop_countdown()
         self.save_button.setDisabled(True)
         srt_str_list = []
+        kept_rows = []
         for i, data in enumerate(self.display_data):
             start_time = self.table.item(i, 2)
             end_time = self.table.item(i, 3)
@@ -498,9 +502,18 @@ class EditRecognResultDialog(QDialog,DanspMixin):
             text = item.text().strip() if item else data['text'].strip()
             if text:
                 srt_str_list.append(f'{len(srt_str_list)+1}\n{start_raw} --> {end_raw}\n{text}')
+                kept_rows.append(i)
 
         try:
             Path(self.source_sub).write_text("\n\n".join(srt_str_list), encoding="utf-8")
+            # speaker.json 按行记录说话人，需移除已删除行的说话人，否则其后各行会对应到其他行的说话人
+            # 目标文件夹中的 speaker.json 来自带说话人标识的原始字幕，再次处理该视频时会使用，也需更新
+            for folder in (self.cache_folder, Path(self.source_sub).parent):
+                spk_json = Path(f'{folder}/speaker.json')
+                if spk_json.exists():
+                    speakers = json.loads(spk_json.read_text(encoding='utf-8'))
+                    speakers = [speakers[i] for i in kept_rows if i < len(speakers)]
+                    spk_json.write_text(json.dumps(speakers), encoding='utf-8')
         except Exception as e:
             logger.exception(f"Save error: {e}", exc_info=True)
         self._release_media()

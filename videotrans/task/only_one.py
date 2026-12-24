@@ -99,8 +99,8 @@ class Worker(QThread):
 
         if float(settings.get('countdown_sec', 0)) > 0:
             app_cfg.set_countdown(86400)
-            # 等待修改识别出的字幕
-            self._post(text=trk.cfg.source_sub, type='edit_subtitle_source')
+            # 传递过去临时目录，用于更新 speaker.json，等待修改识别出的字幕
+            self._post(text=trk.cfg.cache_folder, type='edit_subtitle_source')
             self._post(tr('The subtitle editing interface is rendering'))
             while app_cfg.task_countdown > 0:
                 time.sleep(1)
