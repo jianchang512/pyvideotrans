@@ -135,7 +135,12 @@ class Audio_Server:
         device_index = 0
         if ":" in device:
             device, device_index = device.split(":", 1)
-
+        max_loaded_models=2
+        try:
+            if  Path(f"{ROOT_DIR}/audio-models-nums.txt").is_file():
+                max_loaded_models=int(Path(f"{ROOT_DIR}/audio-models-nums.txt").read_text())
+        except ValueError:
+            pass
         cfg = {
             "host": "127.0.0.1",
             "port": self.port,
@@ -143,8 +148,8 @@ class Audio_Server:
             "device": int(device_index) if str(device_index).isnumeric() else 0,
             "threads": int(min(max(1, CPU_NUMS), 8)),
             "lazy_load": True,
-            "idle_unload_ms": 120000,
-            "max_loaded_models": 1,
+            "idle_unload_ms": 600000,
+            "max_loaded_models": max_loaded_models,
             "models": [
                 {
                   "id": "nemotron-3-diar",
