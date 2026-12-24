@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 from videotrans.component._danspmixin import DanspMixin
 from videotrans.configure.config import ROOT_DIR, tr, app_cfg, settings, logger
 from videotrans.configure import config
+from videotrans.task._base import BaseTask
 from videotrans.util._srt_parse import ms_to_time_string, get_subtitle_from_srt, read_srt_text
 from videotrans.util.help_misc import show_error
 
@@ -319,11 +320,17 @@ class SpeakerAssignmentDialog(QDialog,DanspMixin):
             speaker_keys = list(self.speakers.keys()) if self.speakers else []
             default_spk = speaker_keys[0] if speaker_keys else ''
             
+            # speaker.json 与原始字幕逐行对应。使用已有的目标字幕时，若原始字幕删除过行，两者行数不同，需按时间轴查找
+            source_subs = self.source_srt_list_dict or []
+            source_index = range(len(self.srt_list_dict))
+            if source_subs:
+                source_index = BaseTask.match_source_sub(source_subs, self.srt_list_dict)
+
             self.display_data = []
-            for i, item in enumerate(self.srt_list_dict):
+            for item, k in zip(self.srt_list_dict, source_index):
                 # Speaker ID
-                if self.speakers and i < len(self.speaker_list_sub):
-                    spk = self.speaker_list_sub[i]
+                if self.speakers and k is not None and k < len(self.speaker_list_sub):
+                    spk = self.speaker_list_sub[k]
                 else:
                     spk = default_spk if self.speakers else ''
                 
@@ -332,7 +339,7 @@ class SpeakerAssignmentDialog(QDialog,DanspMixin):
                     'line': item['line'],
                     'spk': spk,
                     'text': item['text'],
-                    'origin_text': '' if not self.source_srt_list_dict or len(self.source_srt_list_dict)<i+1 else self.source_srt_list_dict[i]['text'],
+                    'origin_text': source_subs[k]['text'] if source_subs and k is not None else '',
                     'startraw': item['startraw'],
                     'endraw': item['endraw'],
                     'start_time': item['start_time'],
