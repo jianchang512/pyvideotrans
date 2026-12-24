@@ -358,7 +358,7 @@ def resegment_for_clone(*, texts, language='en', max_speech_ms=6000, min_speech_
     return srt_output
 
 
-# 不用于克隆，不严格遵循最短时长，允许 min_speech_ms/2 的字幕
+# 不用于克隆，不严格遵循最短时长，允许 min_speech_ms/2 的字幕，与前一字幕间隙大于等于 2000ms 时可更短
 # 最长可能句子: max_speech_ms  + min_speech_ms
 # words_file: 保留字级时间戳数据，用于单视频模式+说话人分离时重新断句
 def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, logs_file=None, no_resegment=False,
@@ -410,13 +410,16 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
 
         # --- 判定是否需要切断 ---
         should_split = False
+        pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
 
-        if future_duration >= (max_speech_ms + _rc) and len(current_chunk) > 0:
+        if pause_ms >= 2000:
+            # 距离前面间隙大于等于 2000ms 时，无视其他规则强制断句
+            should_split = True
+        elif future_duration >= (max_speech_ms + _rc) and len(current_chunk) > 0:
             # 强制切断：如果不切，加上这个词就会直接超时 (确保绝对 <= max_speech_ms)
             should_split = True if not _has_punc(w_text, end_punc | _comma_punc) else False
         else:
             # 弹性切断：在不超时的前提下，寻找标点或明显的语音停顿
-            pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
             current_duration = prev_word_end_ms - chunk_start_ms if prev_word_end_ms else 0
 
             if pause_ms > 0:
@@ -462,7 +465,9 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
 
     # 最后剩余
     if current_chunk:
-        if final_segments and prev_word_end_ms - chunk_start_ms < min_speech_ms/2:
+        # 距离前一字幕间隙大于等于 2000ms 时，短字幕也不合并
+        if (final_segments and prev_word_end_ms - chunk_start_ms < min_speech_ms/2
+                and chunk_start_ms - final_segments[-1]['end'] < 2000):
             final_segments[-1]['text'] += (" " if use_space else '') + _build_text(current_chunk, use_space)
             final_segments[-1]['end'] = prev_word_end_ms
         else:
@@ -482,6 +487,11 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
             continue
 
         if (_merged[-1]['end'] - _merged[-1]['start'] >= max_speech_ms) and is_allow_seg:
+            _merged.append(seg)
+            continue
+
+        # 距离前一字幕间隙大于等于 2000ms 时，短字幕也不合并
+        if seg['start'] - _merged[-1]['end'] >= 2000:
             _merged.append(seg)
             continue
 
