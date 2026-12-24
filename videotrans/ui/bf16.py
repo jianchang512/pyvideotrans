@@ -1,6 +1,8 @@
 from PySide6 import QtWidgets
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QIcon
 
-from videotrans.configure.config import params, settings, tr
+from videotrans.configure.config import params, settings, tr,ROOT_DIR
 from videotrans.configure.constants import BF16_MODELS
 from videotrans.util.help_misc import open_url
 
@@ -8,12 +10,20 @@ from videotrans.util.help_misc import open_url
 class Ui_bf16(QtWidgets.QDialog):
     def __init__(self):
         super().__init__()
+        self.setWindowIcon(QIcon(f"{ROOT_DIR}/videotrans/styles/icon.ico"))
+        self.setupUi()
+
+    def setupUi(self):
         self.setWindowTitle('bf16.ai')
         self.setMinimumWidth(480)
         layout = QtWidgets.QVBoxLayout(self)
+
         docs = QtWidgets.QPushButton('bf16.ai — ' + tr('Help document'))
         docs.clicked.connect(lambda: open_url(url='https://bf16.ai/docs'))
+        docs.setCursor(Qt.PointingHandCursor)
+        docs.setStyleSheet("""background-color:transparent""")
         layout.addWidget(docs)
+
         for text in (
             tr('This channel is added and maintained by', 'BF16 Team'),
             tr('This channel sends subtitles, context and glossary entries to bf16.ai. '
@@ -39,6 +49,9 @@ class Ui_bf16(QtWidgets.QDialog):
         self.save = QtWidgets.QPushButton(tr('Save'))
         self.save.setDefault(True)
         self.test = QtWidgets.QPushButton(tr('Save and test'))
+
+        self.save.setCursor(Qt.PointingHandCursor)
+        self.test.setCursor(Qt.PointingHandCursor)
         buttons.addWidget(self.save)
         buttons.addWidget(self.test)
         layout.addLayout(buttons)
