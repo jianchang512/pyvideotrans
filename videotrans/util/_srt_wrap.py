@@ -21,6 +21,10 @@ def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
     maxlen = max(3, maxlen)
     offset = min(offset, maxlen // 2)
 
+    def can_break_after(pos: int) -> bool:
+        # 3.5 和 1,000 中的 . 和 , 是数字的一部分，不能在此处换行
+        return text[pos] in flag and not re.match(r"\d[.,]\d", text[max(pos - 1, 0):pos + 2])
+
     i = 0
     while i < _len:
         current_text = current_text.lstrip()
@@ -31,7 +35,7 @@ def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
             current_text += text[i]
             i += 1
             continue
-        if maxlen - offset <= len(current_text) <= maxlen and text[i] in flag:
+        if maxlen - offset <= len(current_text) <= maxlen and can_break_after(i):
             current_text += text[i]
             i += 1
             text_lilst.append(current_text)
@@ -41,7 +45,7 @@ def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
         for next_i in range(1, offset + 1):
             if i + next_i >= _len:
                 break
-            if text[i + next_i] in flag:
+            if can_break_after(i + next_i):
                 pos_i = i + next_i + 1
                 current_text += text[i:pos_i]
                 raw_i = pos_i
@@ -53,8 +57,14 @@ def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
             continue
         current_text += text[i]
         if len(current_text) >= maxlen:
-            text_lilst.append(current_text)
-            current_text = ''
+            # 强制换行处位于数字中间时，将整个数字移到下一行
+            number = re.search(r"\d[\d.,]*$", current_text)
+            if number and re.match(r"[.,]?\d", text[i + 1:]):
+                line, current_text = current_text[:number.start()], number.group()
+            else:
+                line, current_text = current_text, ''
+            if line:
+                text_lilst.append(line)
         i += 1
 
     if current_text and len(current_text) < maxlen / 3 and text_lilst:
