@@ -127,6 +127,8 @@ class RecognMixin:
             logger.warning(f'需要说话人分离操作，跳过LLM纠错操作')
         if self.cfg.rephrase and no_diarization:
             self.source_srt_list=self._llmpost(self.source_srt_list)
+            # 后续翻译和配音读取的是字幕文件，因此需保存纠错结果
+            self._save_srt_target(self.source_srt_list, self.cfg.source_sub)
         
         self._recogn_succeed()
         self.signal(text=tr('endtiquzimu'))
