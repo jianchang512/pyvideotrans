@@ -23,6 +23,15 @@ LINES = [
     ("00:00:08,200 --> 00:00:08,700", "Really?", "spk0"),
     ("00:00:09,000 --> 00:00:10,500", "Yes, from my uncle.", "spk1"),
 ]
+TRANSLATION = [
+    "Bienvenido al programa.",
+    "Gracias.",
+    "Eh, bueno...",
+    "¿Cómo empezó todo?",
+    "Con una cámara prestada.",
+    "¿De verdad?",
+    "Sí, de mi tío.",
+]
 
 
 @pytest.fixture
@@ -105,20 +114,48 @@ def _translate(source_sub, cache_folder):
     only_one.Worker.run(worker)
 
 
-@pytest.mark.parametrize("deleted", [(), (3,), (1, 6)], ids=str)
-def test_lines_keep_their_speaker(monkeypatch, tmp_path, recogn_panel, deleted):
-    out, cache = tmp_path / "out", tmp_path / "tmp"
+def _write_srt(path, texts):
+    path.write_text(
+        "\n".join(
+            f"{i}\n{time}\n{text}\n"
+            for i, ((time, _, _), text) in enumerate(zip(LINES, texts), 1)
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _recognized(out, cache):
+    """The files of the recognized subtitles and their speakers"""
     for folder in (out, cache):
         # subtitles imported with speaker tags have a speaker.json in the output
         # folder too, which is used when the video is translated again
         folder.mkdir()
         speakers = json.dumps([speaker for _, _, speaker in LINES])
         (folder / "speaker.json").write_text(speakers, encoding="utf-8")
-    source_sub = out / "en.srt"
-    source_sub.write_text(
-        "\n".join(f"{i}\n{t}\n{text}\n" for i, (t, text, _) in enumerate(LINES, 1)),
-        encoding="utf-8",
+    return _write_srt(out / "en.srt", [text for _, text, _ in LINES])
+
+
+def _voice_panel(monkeypatch, source_sub, target_sub, cache_folder):
+    """What the panel for the voices shows: (translation, speaker, source text)"""
+    from videotrans.component import onlyone_set_role
+
+    monkeypatch.setattr(onlyone_set_role, "QTimer", MagicMock())
+    speakers = json.loads((cache_folder / "speaker.json").read_text(encoding="utf-8"))
+    panel = MagicMock(
+        target_sub=target_sub.as_posix(),
+        source_srt_list_dict=get_subtitle_from_srt(source_sub.as_posix()),
+        speaker_list_sub=speakers,
+        speakers=dict.fromkeys(sorted(set(speakers))),
     )
+    onlyone_set_role.SpeakerAssignmentDialog.load_table(panel)
+    return [(it["text"], it["spk"], it["origin_text"]) for it in panel.display_data]
+
+
+@pytest.mark.parametrize("deleted", [(), (3,), (1, 6)], ids=str)
+def test_lines_keep_their_speaker(monkeypatch, tmp_path, recogn_panel, deleted):
+    out, cache = tmp_path / "out", tmp_path / "tmp"
+    source_sub = _recognized(out, cache)
     _delete_in_panel(monkeypatch, recogn_panel, deleted)
 
     _translate(source_sub, cache)
@@ -129,3 +166,39 @@ def test_lines_keep_their_speaker(monkeypatch, tmp_path, recogn_panel, deleted):
         speakers = json.loads((folder / "speaker.json").read_text(encoding="utf-8"))
         # the next panel gives the first line the first speaker, and so on
         assert list(zip_longest(texts, speakers)) == kept
+
+
+@pytest.mark.parametrize("deleted", [(), (3,), (1, 6)], ids=str)
+def test_lines_already_translated_keep_their_speaker(
+    monkeypatch, tmp_path, recogn_panel, deleted
+):
+    out, cache = tmp_path / "out", tmp_path / "tmp"
+    source_sub = _recognized(out, cache)
+    # imported, or left by an earlier run: it isn't translated again, so it still
+    # has the lines deleted from the recognized subtitles
+    target_sub = _write_srt(out / "es.srt", TRANSLATION)
+    _delete_in_panel(monkeypatch, recogn_panel, deleted)
+
+    _translate(source_sub, cache)
+
+    shown = _voice_panel(monkeypatch, source_sub, target_sub, cache)
+    assert [text for text, _, _ in shown] == TRANSLATION
+    for i, ((_, text, speaker), line) in enumerate(zip(LINES, shown), 1):
+        if i in deleted:
+            assert line[2] == ""
+        else:
+            assert line[1:] == (speaker, text)
+
+
+def test_line_deleted_only_in_the_translation(monkeypatch, tmp_path, recogn_panel):
+    out, cache = tmp_path / "out", tmp_path / "tmp"
+    source_sub = _recognized(out, cache)
+    target_sub = _write_srt(out / "es.srt", TRANSLATION)
+    # the panel for the voices deletes the 3rd line, and the video is run again
+    lines = target_sub.read_text(encoding="utf-8").split("\n\n")
+    target_sub.write_text("\n\n".join(lines[:2] + lines[3:]), encoding="utf-8")
+
+    shown = _voice_panel(monkeypatch, source_sub, target_sub, cache)
+
+    kept = [it for i, it in enumerate(zip(TRANSLATION, LINES), 1) if i != 3]
+    assert shown == [(text, spk, source) for text, (_, source, spk) in kept]
