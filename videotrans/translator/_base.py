@@ -271,5 +271,5 @@ class BaseTrans(BaseCon):
                 context_info+=f'\nNEXT: \n{next_text}\n'
             context_info+='</CONTEXT>'
         prompt=get_prompt(ainame=self.ainame,aisendsrt=self.aisendsrt).replace('{lang}',self.target_code).replace('{lang_prompt}',lang_prompt).replace('{last_prompt}',last_prompt).replace('{batch_input}', f'{text}').replace('{context_info}',context_info)
-        logger.debug(f'_get_prompt:{self.ainame=},{self.aisendsrt=},{self.target_code=},{lang_prompt=},{last_prompt=},{context_info=}')
+        logger.debug(f'_get_prompt:{self.ainame=},{self.aisendsrt=},{self.target_code=}')
         return prompt
