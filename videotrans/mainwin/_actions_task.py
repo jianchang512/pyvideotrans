@@ -299,6 +299,7 @@ class WinActionTaskMixin:
             from videotrans.component.onlyone_set_recogn import EditRecognResultDialog
 
             dialog = EditRecognResultDialog(
+                cache_folder=d['text'],
                 parent=self.main
             )
             if dialog.exec():

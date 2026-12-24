@@ -100,6 +100,7 @@ class _Panel:
             display_data=self.display_data,
             table=self.table,
             speakers={},
+            cache_folder=srt.parent.as_posix(),
             save_button=MagicMock(),
             stop_countdown=lambda: None,
             _release_media=lambda: None,
