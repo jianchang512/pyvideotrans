@@ -12,6 +12,9 @@ from videotrans.configure.config import params, logger, tr, settings
 from videotrans.configure.excepts import SpeechToTextError, NO_RETRY_EXCEPT
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
+# OpenAI 于 2027-02-26 停用这些模型（含带日期的快照，如 gpt-4o-mini-transcribe-2025-12-15），替代模型为 gpt-transcribe
+_RETIRED_MODELS = ("whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe-diarize")
+_SNAPSHOT_SUFFIX = re.compile(r"-\d{4}-\d{2}-\d{2}$")
 def _extra_kwargs(detect_language):
     keys={}
     if detect_language and detect_language.lower() != 'auto':
@@ -28,8 +31,8 @@ class OpenaiAPIRecogn(BaseRecogn):
     def __post_init__(self):
         super().__post_init__()
         self.api_url = params.get('openairecognapi_api', '')
-        # 2027 年 2 月 26 日 后，openai不再支持 whisper-1,gpt-4o-transcribe 以及时间戳功能，统一改为预先vad后分段转录为纯文本
-        if self.model_name in ["whisper-1","gpt-4o-transcribe"]:
+        # 2027 年 2 月 26 日 后，openai不再支持 whisper-1,gpt-4o-transcribe,gpt-4o-mini-transcribe,gpt-4o-transcribe-diarize 以及时间戳功能，统一改为预先vad后分段转录为纯文本
+        if _SNAPSHOT_SUFFIX.sub("", self.model_name or "") in _RETIRED_MODELS:
             self.model_name="gpt-transcribe"
     @retry(retry=retry_if_not_exception_type(NO_RETRY_EXCEPT), stop=(stop_after_attempt(settings.get('retry_nums'))), wait=wait_fixed(5), before=before_log(logger, logging.INFO),after=after_log(logger, logging.INFO))
     def _exec(self) -> Union[List[SrtItem], None]:
