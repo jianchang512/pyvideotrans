@@ -68,6 +68,8 @@ def is_allow_lang(langcode: str = None, tts_type: int = None):
     elif tts_type == LOKUTOR_TTS and _lang2 not in ['en', 'es', 'ca', 'gl', 'eu', 'pt', 'fr', 'it', 'de', 'nl', 'pl',
                                                    'ro', 'ru']:
         is_support=False
+    elif tts_type == ANIWAFFLE_TTS and _lang2 not in ['en', 'ja']:
+        is_support=False
     if not is_support:
         return f"{name} {tr('Dubbing channel')} {tr('may not support')} {tr(langcode)}"
     return True

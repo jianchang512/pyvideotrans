@@ -88,6 +88,7 @@ MENU_CFG_TTS = [
     ("elevenlabs", "ElevenLabs.io", None),
     ("azuretts", tr("AzureAI TTS"), None),
     ("lokutor", "Lokutor TTS", None),
+    ("aniwaffle", "Aniwaffle TTS", None),
 
     # ("audiocpp", "Audio.cpp", None),
     ("gptsovits", "GPT-SoVITS", None),
