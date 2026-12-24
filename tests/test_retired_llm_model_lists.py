@@ -1,3 +1,4 @@
+# OpenAI shuts down gpt-4o, gpt-4o-mini, gpt-4.1 and gpt-4.1-mini on 2027-01-14
 # OpenAI shuts down gpt-5 and gpt-5-mini on 2026-12-11 (deprecations page);
 # Google shut down gemini-2.5-pro and gemini-2.5-flash on 2026-12-01 (requests auto-route);
 # Requesty's google/gemini-2.5-flash is the same model
@@ -10,6 +11,7 @@ from videotrans.configure.constants import (
     CHATGPT_MODELS,
     GEMINI_MODELS,
     HOPSCOTCH_MODELS,
+    LITELLM_MODELS,
     REQUESTY_MODELS,
     TRUSTEDROUTER_MODELS,
 )
@@ -19,6 +21,11 @@ from videotrans.configure.constants import (
     ("models", "retired_ids", "default_param"),
     [
         (CHATGPT_MODELS, ["gpt-5", "gpt-5-mini"], "chatgpt_model"),
+        (
+            LITELLM_MODELS,
+            ["gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini"],
+            "litellm_model",
+        ),
         (
             GEMINI_MODELS,
             ["gemini-2.5-pro", "gemini-2.5-flash"],
@@ -36,7 +43,7 @@ from videotrans.configure.constants import (
             "hopscotch_model",
         ),
     ],
-    ids=["chatgpt", "gemini", "requesty", "trustedrouter", "hopscotch"],
+    ids=["chatgpt", "litellm", "gemini", "requesty", "trustedrouter", "hopscotch"],
 )
 def test_retired_models_are_absent_and_default_is_unchanged(
     models, retired_ids, default_param
@@ -51,6 +58,14 @@ def test_retired_models_are_absent_and_default_is_unchanged(
 
 def test_trustedrouter_offers_replacement_claude_sonnet():
     assert "anthropic/claude-sonnet-5.5" in TRUSTEDROUTER_MODELS.split(",")
+
+
+def test_litellm_offers_replacement_and_uses_it_by_default():
+    entries = LITELLM_MODELS.split(",")
+
+    assert "gpt-6-luna" in entries
+    assert entries[0] == "gpt-6-luna"
+    assert channel_default_params()["litellm_model"] == "gpt-6-luna"
 
 
 def test_hopscotch_offers_replacement_model():
