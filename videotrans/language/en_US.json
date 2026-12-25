@@ -1060,6 +1060,11 @@
   "Local-first, OpenAI-compatible API, one key for open models and Claude, GPT, Gemini": "Local-first, OpenAI-compatible API, one key for open models and Claude, GPT, Gemini",
   "Speech in English, Spanish, Catalan, Galician, Basque, Portuguese, French, Italian, German, Dutch, Polish, Romanian and Russian. Voices F1-F5 are female, M1-M5 male": "Speech in English, Spanish, Catalan, Galician, Basque, Portuguese, French, Italian, German, Dutch, Polish, Romanian and Russian. Voices F1-F5 are female, M1-M5 male",
   "OpenAI-compatible gateway for GPT, Claude and Grok models, with discounted routes and Official API routes": "OpenAI-compatible gateway for GPT, Claude and Grok models, with discounted routes and Official API routes",
+  "Anime-style character voices, English and Japanese. Of the built-in voices, only Kohana, Miharu and Shiho may be used commercially": "Anime-style character voices, English and Japanese. Of the built-in voices, only Kohana, Miharu and Shiho may be used commercially",
+  "The SK is empty or contains characters that are not allowed": "The SK is empty or contains characters that are not allowed",
+  "This line may already have been charged": "This line may already have been charged. Dubbing it again sends a new request",
+  "Cannot save the audio file": "Cannot save {}. Check the disk space and FFmpeg, the log has the details",
+  "No usable voice in the answer": "The answer contains no usable voice. The voice list stays as it was",
   "Get API Key": "Get API Key",
 
 

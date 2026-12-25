@@ -389,6 +389,14 @@ def get_clone_role(set_p=False):
         if set_p: raise
     return False
 
+# {name: voice id}
+def get_aniwaffle_rolelist():
+    return json.loads(Path(f'{ROOT_DIR}/videotrans/voicejson/aniwaffle.json').read_text(encoding='utf-8'))
+
+def save_aniwaffle_rolelist(roles):
+    from . import help_misc
+    help_misc.atomic_write_json(roles, f'{ROOT_DIR}/videotrans/voicejson/aniwaffle.json')
+
 def get_openrouter_role(model_name):
     rolelist=['No']
     d=json.loads(Path(f'{ROOT_DIR}/videotrans/voicejson/openrouter.json').read_text(encoding="utf-8"))
@@ -419,6 +427,9 @@ def role_menu(tts_type, langcode=None) -> List:
 
     if tts_type == tts.LOKUTOR_TTS:
         return ['No'] + constants.LOKUTOR_ROLES.split(',')
+
+    if tts_type == tts.ANIWAFFLE_TTS:
+        return ['No'] + list(get_aniwaffle_rolelist())
 
     if tts_type == tts.XIAOMI_TTS:
         return ['No'] + constants.MITTS_ROLES.split(',')

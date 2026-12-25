@@ -68,6 +68,7 @@ TTS_API = 39
 
 CLONE_VOICE_TTS = 40
 LOKUTOR_TTS = 41
+ANIWAFFLE_TTS = 42
 
 # 支持界面中切换不同TTS模型
 SHOW_MODEL_LIST=[
@@ -138,6 +139,7 @@ TTS_MODEL_PARAMS = {
     SILICONFLOW_API: 'siliconflow_tts_model',
     OPENROUTER_API: 'openrouter_tts_model',
     FISHAUDIOAPI_TTS: 'fishaudio_tts_model',
+    ANIWAFFLE_TTS: 'aniwaffle_tts_model',
 }
 
 # 在设置中还有其他会改变配音效果的参数（如 OpenAI TTS 的提示词、MiniMax 的情绪）的渠道，值为保存这些参数的 params 键，渠道配音时从中读取
@@ -304,6 +306,10 @@ ID_NAME_DICT = {
                                  imp="._lokutor",
                                  key_name="lokutor_key",
                                  win="lokutor"),
+    ANIWAFFLE_TTS: ChannelProvider("Aniwaffle",
+                                   imp="._aniwaffle",
+                                   key_name="aniwaffle_key",
+                                   win="aniwaffle"),
 }
 
 # 强制保持按照每个常量值大小排序
