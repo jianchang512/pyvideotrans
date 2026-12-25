@@ -37,7 +37,7 @@ class HuggingfaceRecogn(BaseRecogn):
         title=f"load {self.model_name}"
         self.signal(text=title)
         logs_file = f'{self.cache_folder}/huggingface-pipeasr-{self.detect_language}-{time.time()}.log'
-        out_json = f'{self.cache_folder}/stt.json'
+        out_json = f'{self.cache_folder}/stt-{time.time()}.json'
         cut_audio_list_file = f'{self.cache_folder}/cut_audio_list_{time.time()}.json'
         Path(cut_audio_list_file).write_text(json.dumps([ asdict(item) for item in self.cut_audio()]),encoding='utf-8')
         device=transformers_device(is_cuda=self.is_cuda)

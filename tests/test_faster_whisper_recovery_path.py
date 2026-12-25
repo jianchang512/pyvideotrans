@@ -1,95 +1,117 @@
-import datetime
+"""Local recognitions run in a worker process, which saves the result in `out_json`."""
+import json
+import time
+import wave
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
-from videotrans.configure.excepts import SttTimeoutError
-from videotrans.recognition import _whisper
-from videotrans.recognition._whisper import FasterAll
+from videotrans import get_class, recognition
+from videotrans.configure.base import BaseCon
+from videotrans.configure.config import app_cfg
+from videotrans.configure.excepts import VideoTransError
+from videotrans.process.signelobj import GlobalProcessManager
+from videotrans.recognition import _funasr
+from videotrans.recognition._base import BaseRecogn
+
+DONE = (True, None)
+OUT_OF_MEMORY = (False, "CUDA failed with error out of memory")
+
+every_local_channel = pytest.mark.parametrize(
+    "channel, model",
+    [
+        pytest.param(recognition.FASTER_WHISPER, "tiny", id="faster-whisper"),
+        pytest.param(recognition.OPENAI_WHISPER, "tiny", id="openai-whisper"),
+        pytest.param(recognition.QWENASR, "0.6B", id="qwen-asr"),
+        pytest.param(recognition.FUNASR_CN, "paraformer-zh", id="funasr"),
+        pytest.param(recognition.MOSS_DIARIZE, None, id="moss"),
+        pytest.param(recognition.HUGGINGFACE_ASR, "openai/whisper-tiny", id="huggingface"),
+        pytest.param(recognition.VIBEVOICE_ASR, None, id="vibevoice"),
+    ],
+)
 
 
-class FrozenDateTime(datetime.datetime):
-    @classmethod
-    def now(cls, tz=None):
-        return cls(2026, 12, 8, 12, 34, 56, tzinfo=tz)
+class Worker:
+    """Stands in for the worker process and for the clock.
+
+    Each run is (seconds it takes, text it saves, what it returns). A process
+    that crashes returns nothing (None), and the program isn't told about it.
+    """
+
+    def __init__(self):
+        self.now = time.time()
+        self.runs = []
+        self.files = []
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+    def submit(self, callback, **kwargs):
+        seconds, self.text, self.answer = self.runs.pop(0)
+        self.end = self.now + seconds
+        self.files.append(kwargs["out_json"])
+        return self
+
+    def done(self):
+        assert self.now < self.end + 300, "waits forever"
+        if self.now < self.end:
+            return False
+        if self.text:
+            Path(self.files[-1]).write_text(json.dumps([{"text": self.text}]), encoding="utf-8")
+        return self.answer is not None
+
+    def result(self, timeout=None):
+        return self.answer
 
 
-def _recognizer(task_uuid):
-    recognizer = FasterAll(detect_language="en", model_name="tiny")
-    recognizer.uuid = task_uuid
-    return recognizer
+@pytest.fixture
+def worker(monkeypatch, tmp_path):
+    with wave.open(str(tmp_path / "audio.wav"), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(16000)
+        f.writeframes(bytes(32000))
+
+    worker = Worker()
+    monkeypatch.setattr(time, "time", lambda: worker.now)
+    monkeypatch.setattr(time, "sleep", worker.sleep)
+    monkeypatch.setattr(GlobalProcessManager, "submit_task_cpu", worker.submit)
+    monkeypatch.setattr(BaseCon, "_signal_of_process", lambda *args: None)
+    monkeypatch.setattr(BaseRecogn, "cut_audio", lambda self: [])
+    monkeypatch.setattr(_funasr, "check_and_down_ms", lambda **kwargs: None)
+    # print progress messages instead of sending them to the GUI
+    monkeypatch.setattr(app_cfg, "exec_mode", "cli")
+    return worker
 
 
-def _patch_faster_dependencies(monkeypatch, tmp_path):
-    monkeypatch.setattr(_whisper, "TEMP_ROOT", str(tmp_path))
-    monkeypatch.setattr(
-        _whisper, "datetime", SimpleNamespace(datetime=FrozenDateTime)
+def _recognize(folder, channel, model):
+    recognizer = get_class(channel, "recognition", recognition.ID_NAME_DICT)(
+        recogn_type=channel,
+        model_name=model,
+        detect_language="zh",
+        audio_file=str(folder / "audio.wav"),
+        cache_folder=folder.as_posix(),
     )
-    monkeypatch.setattr(_whisper, "whisper_device", lambda **kwargs: "cpu")
-    monkeypatch.setattr(FasterAll, "signal", lambda *args, **kwargs: None)
+    return [it["text"] for it in recognizer._exec()]
 
 
-def test_recovery_paths_are_unique_within_same_second(monkeypatch, tmp_path):
-    _patch_faster_dependencies(monkeypatch, tmp_path)
-    recovery_paths = []
+@every_local_channel
+def test_saved_result_is_used_when_the_process_crashes(worker, tmp_path, channel, model):
+    worker.runs = [(10, "Hello", None)]
 
-    def capture_path(self, **kwargs):
-        recovery_paths.append(kwargs["kwargs"]["subtitle_srt"])
-        return []
-
-    monkeypatch.setattr(FasterAll, "_new_process", capture_path)
-
-    _recognizer("video-one")._faster(audio_duration=1000)
-    _recognizer("video-two")._faster(audio_duration=1000)
-    _recognizer(None)._faster(audio_duration=1000)
-
-    assert len(set(recovery_paths)) == 3
-    assert all(Path(path).parent == tmp_path for path in recovery_paths)
-    assert "faster-task-" in Path(recovery_paths[2]).name
+    assert _recognize(tmp_path, channel, model) == ["Hello"]
+    assert worker.now < worker.end + 60
 
 
-def test_timeout_does_not_return_another_tasks_recovery(monkeypatch, tmp_path):
-    _patch_faster_dependencies(monkeypatch, tmp_path)
-    recovery_paths = []
-    calls = 0
+@every_local_channel
+def test_result_of_an_earlier_recognition_is_not_used(worker, tmp_path, channel, model):
+    # The second recognition of a dubbed video, or the same video started again.
+    # 60 seconds are longer than the program waits once a result is saved.
+    worker.runs = [(10, "Hello", DONE), (60, "Hello there", DONE), (10, None, OUT_OF_MEMORY)]
 
-    def write_first_then_timeout(self, **kwargs):
-        nonlocal calls
-        calls += 1
-        recovery_path = Path(kwargs["kwargs"]["subtitle_srt"])
-        recovery_paths.append(recovery_path)
-        if calls == 1:
-            recovery_path.write_text(
-                "1\n00:00:00,000 --> 00:00:01,000\nvideo one\n",
-                encoding="utf-8",
-            )
-            raise SttTimeoutError("first timed out")
-        raise SttTimeoutError("timed out")
-
-    monkeypatch.setattr(FasterAll, "_new_process", write_first_then_timeout)
-
-    subtitles = _recognizer("same-video")._faster(audio_duration=1000)
-    with pytest.raises(SttTimeoutError, match="timed out"):
-        _recognizer("same-video")._faster(audio_duration=1000)
-
-    assert recovery_paths[0] != recovery_paths[1]
-    assert subtitles[0].text == "video one"
-    assert all(not path.exists() for path in recovery_paths)
-
-
-def test_recovery_file_is_removed_after_normal_return(monkeypatch, tmp_path):
-    _patch_faster_dependencies(monkeypatch, tmp_path)
-    recovery_paths = []
-    expected = []
-
-    def write_recovery_then_return(self, **kwargs):
-        recovery_path = Path(kwargs["kwargs"]["subtitle_srt"])
-        recovery_paths.append(recovery_path)
-        recovery_path.write_text("partial output", encoding="utf-8")
-        return expected
-
-    monkeypatch.setattr(FasterAll, "_new_process", write_recovery_then_return)
-
-    assert _recognizer("video-one")._faster(audio_duration=1000) is expected
-    assert not recovery_paths[0].exists()
+    assert _recognize(tmp_path, channel, model) == ["Hello"]
+    assert _recognize(tmp_path, channel, model) == ["Hello there"]
+    with pytest.raises(VideoTransError, match="out of memory"):
+        _recognize(tmp_path, channel, model)
+    # "Stop" doesn't end the process, it can save its result while the next one runs
+    assert len(set(worker.files)) == 3

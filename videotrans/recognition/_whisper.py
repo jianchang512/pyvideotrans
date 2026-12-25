@@ -47,7 +47,7 @@ class FasterAll(BaseRecogn):
         self.signal(text=title)
         # 起一个进程
         logs_file = f'{self.cache_folder}/openai-{self.detect_language}-{time.time()}.log'
-        out_json = f'{self.cache_folder}/stt.json'
+        out_json = f'{self.cache_folder}/stt-{time.time()}.json'
 
         _min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         # 最长片段不得大于25s,并且不得小于 _min_speech
@@ -87,7 +87,7 @@ class FasterAll(BaseRecogn):
         title=f"Model: {self.model_name}"
         self.signal(text=title)
         logs_file = f'{self.cache_folder}/faster-{self.detect_language}-{time.time()}.log'
-        out_json = f'{self.cache_folder}/stt.json'
+        out_json = f'{self.cache_folder}/stt-{time.time()}.json'
         _min_speech = max(int(float(settings.get('min_speech_duration_ms', 1000))), 200)
         # 最长片段不得大于25s,并且不得小于 _min_speech
         _max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
@@ -132,10 +132,8 @@ class FasterAll(BaseRecogn):
             kwargs['recogn2_min_speech'] = max(int(float(settings.get('min_speech_duration_ms2',200))),200)
             if kwargs['recogn2_min_speech']>=kwargs['recogn2_max_speech']:
                 kwargs['recogn2_max_speech']+=200
-        try:
-            from videotrans.process.stt_faster import  faster_whisper
-            self._new_process(callback=faster_whisper,title=title,kwargs=kwargs)
-        finally:
-            if not Path(out_json).exists():
-                raise RuntimeError(tr('recogn result is empty'))
-            return json.loads(Path(out_json).read_text(encoding="utf-8"))
+        from videotrans.process.stt_faster import  faster_whisper
+        self._new_process(callback=faster_whisper,title=title,kwargs=kwargs)
+        if not Path(out_json).exists():
+            raise RuntimeError(tr('recogn result is empty'))
+        return json.loads(Path(out_json).read_text(encoding="utf-8"))
