@@ -33,7 +33,7 @@ class MossRecogn(BaseRecogn):
         if self._exit(): return
 
         logs_file = f'{self.cache_folder}/MOSS-Transcribe-Diarize-{time.time()}.log'
-        out_json = f'{self.cache_folder}/stt.json'
+        out_json = f'{self.cache_folder}/stt-{time.time()}.json'
         title = "MOSS-Transcribe-Diarize"
         cut_audio_list_file=None
         from pydub import AudioSegment

@@ -239,7 +239,7 @@ class BaseCon:
     # 使用新进程执行任务
     def _new_process(self, callback=None, title="",  kwargs=None):
         _st = time.time()
-        from .excepts import VideoTransError,SttTimeoutError
+        from .excepts import VideoTransError
         from concurrent.futures.process import BrokenProcessPool
         from videotrans.process.signelobj import GlobalProcessManager
         kwargs = kwargs or {}
@@ -270,13 +270,14 @@ class BaseCon:
                 if app_cfg.exit_soft:
                     return None
                 # faster-whisper 在工作完成后退出时，偶发可能静默崩溃，主进程无法捕获，导致永久等待
-                # 在退出前预先将识别结果保存到 subtitle_srt 文件中，再返回，此处通过检测文件存在确保崩溃后仍能继续运行
-                if kwargs.get('subtitle_srt') and Path(kwargs.get('subtitle_srt')).exists():
+                # 在退出前预先将识别结果保存到 out_json 文件中，再返回，此处通过检测文件存在确保崩溃后仍能继续运行
+                # 每次识别的 out_json 不可重名，否则会误用之前的识别结果
+                if kwargs.get('out_json') and Path(kwargs.get('out_json')).exists():
                     # 已返回10s仍在循环，子进程可能已崩溃
                     if _timeout>20:
                         status_dict['is_end']=True
-                        logger.warning(f'faster-whisper 已生成字幕超过 {_timeout}s, 仍在循环，子进程可能已崩溃，强制抛出 SttTimeoutError')
-                        raise SttTimeoutError("STT timeout")
+                        logger.warning(f'[{title}] 已生成字幕超过 {_timeout}s, 仍在循环，子进程可能已崩溃，直接使用已保存的识别结果')
+                        return True
                     _timeout+=1
                 time.sleep(1)
             data,err = future.result(timeout=10)

@@ -57,7 +57,7 @@ class QwenasrlocalRecogn(BaseRecogn):
         align_language=("zh","zh-cn","zh-tw","en","ja",'ko','yue','fr','es','es-419','it','de','pt','pt-br','pt-pt','ru')
 
         logs_file = f'{self.cache_folder}/qwen3asrlocal-{time.time()}.log'
-        out_json = f'{self.cache_folder}/stt.json'
+        out_json = f'{self.cache_folder}/stt-{time.time()}.json'
         title = f"Qwen3-ASR {self.model_name}"
         cut_audio_list_file = f'{self.cache_folder}/cut_audio_list_{time.time()}.json'
 

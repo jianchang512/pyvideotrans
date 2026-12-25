@@ -29,7 +29,7 @@ class VibeasrRecogn(BaseRecogn):
         if self._exit(): return
 
         logs_file = f'{self.cache_folder}/vibeasr-{time.time()}.log'
-        out_json = f'{self.cache_folder}/stt.json'
+        out_json = f'{self.cache_folder}/stt-{time.time()}.json'
         title = f"VibeVoice-ASR {self.model_name}"
 
         # 不使用 VibeVoice-ASR 内部自动断句，因中文下会生成十几秒到几十秒的超长断句
