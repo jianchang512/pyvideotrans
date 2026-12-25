@@ -190,8 +190,8 @@ CLOUDGPU_MODELS = "deepseek-v4.1-flash,deepseek-v4-pro,kimi-k3,kimi-k2.6,glm-5.3
 # "StandardCompute" is the routed model; the others are pinned ids from https://api.stdcmpt.com/v1/models (2026-11-09).
 STANDARDCOMPUTE_MODELS = "StandardCompute,deepseek/deepseek-v4.1-flash,deepseek/deepseek-v4-pro,qwen/qwen3.8-flash,z-ai/glm-5.3,moonshotai/kimi-k3,minimax/minimax-m3,google/gemini-3.8-flash,openai/gpt-5.6-luna,anthropic/claude-sonnet-5.5"
 # Public text models: https://router.worldclaw.ai/models (2026-11-09).
-# Vendor-prefixed ids from https://api.martllm.com/v1/models (2026-11-10).
-UBERLLM_MODELS = "deepseek/deepseek-v4.1-flash,deepseek/deepseek-v4-pro,qwen/qwen3.5-flash,openai/gpt-5.4-mini,openai/gpt-5.5,anthropic/claude-haiku-4.5,anthropic/claude-sonnet-4.6,google/gemini-3.8-flash"
+# Vendor-prefixed ids from https://api.martllm.com/v1/models (2026-12-26); MartLLM stopped serving Claude and OpenAI GPT chat models on 2026-12-25.
+UBERLLM_MODELS = "deepseek/deepseek-v4.1-flash,deepseek/deepseek-v4-pro,qwen/qwen3.5-flash,z-ai/glm-5.4,moonshotai/kimi-k3,qwen/qwen3.7-plus,google/gemini-3.8-flash"
 # Vendor-prefixed ids from https://router.requesty.ai/v1/models (2026-11-15), without google/gemini-2.5-flash (shut down 2026-12-01).
 REQUESTY_MODELS = "openai/gpt-5.4-mini,openai/gpt-5.4,anthropic/claude-haiku-4-5,anthropic/claude-sonnet-5,google/gemini-3.5-flash,deepseek/deepseek-chat"
 # Vendor-prefixed ids from https://api.trustedrouter.com/v1/models (2026-11-15); "trustedrouter/auto" is the routed model; anthropic/claude-sonnet-4.5 replaced by anthropic/claude-sonnet-5.5 (retired 2026-11-30, checked 2026-12-13).
