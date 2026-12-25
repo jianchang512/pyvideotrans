@@ -3,8 +3,6 @@
 
 
 def openwin():
-    # from videotrans.winform import set_device_list
-    from videotrans.util.gpus import exists_hard
     from videotrans.util.help_role import get_audiocpp_rolelist,get_openrouter_role
     from videotrans.translator import LANGNAME_DICT
     from videotrans.winform import get_cls
@@ -41,6 +39,7 @@ def openwin():
         winobj.hecheng_importbtn.setDisabled(state)
         winobj.hecheng_language.setDisabled(state)
         winobj.tts_type.setDisabled(state)
+        winobj.tts_model.setDisabled(state)
         winobj.hecheng_role.setDisabled(state)
         winobj.listen_btn.setDisabled(state)
         winobj.hecheng_rate.setDisabled(state)
@@ -51,7 +50,7 @@ def openwin():
         winobj.save_to_srt.setDisabled(state)
         winobj.hecheng_startbtn.setDisabled(state)
         winobj.hecheng_stop.setDisabled(not state)
-        # winobj.device_combo.setDisabled(state)
+
 
     def feed(d):
         nonlocal percent

@@ -10,7 +10,7 @@ from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.config import tr, settings, logger,  app_cfg
 from videotrans.configure.constants import CRISPASR_URL_HF, CRISPASR_LINUX_URL_HF, CRISPASR_MODEL_URL_HF,  CRISPASR_VULKAN_URL_HF, CRISPASR_DARWIN_URL_HF, CRISPASR_MODEL_MAP, CRISPASR_VAD,IS_MAC_INTEL
 from videotrans.configure.excepts import SpeechToTextError, FallbackError
-from videotrans.process._stt_utils import resegment,resegment_for_clone
+from videotrans.process._stt_utils import resegment
 from videotrans.recognition._base import BaseRecogn
 from videotrans.util import help_down
 from videotrans.util.gpus import whisper_device
@@ -205,7 +205,6 @@ class CPPRecogn(BaseRecogn):
 
             if _lang == 'auto':
                 _lang=d.get('result', {}).get('language', d.get("crispasr",{}).get("language","auto"))
-            reseg_fun=resegment_for_clone if self.is_for_clone else resegment
-            return reseg_fun(texts=texts, language=_lang, max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')
+            return resegment(texts=texts, language=_lang, max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')
         except Exception as e:
             raise SpeechToTextError(str(e))

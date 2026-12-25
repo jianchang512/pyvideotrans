@@ -175,7 +175,7 @@ class SpeechToText(BaseTask):
         self._save_srt_target(self.source_srt_list, self.cfg.target_sub)
 
         # 中英恢复标点符号,启用说话人时不恢复，因再次重新断句会丢失已恢复的标点
-        if self.cfg.enable_diariz:
+        if self.cfg.fix_punc == 1 and self.cfg.enable_diariz:
             logger.warning(f'需要说话人分离操作，跳过标点恢复操作')
         if self.cfg.fix_punc == 1 and not self.cfg.enable_diariz:
             try:
@@ -205,7 +205,7 @@ class SpeechToText(BaseTask):
         self.signal(text=Path(self.cfg.target_sub).read_text(encoding='utf-8'), type='replace_subtitle')
 
         # LLM纠错，启用说话人分离时不纠错，因需要再次断句，纠错丢失
-        if self.cfg.enable_diariz:
+        if self.cfg.enable_diariz and self.cfg.rephrase:
             logger.warning(f'需要说话人分离操作，跳过LLM纠错操作')
         if self.cfg.rephrase and not self.cfg.enable_diariz:
             self.source_srt_list = self._llmpost(self.source_srt_list)

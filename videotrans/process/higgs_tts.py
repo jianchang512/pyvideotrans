@@ -77,18 +77,22 @@ def higgs_fun(
                     continue
 
                 text = re.sub(r'[！？]', '。', it['text'])
-                ref, sr = torchaudio.load(wavfile)
-                with torch.inference_mode():
-                    wav = model.generate_speech(
-                        text,
-                        tokenizer,
-                        reference_audio=ref,
-                        reference_sample_rate=sr,
-                        reference_text=ref_text,
-                        temperature=0.7,
-                        top_p=0.95,
-                    )
-                    torchaudio.save(output_filename, wav.unsqueeze(0), model.config.sample_rate)
+                try:
+                    ref, sr = torchaudio.load(wavfile)
+                    with torch.inference_mode():
+                        wav = model.generate_speech(
+                            text,
+                            tokenizer,
+                            reference_audio=ref,
+                            reference_sample_rate=sr,
+                            reference_text=ref_text,
+                            temperature=0.7,
+                            top_p=0.95,
+                        )
+                        torchaudio.save(output_filename, wav.unsqueeze(0), model.config.sample_rate)
+                except Exception as e:
+                    last_error=str(e)
+                    logger.exception(f'配音失败：{it=}\n{e}',exc_info=True)
 
                 if not vail_file(output_filename):
                     err += 1

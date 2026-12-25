@@ -138,16 +138,19 @@ def f5tts_fun(
                     err+=1
                     last_error=msg
                     continue
-
-                f5tts.infer(
-                        ref_file=wavfile,
-                        ref_text=ref_text,
-                        gen_text=it['text'],
-                        file_wave=output_filename,
-                        seed=seed,
-                        remove_silence=False,
-                        speed=speed
-                )
+                try:
+                    f5tts.infer(
+                            ref_file=wavfile,
+                            ref_text=ref_text,
+                            gen_text=it['text'],
+                            file_wave=output_filename,
+                            seed=seed,
+                            remove_silence=False,
+                            speed=speed
+                    )
+                except Exception as e:
+                    last_error=str(e)
+                    logger.exception(f'配音失败：{it=}\n{e}',exc_info=True)
                 if not vail_file(output_filename):
                     err += 1
                     continue

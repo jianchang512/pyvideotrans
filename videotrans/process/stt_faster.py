@@ -32,7 +32,7 @@ def faster_whisper(
         **kw
 ):
     import zhconv
-    from videotrans.process._stt_utils import _write_log,resegment2,resegment,resegment_for_clone
+    from videotrans.process._stt_utils import _write_log,resegment2,resegment
     from faster_whisper import WhisperModel
 
     if detect_language == 'fil':
@@ -158,8 +158,7 @@ def faster_whisper(
             raws = resegment2(texts=texts, language=info.language, max_speech_ms=recogn2_max_speech,
                                min_speech_ms=recogn2_min_speech, logs_file=logs_file)
         else:
-            reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
-            raws = reseg_fun(texts=texts, language=info.language, max_speech_ms=max_speech_ms,min_speech_ms=min_speech_ms, logs_file=logs_file,no_resegment=no_resegment,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
+            raws = resegment(texts=texts, language=info.language, max_speech_ms=max_speech_ms,min_speech_ms=min_speech_ms, logs_file=logs_file,no_resegment=no_resegment,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
             Path(f'{TEMP_ROOT}/detect_language_source_{kw.get("uuid")}.txt').write_text(info.language)
             logger.debug('由字级时间戳重新断句完毕' if not no_resegment else '未重新断句，直接使用 faster-whisper 模型返回句子')
         if not raws:

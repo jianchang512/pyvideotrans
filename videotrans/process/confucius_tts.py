@@ -67,9 +67,13 @@ def confucius_fun(
                     err+=1
                     last_error=msg
                     continue
+                try:
+                    audio = model.generate(it['text'],language ,wavfile, verbose=False)
+                    torchaudio.save(output_filename, audio.cpu(), model.sample_rate)
+                except Exception as e:
+                    last_error=str(e)
+                    logger.exception(f'配音失败：{it=}\n{e}',exc_info=True)
 
-                audio = model.generate(it['text'],language ,wavfile, verbose=False)
-                torchaudio.save(output_filename, audio.cpu(), model.sample_rate)
                 if not vail_file(output_filename):
                     err += 1
                     continue

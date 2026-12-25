@@ -8,7 +8,7 @@ from deepgram.core import ApiError
 
 from videotrans.configure.config import tr,params,settings
 from videotrans.configure.excepts import SpeechToTextError
-from videotrans.process._stt_utils import resegment,resegment_for_clone
+from videotrans.process._stt_utils import resegment
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util._ffmpeg_runner import runffmpeg
@@ -69,5 +69,4 @@ class DeepgramRecogn(BaseRecogn):
             max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
             if max_speech<=min_speech:
                 max_speech=min_speech+1000
-            reseg_fun=resegment_for_clone if self.is_for_clone else resegment
-            return reseg_fun(texts=text_words, language=language, max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')
+            return resegment(texts=text_words, language=language, max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')

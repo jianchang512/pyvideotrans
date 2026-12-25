@@ -178,7 +178,7 @@ class WinActionBaseModeMixin:
         self.main.pitch_rate.setDisabled(type)
         self.main.only_out_mp4.setDisabled(type)
         self.main.recogn2pass.setDisabled(type)
-        self.main.translate_model_name.setDisabled(type)
+
         self.main.btn_get_video.setDisabled(type)
         self.main.btn_save_dir.setDisabled(type)
         self.main.translate_type.setDisabled(type)
@@ -186,9 +186,10 @@ class WinActionBaseModeMixin:
         self.main.source_language.setDisabled(type)
         self.main.target_language.setDisabled(type)
         self.main.tts_type.setDisabled(type)
+        self.main.tts_model.setDisabled(type)
+        self.main.translate_model_name.setDisabled(type)
+        self.main.model_name.setDisabled(True if type or self.main.recogn_type.currentIndex() not in ALLOW_CHANGE_MODEL else False)
 
-        _recogn_type=self.main.recogn_type.currentIndex()
-        self.main.model_name.setDisabled(True if type or _recogn_type not in ALLOW_CHANGE_MODEL else False)
         self.main.subtitle_type.setDisabled(type)
         self.main.is_cuda.setDisabled(type)
         self.main.recogn_type.setDisabled(type)
