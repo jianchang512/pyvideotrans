@@ -61,6 +61,9 @@ class AppCfg:
     onlyone_source_sub: Any = None
     onlyone_source_wav: Any = None
     onlyone_target_sub: Any = None
+    onlyone_cache_folder: Any = None
+    onlyone_target_language: Any = None
+    onlyone_tts_type: Any = None
     onlyone_target_wav: Any = None
     onlyone_novoice_mp4: Any = None
     onlyone_name: Any = None

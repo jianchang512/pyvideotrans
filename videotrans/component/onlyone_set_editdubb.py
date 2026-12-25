@@ -108,14 +108,12 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
     def __init__(
             self,
             novoice_mp4: str = None,
-            language=None,
-            cache_folder: str = None,
             parent=None
     ):
         super().__init__()
         self.parent = parent
-        self.language = language
-        self.cache_folder = cache_folder
+        self.cache_folder = app_cfg.onlyone_cache_folder
+        self.language = app_cfg.onlyone_target_language
         self.novoice_mp4 = novoice_mp4
         self._video_end_ms = -1
         self._audio_playing = False
@@ -123,7 +121,7 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
 
         # 任务
         self.task=None
-        queue_tts_file = Path(f'{cache_folder}/queue_tts.json')
+        queue_tts_file = Path(f'{self.cache_folder}/queue_tts.json')
         if queue_tts_file.exists():
             try:
                 self.queue_tts = json.loads(queue_tts_file.read_text(encoding='utf-8',errors="ignore"))
@@ -677,7 +675,6 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
                 return
 
             item['start_time'] = new_start
-            item['start_time_source'] = new_start
             item['startraw'] = self._ms_to_fmt(new_start)
 
         elif mode == 'end':

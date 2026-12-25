@@ -47,8 +47,6 @@ class Worker(QThread):
 
         self.uuid = self.file['uuid']
         trk = TransCreate(cfg=TaskCfgVTT(**self.cfg | self.file))
-        # 仅单视频允许根据选项进行说话人分离
-        trk.do_diarize = True
         # 原始语言字幕文件
         if vail_file(app_cfg.onlyone_importsrtfile):
             Path(trk.cfg.source_sub).parent.mkdir(parents=True, exist_ok=True)
@@ -63,6 +61,9 @@ class Worker(QThread):
             except shutil.SameFileError:
                 pass
 
+        app_cfg.onlyone_cache_folder = trk.cfg.cache_folder
+        app_cfg.onlyone_target_language = trk.cfg.target_language_code
+        app_cfg.onlyone_tts_type = trk.cfg.tts_type
         app_cfg.onlyone_source_sub = trk.cfg.source_sub
         app_cfg.onlyone_source_wav = trk.cfg.source_wav
         app_cfg.onlyone_target_sub = trk.cfg.target_sub
@@ -99,9 +100,8 @@ class Worker(QThread):
 
         if float(settings.get('countdown_sec', 0)) > 0:
             app_cfg.set_countdown(86400)
-            # 传递过去临时目录，用于更新 speaker.json，等待修改识别出的字幕
-            self._post(text=trk.cfg.cache_folder, type='edit_subtitle_source')
-            self._post(tr('The subtitle editing interface is rendering'))
+            # 等待修改识别出的字幕
+            self._post(text="edit_subtitle_source", type='edit_subtitle_source')
             while app_cfg.task_countdown > 0:
                 time.sleep(1)
                 app_cfg.set_countdown(app_cfg.task_countdown - 1)
@@ -124,10 +124,9 @@ class Worker(QThread):
             try:
                 if float(settings.get('countdown_sec', 0)) > 0:
                     app_cfg.set_countdown(86400)
-                    # 传递过去临时目录，用于获取 speaker.json，等待修改待配音的字幕
-                    self._post(text=f'{trk.cfg.cache_folder}<|>{trk.cfg.target_language_code}<|>{trk.cfg.tts_type}',
-                               type="edit_subtitle_target")
-                    self._post(tr('The subtitle editing interface is rendering'))
+
+                    self._post(text='edit_subtitle_target', type="edit_subtitle_target")
+
                     while app_cfg.task_countdown > 0:
                         if self._exit(): return
                         time.sleep(1)
@@ -155,8 +154,8 @@ class Worker(QThread):
                     app_cfg.set_countdown(86400)
 
                     # 等待修改配音结果或重新配音
-                    self._post(text=f"{trk.cfg.cache_folder}<|>{trk.cfg.target_language_code}", type='edit_dubbing')
-                    self._post(text=tr('The subtitle editing interface is rendering'))
+                    self._post(text="edit_dubbing", type='edit_dubbing')
+
                     while app_cfg.task_countdown > 0:
                         if self._exit(): return
                         time.sleep(1)
@@ -195,7 +194,7 @@ class Worker(QThread):
                 ])
 
                 # 等待修改二次识别出的字幕
-                self._post(text=f'{trk.cfg.target_sub}', type="edit_recogn2_subtitle")
+                self._post(text="edit_recogn2_subtitle", type="edit_recogn2_subtitle")
                 while app_cfg.task_countdown > 0:
                     if self._exit(): return
                     time.sleep(1)

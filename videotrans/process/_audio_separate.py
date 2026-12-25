@@ -99,11 +99,14 @@ def vocal_bgm(*, input_file, vocal_file, instr_file, logs_file=None, uvr_model="
 def _use_audiocpp(*,uvr_model, input_file, vocal_file, instr_file,logs_file=None,device_name="cpu"):
     # 如果 audio_cpp
     from videotrans.util.help_down import down_file_from_hf
-    _URL=AUDIO_CPP_MELBAND
-    model_file=f'{ROOT_DIR}/models/mel-band-roformer-q8_0.gguf'
+
     if uvr_model=='bs_roformer':
         model_file=f'{ROOT_DIR}/models/bs-roformer-ep368-q8_0.gguf'
         _URL=AUDIO_CPP_BS
+    else:
+        # elif uvr_model=='mel_band_roformer':
+        model_file=f'{ROOT_DIR}/models/mel-band-roformer-q8_0.gguf'
+        _URL=AUDIO_CPP_MELBAND
     # 下载 分离 模型
     if not Path(model_file).exists():
         _write_log(logs_file,"downloading models...")

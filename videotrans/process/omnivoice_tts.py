@@ -72,14 +72,19 @@ def omnivoice_fun(
                     continue
                 if not wavfile:
                     ref_text=None
-                wav = model.generate(
-                    text=it['text'],
-                    ref_audio=wavfile,
-                    ref_text=ref_text,
-                    speed=speed,
-                    language=language
-                )
-                sf.write(output_filename, wav[0], 24000)
+                try:
+                    wav = model.generate(
+                        text=it['text'],
+                        ref_audio=wavfile,
+                        ref_text=ref_text,
+                        speed=speed,
+                        language=language
+                    )
+                    sf.write(output_filename, wav[0], 24000)
+                except Exception as e:
+                    last_error=str(e)
+                    logger.exception(f'配音失败：{it=}\n{e}',exc_info=True)
+
                 if not vail_file(output_filename):
                     err += 1
                     continue

@@ -92,8 +92,8 @@ class RecognMixin:
         self._save_srt_target(raw_subtitles, self.cfg.source_sub)
         self.source_srt_list = raw_subtitles
         # 恢复标点，需要说话人分离时不执行该操作
-        no_diarization = not self.should_dubbing or not self.do_diarize or not self.cfg.enable_diariz or self.max_speakers == 1
-        if not no_diarization:
+        no_diarization = not self.should_dubbing or not self.cfg.enable_diariz or self.max_speakers == 1
+        if self.cfg.fix_punc==1 and not no_diarization:
             logger.warning(f'需要说话人分离操作，跳过标点恢复操作')
         if self.cfg.fix_punc==1 and no_diarization:
             try:
@@ -123,7 +123,7 @@ class RecognMixin:
 
 
         # LLM纠错
-        if not no_diarization:
+        if self.cfg.rephrase and not no_diarization:
             logger.warning(f'需要说话人分离操作，跳过LLM纠错操作')
         if self.cfg.rephrase and no_diarization:
             self.source_srt_list=self._llmpost(self.source_srt_list)
@@ -237,11 +237,13 @@ class RecognMixin:
         logger.debug(f'语音克隆模式下，所用参考音频为:{vocal}')
         def _cutaudio_from_vocal(it):
             try:
-                logger.debug(f"裁切对应片段为参考音频：{it['startraw']}->{it['endraw']}\n当前{it=}")
+                startraw=it.get('source_startraw',it['startraw'])
+                endraw=it.get('source_endraw',it['endraw'])
+                logger.debug(f"裁切对应片段为参考音频：{startraw}->{endraw}, ref_text={it['ref_text']}")
                 cut_from_audio(
                     audio_file=vocal,
-                    ss=it['startraw'],
-                    to=it['endraw'],
+                    ss=startraw,
+                    to=endraw,
                     out_file=it['ref_wav']
                 )
             except Exception as e:
@@ -250,7 +252,7 @@ class RecognMixin:
         all_task = []
         with ThreadPoolExecutor(max_workers=min(8, len(self.queue_tts), CPU_NUMS)) as pool:
             for item in self.queue_tts:
-                if item.get('ref_wav'):
+                if item.get('ref_wav') and not Path(item.get("ref_wav")).exists():
                     all_task.append(pool.submit(_cutaudio_from_vocal, item))
             if len(all_task) > 0:
                 _ = [i.result() for i in all_task]

@@ -280,11 +280,8 @@ class WinActionTaskMixin:
             self.edit_action='edit_dubbing'
             from videotrans.component.onlyone_set_editdubb import EditDubbingResultDialog
 
-            cache_folder, language = d['text'].split('<|>')
             dialog = EditDubbingResultDialog(
                 novoice_mp4=app_cfg.onlyone_novoice_mp4,
-                language=language,
-                cache_folder=cache_folder,
                 parent=self.main
             )
             
@@ -299,7 +296,6 @@ class WinActionTaskMixin:
             from videotrans.component.onlyone_set_recogn import EditRecognResultDialog
 
             dialog = EditRecognResultDialog(
-                cache_folder=d['text'],
                 parent=self.main
             )
             if dialog.exec():
@@ -324,12 +320,8 @@ class WinActionTaskMixin:
         if d['type'] == 'edit_subtitle_target':
             self.edit_action='edit_subtitle_target'
             from videotrans.component.onlyone_set_role import SpeakerAssignmentDialog
-            cache_folder, target_language, tts_type = d['text'].split('<|>')
             dialog = SpeakerAssignmentDialog(
-                target_language=target_language,
                 all_voices=self.main.current_rolelist,
-                cache_folder=cache_folder,
-                tts_type=int(tts_type),
                 parent=self.main
             )
             if dialog.exec():

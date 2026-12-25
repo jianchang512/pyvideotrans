@@ -1,4 +1,5 @@
 import copy,os
+import json
 import re
 import shutil
 import time
@@ -9,6 +10,7 @@ from videotrans.configure.config import tr, app_cfg, settings, params, logger
 from videotrans.configure.excepts import DubbingSrtError, StopTask
 from videotrans.tts import run as run_tts, SUPPORT_CLONE, AUDIOCPP_TTS, INDEX_TTS, TTS_MODEL_PARAMS, TTS_STYLE_PARAMS
 from videotrans.tts._index_emotion import emotion_cache_suffix, version_cache_suffix
+from videotrans.util._ffmpeg_audio import cut_from_audio
 from videotrans.util.help_misc import get_md5, vail_file
 from videotrans.util.help_srt import get_subtitle_from_srt, delete_punc, delete_ellipsis
 
@@ -66,6 +68,14 @@ class DubbingMixin:
         # 提示词、情绪等设置也会改变配音效果，缓存键需包含渠道配音时读取的这些设置，否则修改后仍会用上之前的配音
         # 没有此类设置的渠道缓存键不变，已有的缓存仍可使用
         _style = ''.join(f"-{params.get(k)}" for k in TTS_STYLE_PARAMS.get(self.cfg.tts_type, []))
+
+        # {spk:{ref_wav:"",ref_text:""}}
+        speaker_to_ref={}
+        # [spk1,spk2,...]
+        spk_list=[]
+        if voice_role=='clone':
+            # clone 模式下首先为每个说话人创建一个缺省参考音频，时长 3-10s
+            speaker_to_ref,spk_list=self._assign_ref_forspk(source_subs)
         for i, it in enumerate(subs):
             if it['end_time'] < it['start_time'] or not it['text'].strip():
                 continue
@@ -89,7 +99,8 @@ class DubbingMixin:
 
             _key = get_md5(f"{self.cfg.target_language_code}-{it['text']}-{voice}-{rate}-{self.cfg.volume}-{self.cfg.pitch}-{self.cfg.tts_type}-{settings.get('remove_dubb_silence', True)}-{settings.get('remove_dubb_all_silence', True)}-{settings.get('remove_dubb_silence_level', 'default')}-{settings.get('dubbing_normalize',False)}{_clone}{_model}{_line_style}")
 
-            source = source_subs[source_index[i]] if source_index[i] is not None else None
+            source_i=source_index[i]
+            source = source_subs[source_i] if source_i is not None else None
             tmp_dict = {
                 "text": it['text'],
                 "line": it['line'],
@@ -97,11 +108,11 @@ class DubbingMixin:
                 "end_time": it['end_time'],
                 "startraw": it['startraw'],
                 "endraw": it['endraw'],
+                "source_startraw": source['startraw'] if source else it['startraw'],
+                "source_endraw": source['endraw'] if source else it['endraw'],
                 "ref_text": source['text'] if source else '',
-                "start_time_source": source['start_time'] if source else it['start_time'],
-                "end_time_source": source['end_time'] if source else it['end_time'],
                 # 对应的原始字幕，嵌入双语字幕时据此取原文
-                "source_index": source_index[i],
+                "source_index": source_i,
                 "role": voice,
                 "rate": rate,
                 "volume": self.cfg.volume,
@@ -113,9 +124,29 @@ class DubbingMixin:
             if vail_file(_dubbing_cache):
                 # 直接使用缓存
                 shutil.copy2(_dubbing_cache,tmp_dict['filename'])
-            if is_clone:
-                tmp_dict['ref_wav'] = f"{self.cfg.cache_folder}/clone-{i}.wav"
-                tmp_dict['ref_language'] = _lang
+            tmp_dict['ref_language'] = _lang
+            if not is_clone:
+                queue_tts.append(tmp_dict)
+                continue
+            duration=source['end_time']-source['start_time']
+            tmp_dict['ref_wav'] =f"{self.cfg.cache_folder}/clone-{i}.wav"
+            # 大于2s的视为有效参考音频，直接使用
+            # 某些克隆渠道可能会克隆情绪，因此优先使用原始参考音频
+            if duration>=2000:
+                queue_tts.append(tmp_dict)
+                continue
+
+            # 存在说话人，并且当前时长小于2s，尝试获取说话人对应的缺省参考音频和文本
+            spk=spk_list[source_i] if spk_list and len(spk_list)>source_i else None
+            _ref=speaker_to_ref.get(spk,{}) if spk and speaker_to_ref else None
+
+            if _ref and _ref.get("ref_wav"):
+                logger.debug(f'[字幕{i}] clone 时，对应原始区间时长{duration}ms, 需取说话人 [{spk}] 缺省参考音频: {_ref=}')
+                tmp_dict['ref_wav'] =_ref.get("ref_wav")
+                tmp_dict['ref_text'] =_ref.get("ref_text")
+            else:
+                logger.warning(f'当前[字幕{i}]时长{duration}ms，说话人[{spk}]没有缺省参考音频，使用原始参考音频，过短，克隆大概率失败')
+
             queue_tts.append(tmp_dict)
 
         self.queue_tts = queue_tts
@@ -151,3 +182,64 @@ class DubbingMixin:
                     shutil.copy2(it['filename'], os.path.normpath(name))
         
         self._save_srt_target(self.queue_tts, self.cfg.target_sub)
+
+    def _assign_ref_forspk(self,source_subs):
+        """
+        为每个说话人分配一个缺省参考音频，遍历说话人数据，取该说话人对应的字幕数据，将遇到的第一个时长在 3-10/2-10 之间的片段作为参考音频
+
+        在配音clone时，若对应时长小于1.5s，则使用该说话人对应的缺省参考音频
+
+        Args:
+            source_subs: 原始字幕数据
+
+        Returns:
+            {spk:{ref_wav:,ref_text:}},[spk1,spk2,...]
+
+        """
+        spk_file=Path(f'{self.cfg.cache_folder}/speaker.json')
+        if not spk_file.exists():
+            return {},[]
+        spk_to_ref={}
+        spk_list=json.loads(spk_file.read_text(encoding="utf-8"))
+        vocal = self.cfg.source_wav
+        if self.clone_ref and Path(self.clone_ref).exists():
+            vocal=self.clone_ref
+        # 第一遍取 3s-10s 的，
+        # 第二遍对不满足的再选 2-10s
+        for j in range(2):
+            if j==1 and len(spk_to_ref)==len(set(spk_list)):
+                break
+            for i,spk in enumerate(spk_list):
+                if i>len(source_subs)-1:
+                    break
+                if spk in spk_to_ref:
+                    continue
+                sub=source_subs[i]
+                duration=sub['end_time']-sub['start_time']
+                _ms=3000 if j==0 else 2000
+                if  not sub["text"].strip() or duration<_ms or duration>10000:
+                    continue
+                ref_wav,ref_text=self._cut_spk_ref(vocal,spk,sub)
+                if ref_wav:
+                    spk_to_ref[spk]={"ref_wav":ref_wav,"ref_text":ref_text}
+
+        logger.debug(f'说话人缺省数据:{spk_to_ref=}')
+        return spk_to_ref,spk_list
+
+    def _cut_spk_ref(self,vocal,spk,source_sub):
+        try:
+            # 文件名不使用 spk 值，避免自定义的复杂spk名称
+            ref_wav=f'{self.cfg.cache_folder}/spk-default-{source_sub["start_time"]}-{source_sub["end_time"]}.wav'
+            logger.debug(f"为说话人 {spk} 裁切参考音频[{(source_sub['end_time']-source_sub['start_time'])/1000}s]：{source_sub['startraw']}->{source_sub['endraw']},text={source_sub['text']}")
+            cut_from_audio(
+                audio_file=vocal,
+                ss=source_sub['startraw'],
+                to=source_sub['endraw'],
+                out_file=ref_wav
+            )
+            return ref_wav,source_sub["text"]
+        except Exception as e:
+            logger.exception(f'说话人{spk}裁切参考音频失败:{source_sub=},{e}', exc_info=True)
+        return None,None
+
+

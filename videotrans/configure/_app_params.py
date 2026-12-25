@@ -112,7 +112,7 @@ class AppParams:
             "clear_cache": True, # 是否清理已生成
             "uvr_model": "spleeter",
             "noise_model": "dpdfnet2.onnx",
-            "speaker_model": "built",
+            "speaker_model": "nemotron-3-diarization",
 
             "is_cuda": True,#默认
 

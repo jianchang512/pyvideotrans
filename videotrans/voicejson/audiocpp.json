@@ -147,6 +147,16 @@
     "is_language": true,
     "is_seed": true
   },
+  "kitten_tts2": {
+    "type": "clon",
+    "file": " KittenTTS2-GGUF/kitten-tts2-20261021-q8_0.gguf",
+    "url": "/audio-cpp/audio.cpp-gguf/resolve/main/KittenTTS2-GGUF/kitten-tts2-20261021-q8_0.gguf?download=true",
+	"support_languages":["auto", "en", "ar", "zh", "fr", "de", "hi", "it", "pt", "ru", "es", "nl", "id", "ja", "ko", "pl", "tr"],
+    "is_reference_text": true,
+    "is_language": false,
+    "is_seed": true
+  },
+
   "moss_tts_local": {
     "type": "clon",
     "file": "MOSS-TTS-Local-v1.5-GGUF/moss-tts-local-v1.5-q8_0.gguf",

@@ -4,6 +4,8 @@ from typing import List, Dict, Any
 from pathlib import Path
 from ._utils import _write_log
 
+# 距离前面字幕结束超过该ms，强制断句，无视所有规则
+FORCE_SPLIT_MS=2000
 no_space_langs = {'zh', "zh-cn", "zh-tw", 'ja', 'th', 'yue', 'ko', 'km'}
 # 强标点
 end_punc = set('.?!。？！\n')
@@ -192,177 +194,11 @@ def resegment2(*,texts: List[Dict[str, Any]], language: str, max_speech_ms: int,
 
 
 # 针对模型返回的字级时间戳数据，根据静音和标点重新断句 no_resegment: 如果存在不重新断句 no_resegment.txt ,则直接返回模型切分好的句子
-"""
-用于克隆语音，严格限制最短时长>=min_speech_ms，减少克隆出错
-最长可能句子: max_speech_ms  + min_speech_ms
-"""
-def resegment_for_clone(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, logs_file=None,
-                        no_resegment=False, words_file=None) -> List:
-    if not texts: return []
-    _write_log(logs_file, json.dumps({"type": "logs", "text": f'Resegment:start'}))
-    all_words = _get_words(texts)
-    if words_file:
-        Path(words_file).write_text(json.dumps(all_words, indent=4, ensure_ascii=False))
-    # 某些特殊情况下，whisper返回数据中存在 text 但 words 为空，即不存在字级时间戳
-    if not all_words or no_resegment:
-        return _nowords(texts)
 
-    # 最长可能句子: max_speech_ms  + min_speech_ms
-    # 最短句子: min_speech_ms
-    # 极限长句可能达到:  max_speech_ms + 2000  + min_speech_ms(末尾不足时并入前面字幕)
-    # 超过 max_speech_ms + _rc ，强制分割
-    _rc = min(int(max_speech_ms * 0.3), 2000)
-    # 东方中日韩等语言通常无需空格，其他字母系语言需空格
-    use_space = language.lower() not in no_space_langs
-    _comma_punc = set(list(comma_punc))
-    # 中日韩等将空格作为弱标点
-    if not use_space:
-        _comma_punc.add(" ")
-
-    final_segments = []
-    srt_output = []
-    current_chunk = []
-    chunk_start_ms = None
-    prev_word_end_ms = None
-    prev_word_text = ""
-    _mid_duration = (max_speech_ms + _rc) // 2
-
-    _len = len(all_words)
-    for w_idx, w in enumerate(all_words):
-        _c_percent = w_idx / _len
-        _write_log(logs_file, json.dumps({"type": "logs", "text": f'Resegment:{_c_percent:.2f}%'}))
-        w_text = w.get('word', '')
-        if not w_text.strip():
-            continue
-
-        w_start_ms = float(w.get('start', 0)) * 1000
-        w_end_ms = float(w.get('end', 0)) * 1000
-
-        if chunk_start_ms is None:
-            chunk_start_ms = w_start_ms
-
-        # 预测：如果把当前词加入，当前子句的时长会是多少？
-        future_duration = w_end_ms - chunk_start_ms
-
-        # --- 判定是否需要切断 ---
-        should_split = False
-        pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
-
-        # 距离前面间隙大于等于 2000ms 时，无视其他规则强制断句
-        if pause_ms >= 2000:
-            should_split = True
-        # 强制切断：如果不切，加上这个词就会直接超时 (确保绝对 <= max_speech_ms)
-        elif future_duration >= (max_speech_ms + _rc) and len(current_chunk) > 0:
-            should_split = True if not _has_punc(w_text, end_punc | _comma_punc) else False
-        else:
-            # 弹性切断：在不超时的前提下，寻找标点或明显的语音停顿
-            current_duration = prev_word_end_ms - chunk_start_ms if prev_word_end_ms else 0
-
-            if pause_ms > 0 and current_duration >= min_speech_ms:
-                # 遇到强标点结束
-                if _has_punc(prev_word_text, end_punc):
-                    should_split = True
-                # 遇到明显的长静音停顿 (>= 400ms)
-                elif pause_ms >= 400:
-                    should_split = True
-                # 遇到短停顿 (>= 100ms) 且伴随逗号等弱标点
-                elif _has_punc(prev_word_text, _comma_punc) and pause_ms >= 100:
-                    should_split = True
-                # 为了防止有些长句既没标点也没大停顿，如果时长已经过半，遇到标点， 也切
-                elif current_duration >= _mid_duration and _has_punc(prev_word_text, _comma_punc):
-                    should_split = True
-                # 当前时长已大于最大的 0.9
-                elif current_duration > max_speech_ms * 0.9:
-                    should_split = True
-
-            # 仍未找到断句，再次弱化判断，可能 pause_ms 是0，但存在标点，也切
-            if not should_split and current_duration >= min_speech_ms and _has_punc(prev_word_text,
-                                                                                    end_punc | _comma_punc):
-                should_split = True
-            # 上个结尾是小数或数字，当前开头是数字，不断句
-            if should_split and _continues_number(prev_word_text, w_text):
-                should_split = False
-        if should_split:
-            # 结算当前子句
-            _tmp = {
-                'text': _build_text(current_chunk, use_space),
-                'start': chunk_start_ms,
-                'end': prev_word_end_ms
-            }
-            final_segments.append(_tmp)
-            # 将当前词作为下一个新子句的开头
-            current_chunk = [w_text]
-            chunk_start_ms = w_start_ms
-        else:
-            # 不切断，把词吸纳进当前子句
-            current_chunk.append(w_text)
-
-        prev_word_end_ms = w_end_ms
-        prev_word_text = w_text
-
-    # 最后剩余
-    if current_chunk:
-        # 距离前一字幕间隙大于等于 2000ms 时，短字幕也不合并
-        if (final_segments and prev_word_end_ms - chunk_start_ms < min_speech_ms
-                and chunk_start_ms - final_segments[-1]['end'] < 2000):
-            final_segments[-1]['text'] += (" " if use_space else '') + _build_text(current_chunk, use_space)
-            final_segments[-1]['end'] = prev_word_end_ms
-        else:
-            final_segments.append({
-                'text': _build_text(current_chunk, use_space),
-                'start': chunk_start_ms,
-                'end': prev_word_end_ms
-            })
-
-    _merged = []
-    _len = len(final_segments)
-    for idx, seg in enumerate(final_segments):
-        # 第一个直接 append 或 当前大于最小，直接 append
-        if not _merged or seg['end'] - seg['start'] >= min_speech_ms:
-            _merged.append(seg)
-            continue
-
-        # _merged的最后一个超长时，并且当前不是final_segments最后一个时，直接插入
-        if _merged[-1]['end'] - _merged[-1]['start'] >= max_speech_ms and idx < _len - 1:
-            _merged.append(seg)
-            continue
-
-        # 距离前一字幕间隙大于等于 2000ms 时，短字幕也不合并
-        if seg['start'] - _merged[-1]['end'] >= 2000:
-            _merged.append(seg)
-            continue
-
-        # 其他情况合并进前面
-        _merged[-1]['text'] += (' ' if use_space else '') + seg['text']
-        _merged[-1]['end'] = seg['end']
-
-    for idx, seg in enumerate(_merged):
-        text = seg['text'].replace(origin_end, ' ')
-        if not text.strip(): continue
-
-        start_ms = int(seg['start'])
-        end_ms = int(seg['end'])
-        start_raw = format_srt_time(start_ms)
-        end_raw = format_srt_time(end_ms)
-        print(f'regsegment:{(end_ms - start_ms) / 1000.0}s')
-        srt_output.append({
-            "line": idx + 1,
-            "text": text,
-            "start_time": start_ms,
-            "end_time": end_ms,
-            "startraw": start_raw,
-            "endraw": end_raw,
-            "time": f"{start_raw} --> {end_raw}"
-        })
-    _write_log(logs_file, json.dumps({"type": "logs", "text": f'Resegment:ended'}))
-    return srt_output
-
-
-# 不用于克隆，不严格遵循最短时长，允许 min_speech_ms/2 的字幕
+# 不严格遵循最短时长，允许 >= min_speech_ms/2 的字幕
 # 最长可能句子: max_speech_ms  + min_speech_ms
 # words_file: 保留字级时间戳数据，用于单视频模式+说话人分离时重新断句
-def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, logs_file=None, no_resegment=False,
-              words_file=None) -> List:
+def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, logs_file=None, no_resegment=False, words_file=None) -> List:
     if not texts: return []
     _write_log(logs_file, json.dumps({"type": "logs", "text": f'Resegment:start'}))
     all_words = _get_words(texts)
@@ -410,13 +246,14 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
 
         # --- 判定是否需要切断 ---
         should_split = False
-
-        if future_duration >= (max_speech_ms + _rc) and len(current_chunk) > 0:
+        # 弹性切断：在不超时的前提下，寻找标点或明显的语音停顿
+        pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
+        if pause_ms>=FORCE_SPLIT_MS:
+            should_split=True
+        elif future_duration >= (max_speech_ms + _rc):
             # 强制切断：如果不切，加上这个词就会直接超时 (确保绝对 <= max_speech_ms)
             should_split = True if not _has_punc(w_text, end_punc | _comma_punc) else False
         else:
-            # 弹性切断：在不超时的前提下，寻找标点或明显的语音停顿
-            pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
             current_duration = prev_word_end_ms - chunk_start_ms if prev_word_end_ms else 0
 
             if pause_ms > 0:
@@ -462,7 +299,7 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
 
     # 最后剩余
     if current_chunk:
-        if final_segments and prev_word_end_ms - chunk_start_ms < min_speech_ms/2:
+        if final_segments and (prev_word_end_ms - chunk_start_ms < min_speech_ms/2) and (chunk_start_ms-final_segments[-1]['end'] < FORCE_SPLIT_MS):
             final_segments[-1]['text'] += (" " if use_space else '') + _build_text(current_chunk, use_space)
             final_segments[-1]['end'] = prev_word_end_ms
         else:
@@ -476,7 +313,7 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
     _len = len(final_segments)
     for idx, seg in enumerate(final_segments):
         # 第一个直接 append 或 当前大于最小/2，直接 append
-        is_allow_seg=seg['end'] - seg['start']>= min_speech_ms/2
+        is_allow_seg=seg['end'] - seg['start'] >= min_speech_ms/2
         if not _merged or  is_allow_seg:
             _merged.append(seg)
             continue
@@ -484,6 +321,11 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
         if (_merged[-1]['end'] - _merged[-1]['start'] >= max_speech_ms) and is_allow_seg:
             _merged.append(seg)
             continue
+
+        if seg['start']-_merged[-1]['end'] >= FORCE_SPLIT_MS:
+            _merged.append(seg)
+            continue
+
 
         # 其他情况合并进前面
         _merged[-1]['text'] += (' ' if use_space else '') + seg['text']
@@ -553,15 +395,17 @@ def resegment_for_spk(*, all_words=None, language='en', max_speech_ms=6000, min_
         # --- 判定是否需要切断 ---
         should_split = False
 
+        # 弹性切断：在不超时的前提下，寻找标点或明显的语音停顿
+        pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
         if last_spk and w.get("speaker") != last_spk:
             # 说话人不同，无论长短强制断句
             should_split = True
-        elif future_duration >= (max_speech_ms + _rc) and len(current_chunk) > 0:
+        elif pause_ms>=FORCE_SPLIT_MS:
+            should_split=True
+        elif future_duration >= (max_speech_ms + _rc):
             # 强制切断：如果不切，加上这个词就会直接超时 (确保绝对 <= max_speech_ms)
             should_split = True if not _has_punc(w_text, end_punc | _comma_punc) else False
         else:
-            # 弹性切断：在不超时的前提下，寻找标点或明显的语音停顿
-            pause_ms = w_start_ms - prev_word_end_ms if prev_word_end_ms is not None else 0
             current_duration = prev_word_end_ms - chunk_start_ms if prev_word_end_ms else 0
 
             if pause_ms > 0:
@@ -608,17 +452,45 @@ def resegment_for_spk(*, all_words=None, language='en', max_speech_ms=6000, min_
         prev_word_end_ms = w_end_ms
         prev_word_text = w_text
 
+
     # 最后剩余
     if current_chunk:
         final_segments.append({
-            'text': _build_text(current_chunk, use_space),
-            'start': chunk_start_ms,
-            'end': prev_word_end_ms,
-            'spk': last_spk
+                'text': _build_text(current_chunk, use_space),
+                'start': chunk_start_ms,
+                'end': prev_word_end_ms,
+                'spk':all_words[-1].get("speaker") or last_spk
         })
+
+    _merged = []
+    _len = len(final_segments)
+    for idx, seg in enumerate(final_segments):
+        # 第一个直接 append 或 当前大于最小，直接 append
+        if not _merged or seg['end'] - seg['start'] >= min_speech_ms:
+            _merged.append(seg)
+            continue
+
+        # _merged的最后一个超长时，并且当前不是final_segments最后一个时，直接插入
+        if _merged[-1]['end'] - _merged[-1]['start'] >= max_speech_ms and idx < _len - 1:
+            _merged.append(seg)
+            continue
+
+        # 距离前一字幕间隙大于等于 2000ms 时，短字幕也不合并
+        if seg['start'] - _merged[-1]['end'] >= FORCE_SPLIT_MS:
+            _merged.append(seg)
+            continue
+        if seg.get('spk')!=_merged[-1].get('spk'):
+            _merged.append(seg)
+            continue
+
+        # 其他情况合并进前面
+        _merged[-1]['text'] += (' ' if use_space else '') + seg['text']
+        _merged[-1]['end'] = seg['end']
+
+
     _srts = []
     _spks = []
-    for idx, seg in enumerate(final_segments):
+    for idx, seg in enumerate(_merged):
         text = seg['text'].replace(origin_end, ' ')
         if not text.strip(): continue
         start_raw = format_srt_time(int(seg['start']))

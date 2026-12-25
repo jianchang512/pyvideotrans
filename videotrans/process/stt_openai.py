@@ -26,7 +26,7 @@ def openai_whisper(
         **kw
 ):
     import whisper,zhconv
-    from videotrans.process._stt_utils import _write_log, resegment,resegment_for_clone
+    from videotrans.process._stt_utils import _write_log, resegment
     device= kw.get("device_name")
 
     if not Path(f'{ROOT_DIR}/models/{model_name}.pt').exists():
@@ -83,8 +83,7 @@ def openai_whisper(
         logger.debug(f'openai-whisper模式下，传递完整音频由模型{model_name} 输出字级时间戳')
         if not texts:
             return False, tr("No speech was detected")
-        reseg_fun=resegment_for_clone if kw.get("is_for_clone") else resegment
-        raws = reseg_fun(texts=texts, language=segments['language'], max_speech_ms=max_speech_ms,min_speech_ms=min_speech_ms, logs_file=logs_file,no_resegment=no_resegment,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
+        raws = resegment(texts=texts, language=segments['language'], max_speech_ms=max_speech_ms,min_speech_ms=min_speech_ms, logs_file=logs_file,no_resegment=no_resegment,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
         if not raws:
             logger.error(f'重新断句失败，原始结果:{texts=}')
             return False,tr("No speech was detected")+f"\n{texts[:2]=}"

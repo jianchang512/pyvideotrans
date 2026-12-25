@@ -16,7 +16,7 @@ from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.config import params,settings,logger
 from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_VAD_URL,AUDIOCPP_RETURN_TIMESTAMP,IS_MAC_INTEL
 from videotrans.configure.excepts import SpeechToTextError
-from videotrans.process._stt_utils import resegment,resegment_for_clone
+from videotrans.process._stt_utils import resegment
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util.gpus import cpp_device
@@ -201,5 +201,4 @@ class AudiocppRecogn(BaseRecogn):
         if max_speech<=min_speech:
             max_speech=min_speech+1000
 
-        reseg_fun=resegment_for_clone if self.is_for_clone else resegment
-        return reseg_fun(texts=texts, language=langcode or "en", max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')
+        return resegment(texts=texts, language=langcode or "en", max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')

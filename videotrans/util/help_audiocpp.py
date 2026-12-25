@@ -1,9 +1,5 @@
 import shutil
 
-from videotrans.configure._i18n import tr
-from videotrans.configure._paths import IPC_STATUS_FILE
-from videotrans.configure.config import app_cfg, CPU_NUMS
-
 import json
 import os
 import platform
@@ -18,9 +14,9 @@ from typing import Any, Dict, Optional
 
 import requests
 
-from videotrans import logger
+
+from videotrans.configure.config import app_cfg, CPU_NUMS,ROOT_DIR,IPC_STATUS_FILE,tr,logger
 from videotrans.configure import config
-from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.constants import AUDIOCPP_ASR_MODELS,AUDIOCPP_RETURN_TIMESTAMP,IS_MAC_INTEL
 from videotrans.util.help_misc import make_executable
 from videotrans.util.help_role import get_audiocpp_rolelist

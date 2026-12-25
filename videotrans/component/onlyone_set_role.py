@@ -26,19 +26,16 @@ class SpeakerAssignmentDialog(QDialog,DanspMixin):
     def __init__(
             self,
             parent=None,
-            target_language="en",#翻译目标语言代码
             all_voices: Optional[List[str]] = None,#所有角色列表
-            cache_folder=None,#缓存目录
-            tts_type=0#当前配音渠道ID
     ):
         super().__init__()
         self.parent = parent
         self.target_sub = app_cfg.onlyone_target_sub
         self.source_srtstring = None
         self.source_srt_list_dict = None
-        self.cache_folder = cache_folder
-        self.target_language = target_language
-        self.tts_type = tts_type
+        self.cache_folder = app_cfg.onlyone_cache_folder
+        self.target_language = app_cfg.onlyone_target_language
+        self.tts_type = app_cfg.onlyone_tts_type
         self._target_end_ms = -1
 
         if app_cfg.onlyone_source_sub:
@@ -790,7 +787,6 @@ class SpeakerAssignmentDialog(QDialog,DanspMixin):
         app_cfg.line_roles = {}
         srt_str_list = []
 
-
         for row, data in enumerate(self.display_data):
             # 获取当前文本（从表格中获取最新值）
             start_time = self.table.item(row, 5)
@@ -801,7 +797,8 @@ class SpeakerAssignmentDialog(QDialog,DanspMixin):
 
             text_item = self.table.item(row, 8)
             text = text_item.text().strip() if text_item else data['text'].strip()
-            if not text:continue
+            if not text:
+                continue
 
             line_num = len(srt_str_list) + 1
             srt_str_list.append(f'{line_num}\n{start_raw} --> {end_raw}\n{text}')

@@ -81,13 +81,22 @@ def qwen3tts_fun(
                 role = it.get('role')
                 _write_log(logs_file, json.dumps({"type": "logs", "text": f'Qwen3-TTS {i + 1}/{_len} {role}'}))
                 if role in CUSTOM_VOICE and CUSTOM_OBJ:
-                    wavs, sr = CUSTOM_OBJ.generate_custom_voice(
-                        text=text,
-                        language=language,
-                        speaker=role,
-                        instruct=prompt
-                    )
-                    sf.write(output_filename, wavs[0], sr)
+                    try:
+                        wavs, sr = CUSTOM_OBJ.generate_custom_voice(
+                            text=text,
+                            language=language,
+                            speaker=role,
+                            instruct=prompt
+                        )
+                        sf.write(output_filename, wavs[0], sr)
+                    except Exception as e:
+                        last_error=str(e)
+                        logger.exception(f'配音失败：{it=}\n{e}',exc_info=True)
+
+                    if not vail_file(output_filename):
+                        err += 1
+                        continue
+
                     ok += 1
                     # 重新配音时主进程不再转换，需与克隆音色一样在此转为最终配音文件
                     if is_redubb:
@@ -97,6 +106,7 @@ def qwen3tts_fun(
                     err += 1
                     last_error = 'load model failed: not BASE_OBJ'
                     continue
+
                 if role == 'clone':
                     wavfile = it.get('ref_wav', '')
                     ref_text = it.get('ref_text', '')
@@ -121,8 +131,17 @@ def qwen3tts_fun(
                     kw['x_vector_only_mode'] = True
                 else:
                     kw['ref_text'] = ref_text
-                wavs, sr = BASE_OBJ.generate_voice_clone(**kw)
-                sf.write(output_filename, wavs[0], sr)
+                try:
+                    wavs, sr = BASE_OBJ.generate_voice_clone(**kw)
+                    sf.write(output_filename, wavs[0], sr)
+                except Exception as e:
+                    last_error=str(e)
+                    logger.exception(f'配音失败：{it=}\n{e}',exc_info=True)
+
+                if not vail_file(output_filename):
+                    err += 1
+                    continue
+
                 ok += 1
                 if is_redubb:
                     convert_to_wav(output_filename, it['filename'])
