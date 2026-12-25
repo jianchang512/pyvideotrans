@@ -486,6 +486,15 @@ _default["atlara"] = {
     "atlara_max_token": 16384,
 }
 
+from videotrans.configure.constants import FLUENCE_MODELS
+
+_default["fluence"] = {
+    # inference.fluence.cloud
+    "fluence_key": "",
+    "fluence_model": FLUENCE_MODELS.split(',')[0],
+    "fluence_max_token": 16384,
+}
+
 _default["lokutor"] = {
     # lokutor.com tts
     "lokutor_key": "",
