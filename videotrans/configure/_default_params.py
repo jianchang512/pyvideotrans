@@ -7,6 +7,7 @@ from typing import Dict, Any
 from videotrans.configure.constants import (
     GEMINI_TTS_MODELS,
     BF16_MODELS,
+    ANIWAFFLE_TTS_MODELS,
     XIAOMI_TTS_MODELS, ELEVENLABS_TTS_MODELS,
     MINIMAXI_TTS_MODELS,
     SILICONFLOW_TTS_MODELS, OPENROUTER_TTS_MODELS, OPENAIRECOGNAPI_MODELS,
@@ -488,6 +489,12 @@ _default["atlara"] = {
 _default["lokutor"] = {
     # lokutor.com tts
     "lokutor_key": "",
+}
+
+_default["aniwaffle"] = {
+    # aniwaffle.com tts
+    "aniwaffle_key": "",
+    "aniwaffle_tts_model": ANIWAFFLE_TTS_MODELS.split(',')[0],
 }
 
 _default["infer"] = {

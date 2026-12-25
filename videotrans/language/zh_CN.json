@@ -1058,6 +1058,11 @@
   "Local-first, OpenAI-compatible API, one key for open models and Claude, GPT, Gemini": "本地优先、兼容 OpenAI 的 API，一个密钥即可调用开源模型以及 Claude、GPT、Gemini",
   "Speech in English, Spanish, Catalan, Galician, Basque, Portuguese, French, Italian, German, Dutch, Polish, Romanian and Russian. Voices F1-F5 are female, M1-M5 male": "支持英语、西班牙语、加泰罗尼亚语、加利西亚语、巴斯克语、葡萄牙语、法语、意大利语、德语、荷兰语、波兰语、罗马尼亚语和俄语配音。角色 F1-F5 为女声，M1-M5 为男声",
   "OpenAI-compatible gateway for GPT, Claude and Grok models, with discounted routes and Official API routes": "兼容 OpenAI 的网关，可调用 GPT、Claude 和 Grok 模型，提供折扣线路和官方 API 线路",
+  "Anime-style character voices, English and Japanese. Of the built-in voices, only Kohana, Miharu and Shiho may be used commercially": "动漫风格角色音色，支持英语和日语。内置音色中只有 Kohana、Miharu、Shiho 可商用",
+  "The SK is empty or contains characters that are not allowed": "SK 为空或包含不允许的字符",
+  "This line may already have been charged": "该行可能已计费，重新配音会发送新的请求",
+  "Cannot save the audio file": "无法保存 {}，请检查磁盘空间和 FFmpeg，详情见日志",
+  "No usable voice in the answer": "返回结果中没有可用的声音，声音列表保持不变",
   "Get API Key": "获取 API Key",
 
     "common_head": "通用设置",
