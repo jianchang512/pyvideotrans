@@ -43,14 +43,14 @@ class GPTSoVITS(BaseTTS):
                 data['prompt_text'] = data_item.get('ref_text').strip()
                 data['prompt_language'] = data_item.get('ref_language','')
                 data['refer_wav_path'] = ref_wav
-                ref_wav_audio=AudioSegment.from_file(ref_wav,format="wav")
-                ms_ref=len(ref_wav_audio)
-                if ms_ref>9990:#大于10s截断
-                    logger.warning(f'参考音频大于10s，需截断:{ref_wav=}')
-                    ref_wav_audio[:9990].export(ref_wav,format="wav")
-                elif ms_ref<3000:#大于3s合法
-                    logger.warning(f'参考音频小于3s，无法克隆，跳过:{ref_wav=}')
-                    return tr('the reference audio duration is less than 3 seconds')
+                # ref_wav_audio=AudioSegment.from_file(ref_wav,format="wav")
+                # ms_ref=len(ref_wav_audio)
+                # if ms_ref>9990:#大于10s截断
+                #     logger.warning(f'参考音频大于10s，需截断:{ref_wav=}')
+                #     ref_wav_audio[:9990].export(ref_wav,format="wav")
+                # elif ms_ref<3000:#大于3s合法
+                #     logger.warning(f'参考音频小于3s，无法克隆，跳过:{ref_wav=}')
+                #     return tr('the reference audio duration is less than 3 seconds')
             else:
                 return 'No reference audio available for voice cloning'+f"\n{self.api_url=}"
                 
@@ -79,17 +79,17 @@ class GPTSoVITS(BaseTTS):
         # 克隆声音
         try:
             response = requests.post(f"{self.api_url}", json=data,  timeout=3600,proxies={"https":"","http":""})
+            if response.ok:
+                # 如果是WAV音频流，获取原始音频数据
+                with open(data_item['filename'] + ".wav", 'wb') as f:
+                    f.write(response.content)
+                time.sleep(1)
+                self.convert_to_wav(data_item['filename'] + ".wav", data_item['filename'])
+            else:
+                error_data=response.text+f"\n{self.api_url=}"
+                logger.error(f'GPT-SoVITS {ref_wav=}\n返回错误:{error_data=}\n')
+                return error_data
         except requests.exceptions.ConnectionError as e:
-            if "Failed to establish a new connection" in str(e):
-                raise StopTask(f"[GPT-SoVITS] {tr('This channel needs deployed and started before available')}\n[https://pyvideotrans.com/gptsovits]") from e
-        
-        if response.ok:
-            # 如果是WAV音频流，获取原始音频数据
-            with open(data_item['filename'] + ".wav", 'wb') as f:
-                f.write(response.content)
-            time.sleep(1)
-            self.convert_to_wav(data_item['filename'] + ".wav", data_item['filename'])
-        else:
-            error_data=response.text+f"\n{self.api_url=}"
-            logger.error(f'GPT-SoVITS {ref_wav=}\n返回错误:{error_data=}\n')
-            return error_data
+            raise StopTask(f"[GPT-SoVITS] {tr('This channel needs deployed and started before available')}\n[https://pyvideotrans.com/gptsovits]") from e
+
+

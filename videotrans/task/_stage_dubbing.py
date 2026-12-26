@@ -14,6 +14,8 @@ from videotrans.util._ffmpeg_audio import cut_from_audio
 from videotrans.util.help_misc import get_md5, vail_file
 from videotrans.util.help_srt import get_subtitle_from_srt, delete_punc, delete_ellipsis
 
+# 大于该毫秒 作为有效参考音频，小于则尝试获取对应说话人的缺省参考音频
+_MIN_CLONE_DEFAULT_MS=2000
 
 class DubbingMixin:
 
@@ -130,13 +132,14 @@ class DubbingMixin:
                 continue
             duration=source['end_time']-source['start_time']
             tmp_dict['ref_wav'] =f"{self.cfg.cache_folder}/clone-{i}.wav"
-            # 大于2s的视为有效参考音频，直接使用
+            # 大于 _MIN_CLONE_DEFAULT_MS 的视为有效参考音频，直接使用
             # 某些克隆渠道可能会克隆情绪，因此优先使用原始参考音频
-            if duration>=2000:
+            # >3s是克隆安全时长，1-3s仍有较大可能失败
+            if duration>_MIN_CLONE_DEFAULT_MS:
                 queue_tts.append(tmp_dict)
                 continue
 
-            # 存在说话人，并且当前时长小于2s，尝试获取说话人对应的缺省参考音频和文本
+            # 存在说话人，并且当前时长小于 _MIN_CLONE_DEFAULT_MS ，尝试获取说话人对应的缺省参考音频和文本
             spk=spk_list[source_i] if spk_list and len(spk_list)>source_i else None
             _ref=speaker_to_ref.get(spk,{}) if spk and speaker_to_ref else None
 

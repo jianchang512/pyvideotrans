@@ -27,7 +27,7 @@ from videotrans.util.help_down import check_and_down_hf
 # 2. 核心逻辑线程
 # ==========================================
 
-def ms_to_srt_time(seconds):
+def s_to_srt_time(seconds):
     if seconds is None:
         return "00:00:00,000"
     td = datetime.timedelta(seconds=seconds)
@@ -56,8 +56,9 @@ class AlignmentWorker(QThread):
 
     def run(self):
         try:
+            import unicodedata
             self.log_signal.emit(tr("status_loading_model", self.model_name, self.device))
-            check_and_down_hf(self.model_name,FASTER_MODELS_DICT[self.model_name],self.local_dir,callback=self._progress_callback)
+            check_and_down_hf(self.model_name, FASTER_MODELS_DICT[self.model_name], self.local_dir, callback=self._progress_callback)
             from faster_whisper import WhisperModel
 
             try:
@@ -70,54 +71,69 @@ class AlignmentWorker(QThread):
                     raise e
 
             self.log_signal.emit(tr("status_transcribing"))
-            tempfile=f'{config.TEMP_DIR}/textmatching-{time.time()}.wav'
+            tempfile = f'{config.TEMP_DIR}/textmatching-{time.time()}.wav'
             try:
-                conver_to_16k(self.audio_path,tempfile)
+                conver_to_16k(self.audio_path, tempfile)
                 segments, info = model.transcribe(
-                      tempfile,
-                      vad_filter=True,
-                      condition_on_previous_text=False,
-                      word_timestamps=True,
-                      language=self.language,
-                      temperature=0.0,
-                      initial_prompt=settings.get(f'initial_prompt_{self.language.replace("-","_")}') if self.language and self.language != 'auto' else None,
+                    tempfile,
+                    vad_filter=True,
+                    condition_on_previous_text=False,
+                    word_timestamps=True,
+                    language=self.language,
+                    temperature=0.0,
+                    initial_prompt=settings.get(f'initial_prompt_{self.language.replace("-", "_")}') if self.language and self.language != 'auto' else None,
                     beam_size=int(settings.get('beam_size', 5)),
                     best_of=int(settings.get('best_of', 5)),
                     repetition_penalty=float(settings.get('repetition_penalty', 1.0)),
                     compression_ratio_threshold=float(settings.get('compression_ratio_threshold', 2.2)),
-                    )
+                )
             finally:
                 Path(tempfile).unlink(missing_ok=True)
+
+            # ---------- 1. 收集 whisper 字符级时间戳 ----------
             whisper_chars = []
             seg_count = 0
-            text_list=[]
             for segment in segments:
-                text_list.append(segment.text)
                 seg_count += 1
                 if seg_count % 5 == 0:
                     self.log_signal.emit(tr("status_processing_seg", seg_count))
-
                 self.log_signal.emit(segment.text)
+                if not segment.words:
+                    continue
                 for word in segment.words:
                     w_text = word.word.strip()
-                    if not w_text: continue
+                    if not w_text:
+                        continue
                     duration = word.end - word.start
                     char_duration = duration / len(w_text)
                     for i, char in enumerate(w_text):
                         whisper_chars.append({
                             'char': char,
                             'start': word.start + (i * char_duration),
-                            'end': word.start + ((i + 1) * char_duration)
+                            'end': word.start + ((i + 1) * char_duration),
                         })
 
             self.log_signal.emit(tr("status_extracted", len(whisper_chars)))
 
-            target_chars_map = []
-            punctuations = {'，', '。', '？', '！', '；', '：', ',', '.', '?', '!', ';', ':'}
-            comparison_target = []
+            # ---------- 2. 字符分类与规范化 ----------
+            def _is_punc_or_space(ch):
+                if not ch:
+                    return True
+                if ch.strip() == "":
+                    return True
+                cat = unicodedata.category(ch)
+                return cat.startswith("P") or cat.startswith("Z")
 
-            for i, char in enumerate(self.text_content):
-                is_punc = char in punctuations or char.strip() == ""
+            def _norm(ch):
+                # 拉丁字母统一小写，提升匹配率；CJK 字符 isalpha() 也返回 True，但 lower() 无影响
+                return ch.lower() if ch.isalpha() else ch
+
+            # 文稿侧：建立 original_char 与规范化比较序列的映射
+            target_chars_map = []
+            comparison_target = []
+            comp_to_orig_map = []  # comparison_target 索引 -> target_chars_map 索引
+            for orig_idx, char in enumerate(self.text_content):
+                is_punc = _is_punc_or_space(char)
                 target_chars_map.append({
                     'original_char': char,
                     'is_punc': is_punc,
@@ -125,60 +141,187 @@ class AlignmentWorker(QThread):
                     'end': None,
                 })
                 if not is_punc:
-                    comparison_target.append(char)
+                    comparison_target.append(_norm(char))
+                    comp_to_orig_map.append(orig_idx)
+
+            # whisper 侧：同样过滤标点/空白，保留到 whisper_chars 的索引
+            comparison_whisper = []
+            comp_whisper_map = []  # comparison_whisper 索引 -> whisper_chars 索引
+            for w_idx, wc in enumerate(whisper_chars):
+                if not _is_punc_or_space(wc['char']):
+                    comparison_whisper.append(_norm(wc['char']))
+                    comp_whisper_map.append(w_idx)
 
             self.log_signal.emit(tr("status_aligning"))
-            comparison_whisper = [x['char'] for x in whisper_chars]
-            matcher = difflib.SequenceMatcher(None, comparison_target, comparison_whisper)
 
-            comp_to_orig_map = []
-            for idx, item in enumerate(target_chars_map):
-                if not item['is_punc']:
-                    comp_to_orig_map.append(idx)
+            # ---------- 3. 分块模糊对齐 ----------
+            # 策略：SequenceMatcher 找精确锚点 → 对 replace 间隙做局部 NW 对齐
+            # 这样既保持性能（O(N) 级别），又能容忍 ASR 错别字
 
-            match_count = 0
+            def _nw_align(seq1, seq2, match=2.0, mismatch=-1.0, gap=-1.0):
+                """字符级 Needleman-Wunsch 对齐，返回 [(i, j), ...]，None 表示 gap"""
+                n, m = len(seq1), len(seq2)
+                if n == 0 or m == 0:
+                    return [(i, None) for i in range(n)] + [(None, j) for j in range(m)]
+                dp = [[0.0] * (m + 1) for _ in range(n + 1)]
+                ptr = [[0] * (m + 1) for _ in range(n + 1)]
+                for i in range(1, n + 1):
+                    dp[i][0] = i * gap
+                    ptr[i][0] = 1
+                for j in range(1, m + 1):
+                    dp[0][j] = j * gap
+                    ptr[0][j] = 2
+                for i in range(1, n + 1):
+                    for j in range(1, m + 1):
+                        s = match if seq1[i - 1] == seq2[j - 1] else mismatch
+                        diag = dp[i - 1][j - 1] + s
+                        up = dp[i - 1][j] + gap
+                        left = dp[i][j - 1] + gap
+                        best = max(diag, up, left)
+                        dp[i][j] = best
+                        if best == diag:
+                            ptr[i][j] = 0
+                        elif best == up:
+                            ptr[i][j] = 1
+                        else:
+                            ptr[i][j] = 2
+                i, j = n, m
+                path = []
+                while i > 0 or j > 0:
+                    if i > 0 and j > 0 and ptr[i][j] == 0:
+                        path.append((i - 1, j - 1))
+                        i -= 1
+                        j -= 1
+                    elif i > 0 and (j == 0 or ptr[i][j] == 1):
+                        path.append((i - 1, None))
+                        i -= 1
+                    else:
+                        path.append((None, j - 1))
+                        j -= 1
+                path.reverse()
+                return path
+
+            matcher = difflib.SequenceMatcher(
+                None, comparison_target, comparison_whisper, autojunk=False
+            )
+            target_to_whisper = [None] * len(comparison_target)
+
             for tag, i1, i2, j1, j2 in matcher.get_opcodes():
                 if tag == 'equal':
-                    count = i2 - i1
-                    for k in range(count):
-                        orig_idx = comp_to_orig_map[i1 + k]
-                        whisper_idx = j1 + k
-                        target_chars_map[orig_idx]['start'] = whisper_chars[whisper_idx]['start']
-                        target_chars_map[orig_idx]['end'] = whisper_chars[whisper_idx]['end']
-                        match_count += 1
+                    for k in range(i2 - i1):
+                        target_to_whisper[i1 + k] = j1 + k
+                elif tag == 'replace':
+                    # 局部 NW：处理错别字、漏字、多字
+                    local_path = _nw_align(
+                        comparison_target[i1:i2],
+                        comparison_whisper[j1:j2],
+                    )
+                    for lt, lw in local_path:
+                        if lt is not None and lw is not None:
+                            target_to_whisper[i1 + lt] = j1 + lw
+                # delete（文稿有 ASR 无）/ insert（ASR 有文稿无）留 None
+
+            # 分配已匹配字符的时间戳
+            match_count = 0
+            for t_idx, w_idx in enumerate(target_to_whisper):
+                if w_idx is None:
+                    continue
+                orig_idx = comp_to_orig_map[t_idx]
+                wc = whisper_chars[comp_whisper_map[w_idx]]
+                target_chars_map[orig_idx]['start'] = wc['start']
+                target_chars_map[orig_idx]['end'] = wc['end']
+                match_count += 1
 
             self.log_signal.emit(tr("status_aligned", match_count))
 
-            # 插值逻辑
+            # ---------- 4. 插值修复 ----------
             non_punc_indices = [i for i, x in enumerate(target_chars_map) if not x['is_punc']]
-            for i in range(len(non_punc_indices)):
-                curr_real_idx = non_punc_indices[i]
-                curr_item = target_chars_map[curr_real_idx]
 
-                if curr_item['start'] is None:
-                    prev_time = 0.0
-                    if i > 0:
-                        prev_item = target_chars_map[non_punc_indices[i-1]]
-                        if prev_item['end'] is not None:
-                            prev_time = prev_item['end']
+            if non_punc_indices:
+                # 找第一个已匹配字符的位置和起点时间
+                first_matched_pos = None
+                first_matched_start = None
+                for pos, idx in enumerate(non_punc_indices):
+                    if target_chars_map[idx]['start'] is not None:
+                        first_matched_pos = pos
+                        first_matched_start = target_chars_map[idx]['start']
+                        break
 
-                    next_time = None
-                    dist = 0
-                    for j in range(i + 1, len(non_punc_indices)):
-                        next_real_idx = non_punc_indices[j]
-                        if target_chars_map[next_real_idx]['start'] is not None:
-                            next_time = target_chars_map[next_real_idx]['start']
-                            dist = j - i
+                if first_matched_pos is not None:
+                    # (a) 开头未匹配字符：从 first_matched_start 往前均匀推算，不侵入音频开头空白
+                    if first_matched_pos > 0:
+                        n_leading = first_matched_pos
+                        # 保守估计：每字符 0.15s，但不小于 0
+                        total_leading_dur = min(n_leading * 0.15, first_matched_start)
+                        if total_leading_dur <= 0.0:
+                            # 音频第一个声音就在 t=0，全部压到 0
+                            for pos in range(first_matched_pos):
+                                idx = non_punc_indices[pos]
+                                target_chars_map[idx]['start'] = 0.0
+                                target_chars_map[idx]['end'] = 0.0
+                        else:
+                            step = total_leading_dur / n_leading
+                            base = first_matched_start - total_leading_dur
+                            for pos in range(first_matched_pos):
+                                idx = non_punc_indices[pos]
+                                target_chars_map[idx]['start'] = base + pos * step
+                                target_chars_map[idx]['end'] = base + (pos + 1) * step
+
+                    # (b) 中间及尾部未匹配：按前后已匹配字符做均匀插值
+                    pos = first_matched_pos + 1
+                    while pos < len(non_punc_indices):
+                        if target_chars_map[non_punc_indices[pos]]['start'] is not None:
+                            pos += 1
+                            continue
+                        seg_start = pos
+                        while (pos < len(non_punc_indices)
+                               and target_chars_map[non_punc_indices[pos]]['start'] is None):
+                            pos += 1
+                        seg_end = pos
+                        seg_len = seg_end - seg_start
+                        prev_idx = non_punc_indices[seg_start - 1]
+                        prev_end = target_chars_map[prev_idx]['end']
+                        if prev_end is None:
+                            prev_end = 0.0
+
+                        if seg_end < len(non_punc_indices):
+                            next_idx = non_punc_indices[seg_end]
+                            next_start = target_chars_map[next_idx]['start']
+                            if next_start is not None and next_start > prev_end:
+                                step = (next_start - prev_end) / seg_len
+                            else:
+                                step = 0.05
+                        else:
+                            step = 0.15
+
+                        for k in range(seg_len):
+                            idx = non_punc_indices[seg_start + k]
+                            target_chars_map[idx]['start'] = prev_end + k * step
+                            target_chars_map[idx]['end'] = prev_end + (k + 1) * step
+
+            # (c) 标点/空白字符：继承前一个非标点的 end（或后一个非标点的 start）
+            for idx, item in enumerate(target_chars_map):
+                if item['start'] is None and item['is_punc']:
+                    prev_idx = None
+                    for k in range(idx - 1, -1, -1):
+                        if (not target_chars_map[k]['is_punc']
+                                and target_chars_map[k]['end'] is not None):
+                            prev_idx = k
                             break
+                    next_idx = None
+                    for k in range(idx + 1, len(target_chars_map)):
+                        if (not target_chars_map[k]['is_punc']
+                                and target_chars_map[k]['start'] is not None):
+                            next_idx = k
+                            break
+                    if prev_idx is not None:
+                        item['start'] = target_chars_map[prev_idx]['end']
+                        item['end'] = target_chars_map[prev_idx]['end']
+                    elif next_idx is not None:
+                        item['start'] = target_chars_map[next_idx]['start']
+                        item['end'] = target_chars_map[next_idx]['start']
 
-                    if next_time is not None:
-                        duration_per_char = (next_time - prev_time) / (dist + 1)
-                        curr_item['start'] = prev_time
-                        curr_item['end'] = prev_time + duration_per_char
-                    else:
-                        curr_item['start'] = prev_time
-                        curr_item['end'] = prev_time + 0.2
-
+            # ---------- 5. SRT 生成（保留原有断句逻辑） ----------
             self.log_signal.emit(tr("status_generating"))
             srt_parts = []
             srt_index = 1
@@ -186,6 +329,7 @@ class AlignmentWorker(QThread):
             line_start_time = None
             line_end_time = 0.0
             MAX_CHARS = 30
+            punctuations = {'，', '。', '？', '！', '；', '：', ',', '.', '?', '!', ';', ':'}
 
             for idx, item in enumerate(target_chars_map):
                 char = item['original_char']
@@ -197,57 +341,51 @@ class AlignmentWorker(QThread):
                     continue
 
                 if not is_punc and start is not None:
-                    if len(sentence_buffer) == 0:
+                    if line_start_time is None:
                         line_start_time = start
-                    line_end_time = end
+                    if end is not None:
+                        line_end_time = end
 
                 sentence_buffer.append(char)
 
                 should_break = False
-                # --- 修改断句逻辑 ---
-                
-                # 1. 只有当字符是真正的标点符号集合中的一个时，才强制换行
-                if char in punctuations: 
+                # 1. 标点强制换行
+                if char in punctuations:
                     should_break = True
-                    
-                # 2. 处理原文中存在的换行符 (英文文本常见)
+                # 2. 原文换行
                 elif char == '\n':
                     should_break = True
-                    
-                # 3. 长度限制逻辑优化
+                # 3. 长度限制
                 elif len(sentence_buffer) >= MAX_CHARS:
-                    # 英文：只有当前字符是空格时才断行，避免切断单词 (如 feel|ing)
                     if char.strip() == "":
-                         should_break = True
-                    # 中文/其他：字符编码大于255通常是CJK字符，不需要空格也能断行
+                        should_break = True
                     elif ord(char) > 255:
-                         should_break = True
-                    # 兜底：如果一行实在太长了（比如长英文单词一直没空格），强制断行防止显示溢出
+                        should_break = True
                     elif len(sentence_buffer) >= MAX_CHARS + 20:
-                         should_break = True
-                         
+                        should_break = True
                 # 4. 文件末尾
-                elif idx == len(target_chars_map) - 1: 
+                elif idx == len(target_chars_map) - 1:
                     should_break = True
-
 
                 if should_break and sentence_buffer:
                     text_line = "".join(sentence_buffer).strip()
                     if text_line and line_start_time is not None:
                         self.log_signal.emit(text_line)
-                        srt_parts.append(f"{srt_index}\n{ms_to_srt_time(line_start_time)} --> {ms_to_srt_time(line_end_time)}\n{text_line}\n")
+                        srt_parts.append(
+                            f"{srt_index}\n"
+                            f"{s_to_srt_time(line_start_time)} --> {s_to_srt_time(line_end_time)}\n"
+                            f"{text_line}\n"
+                        )
                         srt_index += 1
-
                     sentence_buffer = []
                     line_start_time = None
 
             final_srt = "\n".join(srt_parts)
             self.finished_signal.emit(final_srt)
+
         except Exception as e:
             err_msg = traceback.format_exc()
             self.error_signal.emit(str(e) + "\n\n" + err_msg)
-
-
 
     def _progress_callback(self, data):
         if not data:
