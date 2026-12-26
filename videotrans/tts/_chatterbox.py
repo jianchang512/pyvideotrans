@@ -2,17 +2,14 @@ import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
-
-from videotrans.configure._i18n import tr
-from videotrans.configure._paths import REDUBB_STATUS_FILE, REDUBB_QUEUE_FILE
-from videotrans.configure.config import params, logger, app_cfg, ROOT_DIR, settings, get_select_device
+from videotrans.configure.config import params, logger, app_cfg, ROOT_DIR, get_select_device,REDUBB_STATUS_FILE, REDUBB_QUEUE_FILE,tr
 from videotrans.configure.excepts import DubbingSrtError
 from videotrans.configure.constants import SPACY_URL_HF
 from videotrans.tts._base import BaseTTS
 from videotrans.util.help_role import get_chatterbox_role
 from videotrans.util.gpus import whisper_device
 import soundfile as sf
-from videotrans.util.help_misc import vail_file, is_connect_hf
+from videotrans.util.help_misc import vail_file
 
 
 @dataclass(repr=False)

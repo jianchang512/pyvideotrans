@@ -378,5 +378,5 @@ pynini = [
 ]
 
 
-chatterbox-tts = { url = "https://github.com/resemble-ai/chatterbox/archive/refs/heads/master.tar.gz" }
+chatterbox-tts = { url = "https://github.com/resemble-ai/chatterbox/archive/cc812d31d4a9b05452a1b906b086f5417a4cbd4a.tar.gz" }
 
