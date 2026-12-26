@@ -100,7 +100,18 @@ def get_model_list(*,translate_type=0):
     if translate_type not in SHOW_MODEL_LIST:return None,None
     model_list,current_model=None,None
 
-    set_key_name=f'{ID_NAME_DICT.get(translate_type).win}_model'
+    provider = ID_NAME_DICT.get(translate_type)
+    win = provider.win if provider else None
+    set_key_name = f'{win}_model'
+    if win and settings.get(set_key_name) is None and isinstance(params.get(f'{win}_models'), list):
+        # Channels with key-scoped dynamic catalogs store models in params without
+        # merging models selected under unrelated translation channels.
+        selected = (params.get(set_key_name) or '').strip()
+        models = [m.strip() for m in params.get(f'{win}_models', []) if isinstance(m, str) and m.strip()]
+        if not models and selected:
+            models = [selected]
+        return models, (selected if selected and selected in models else None)
+
     current_model = params.get("translate_model_name")
     if translate_type==LLAMA_CPP_INDEX:
         model_list = list(LLAMA_MODEL_MAP.keys())
