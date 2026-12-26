@@ -2,6 +2,9 @@
 """Tests that the translator/__init__.py split preserves all public imports and behaviour."""
 
 
+import pytest
+
+
 class TestTranslatorSplitImports:
     """Verify every commonly-imported name is reachable from videotrans.translator."""
 
@@ -265,6 +268,12 @@ class TestTranslatorIndexConstants:
         assert HOPSCOTCH_INDEX == 51
         assert HOPSCOTCH_INDEX in AI_TRANS_CHANNELS
         assert ID_NAME_DICT[HOPSCOTCH_INDEX].key_name == "hopscotch_key"
+
+    def test_dory2metal_index(self):
+        from videotrans.translator import DORY2METAL_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert DORY2METAL_INDEX == 55
+        assert DORY2METAL_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[DORY2METAL_INDEX].key_name == "dory2metal_api"
 
 
     def test_ruapi_index(self):
@@ -560,3 +569,21 @@ class TestTranslatorRunCallable:
         assert 'source_code' in params
         assert 'target_code' in params
         assert 'uuid' in params
+
+
+class TestOpenAICompatAnswer:
+    """The model's answer may carry both tags, one of them or none."""
+
+    @pytest.mark.parametrize("answer", [
+        "<TRANSLATED_TEXT>Hallo</TRANSLATED_TEXT>",
+        "Hallo</TRANSLATED_TEXT>",
+        "<TRANSLATED_TEXT>\nHallo",
+        "Hallo",
+    ])
+    def test_tags_are_removed(self, answer):
+        from types import SimpleNamespace as NS
+        from videotrans.translator._dory2metal import Dory2Metal
+        channel = Dory2Metal(text_list=[], target_code="de", is_test=True)
+        channel._get_prompt = lambda *a: "prompt"
+        channel._create_completion = lambda kwargs: NS(choices=[NS(message=NS(content=answer))])
+        assert channel._item_task("Hello") == "Hallo"

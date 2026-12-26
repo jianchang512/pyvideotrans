@@ -72,6 +72,7 @@ HOPSCOTCH_INDEX = 51
 INFER_INDEX = 52
 BF16_INDEX = 53
 TOPXAI_INDEX = 54
+DORY2METAL_INDEX = 55
 
 # AI 翻译渠道
 AI_TRANS_CHANNELS = [
@@ -119,6 +120,7 @@ AI_TRANS_CHANNELS = [
     ATLARA_INDEX,
     AIRUB_INDEX,    
     RUAPI_INDEX,
+    DORY2METAL_INDEX,
 ]
 
 SHOW_MODEL_LIST=AI_TRANS_CHANNELS
@@ -346,6 +348,10 @@ ID_NAME_DICT = {
                                   key_name="topxai_key",
                                   win="topxai",
                                   imp="._topxai"),
+    DORY2METAL_INDEX: ChannelProvider("dory2-metal",
+                                      key_name="dory2metal_api",
+                                      win="dory2metal",
+                                      imp="._dory2metal"),
 }
 
 # 菜单--工具/选项--高级选项-通用设置--LLM纠错所用渠道的显示数据
