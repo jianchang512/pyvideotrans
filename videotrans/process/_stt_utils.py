@@ -203,7 +203,8 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
     _write_log(logs_file, json.dumps({"type": "logs", "text": f'Resegment:start'}))
     all_words = _get_words(texts)
     if words_file:
-        Path(words_file).write_text(json.dumps(all_words, indent=4, ensure_ascii=False))
+        # Windows 上默认使用系统编码，多数系统编码无法写入 origin_end，且说话人分离时按 utf-8 读取，因此必须指定 utf-8
+        Path(words_file).write_text(json.dumps(all_words, indent=4, ensure_ascii=False), encoding="utf-8")
     # 某些特殊情况下，whisper返回数据中存在 text 但 words 为空，即不存在字级时间戳
     if not all_words or no_resegment:
         return _nowords(texts)
