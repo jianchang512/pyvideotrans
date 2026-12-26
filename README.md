@@ -131,7 +131,7 @@ uv run cli.py --task tts --name "./subs.srt" --voice_role "zh-CN-YunyangNeural"
 
 **WebUI** (for remote/internal network access):
 ```bash
-uv sync --extra webui
+uv sync
 uv run webui.py
 ```
 

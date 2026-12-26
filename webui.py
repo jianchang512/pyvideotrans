@@ -9,7 +9,7 @@ Usage:
     # or
     uv run python webui.py
 
-Requires: uv sync --extra webui
+Requires: uv sync
 """
 
 import sys
