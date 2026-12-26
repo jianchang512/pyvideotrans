@@ -217,13 +217,14 @@ class BaseTask(BaseCon):
                 kw['num_speakers'] = -1 if self.max_speakers < 1 else self.max_speakers
                 kw['language'] = self.cfg.detect_language
             elif speaker_type == 'nemotron-3-diarization':
-                from videotrans.util.help_audiocpp import activate_audiocpp_server
+                from videotrans.util.help_audiocpp import activate_audiocpp_server,download_audiocpp_check
                 from videotrans.configure import config
                 down_file_from_hf(
                     f'{ROOT_DIR}/models',
                     [NEMOTRON_3_DIARIZATION_URL],
                     self._process_callback
                 )
+                download_audiocpp_check(callback=self._process_callback)
                 activate_audiocpp_server(self)
                 kw['audiocpp_api_endpoint']=config.AUDIO_SERVER_CFG.api_endpoint
                 from videotrans.process.prepare_audio import nemo3diar_speakers as _run_speakers
