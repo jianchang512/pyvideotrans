@@ -130,7 +130,7 @@ class TaskCfgSTT(TaskCfgBase):
     noise_model: str = "dpdfnet2.onnx"  # 降噪模型
     enable_diariz: bool = False  # 是否进行说话人识别
     nums_diariz: int = 0  # 说话人数量，0不限制
-    speaker_model: str = "built"  # 说话人分离模型
+    speaker_model: str = "nemotron-3-diarization"  # 说话人分离模型
     rephrase: bool = False  # 是否使用LLM纠错
     fix_punc: int = 0  # 0=默认，1=恢复标点符号，2=移除所有标点
 

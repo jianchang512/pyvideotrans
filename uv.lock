@@ -13,7 +13,7 @@ resolution-markers = [
 
 [manifest]
 overrides = [
-    { name = "chatterbox-tts", url = "https://github.com/resemble-ai/chatterbox/archive/refs/heads/master.tar.gz" },
+    { name = "chatterbox-tts", url = "https://github.com/resemble-ai/chatterbox/archive/cc812d31d4a9b05452a1b906b086f5417a4cbd4a.tar.gz" },
     { name = "diffusers", specifier = "==0.33.1" },
     { name = "f5-tts", specifier = "==1.1.22" },
     { name = "google-cloud-storage", specifier = "==3.12.0" },
@@ -712,7 +712,7 @@ wheels = [
 [[package]]
 name = "chatterbox-tts"
 version = "0.1.7"
-source = { url = "https://github.com/resemble-ai/chatterbox/archive/refs/heads/master.tar.gz" }
+source = { url = "https://github.com/resemble-ai/chatterbox/archive/cc812d31d4a9b05452a1b906b086f5417a4cbd4a.tar.gz" }
 dependencies = [
     { name = "conformer" },
     { name = "diffusers" },
@@ -735,7 +735,7 @@ dependencies = [
     { name = "torchaudio", version = "2.7.1+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(platform_machine != 'aarch64' and sys_platform == 'linux') or sys_platform == 'win32'" },
     { name = "transformers" },
 ]
-sdist = { hash = "sha256:c1f29a08badc4ed51fc503b68522ba416fcb6dbb3730c64263cafb335b912bab" }
+sdist = { hash = "sha256:e6538ec58a623c9cc951944c9794555b9d2e33e4f26992822388ec17b0c2eee1" }
 
 [package.metadata]
 requires-dist = [
@@ -4556,7 +4556,7 @@ requires-dist = [
     { name = "cffi", specifier = "==1.17.1" },
     { name = "chardet", specifier = "==3.0.4" },
     { name = "charset-normalizer", specifier = "==3.4.4" },
-    { name = "chatterbox-tts", url = "https://github.com/resemble-ai/chatterbox/archive/refs/heads/master.tar.gz" },
+    { name = "chatterbox-tts", url = "https://github.com/resemble-ai/chatterbox/archive/cc812d31d4a9b05452a1b906b086f5417a4cbd4a.tar.gz" },
     { name = "click", specifier = "==8.1.7" },
     { name = "colorama", specifier = "==0.4.6" },
     { name = "coloredlogs", specifier = "==15.0.1" },
