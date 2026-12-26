@@ -104,7 +104,8 @@ class OpenAICampat(BaseTrans):
             match = re.search(r'<TRANSLATED_TEXT>(.*?)</TRANSLATED_TEXT>', result, flags=re.S | re.I)
             if match:
                 return match.group(1)
-            return result.strip()
+            # 小模型有时只输出其中一个标签
+            return re.sub(r'</?TRANSLATED_TEXT>', '', result, flags=re.I).strip()
         except APIConnectionError as e:
             raise StopTask(f'[{self.ainame}] {tr("Unable to connect to API",self.api_url)}\n{e.message}') from e
         except (NotFoundError,AuthenticationError,PermissionDeniedError,BadRequestError) as e:
