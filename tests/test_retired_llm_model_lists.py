@@ -4,6 +4,7 @@
 # Requesty's google/gemini-2.5-flash is the same model
 # Anthropic retired claude-sonnet-4-5 on 2026-11-30; TrustedRouter's anthropic/claude-sonnet-4.5 is the same model
 # Hopscotch marks anthropic/claude-haiku-4-5-20251001 deprecated as of 2026-10-15
+# MartLLM stopped serving Claude and OpenAI GPT chat models on 2026-12-25
 import pytest
 
 from videotrans.configure._default_params import channel_default_params
@@ -14,6 +15,7 @@ from videotrans.configure.constants import (
     LITELLM_MODELS,
     REQUESTY_MODELS,
     TRUSTEDROUTER_MODELS,
+    UBERLLM_MODELS,
 )
 
 
@@ -42,8 +44,18 @@ from videotrans.configure.constants import (
             ["anthropic/claude-haiku-4-5-20251001"],
             "hopscotch_model",
         ),
+        (
+            UBERLLM_MODELS,
+            [
+                "openai/gpt-5.4-mini",
+                "openai/gpt-5.5",
+                "anthropic/claude-haiku-4.5",
+                "anthropic/claude-sonnet-4.6",
+            ],
+            "uberllm_model",
+        ),
     ],
-    ids=["chatgpt", "litellm", "gemini", "requesty", "trustedrouter", "hopscotch"],
+    ids=["chatgpt", "litellm", "gemini", "requesty", "trustedrouter", "hopscotch", "martllm"],
 )
 def test_retired_models_are_absent_and_default_is_unchanged(
     models, retired_ids, default_param
