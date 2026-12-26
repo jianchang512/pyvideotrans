@@ -299,7 +299,7 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
 
     # 最后剩余
     if current_chunk:
-        if final_segments and (prev_word_end_ms - chunk_start_ms < min_speech_ms/2) and (chunk_start_ms-final_segments[-1]['end'] < FORCE_SPLIT_MS):
+        if final_segments and (prev_word_end_ms - chunk_start_ms < min_speech_ms*0.8) and (chunk_start_ms-final_segments[-1]['end'] < FORCE_SPLIT_MS):
             final_segments[-1]['text'] += (" " if use_space else '') + _build_text(current_chunk, use_space)
             final_segments[-1]['end'] = prev_word_end_ms
         else:
@@ -313,7 +313,7 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
     _len = len(final_segments)
     for idx, seg in enumerate(final_segments):
         # 第一个直接 append 或 当前大于最小/2，直接 append
-        is_allow_seg=seg['end'] - seg['start'] >= min_speech_ms/2
+        is_allow_seg=seg['end'] - seg['start'] >= min_speech_ms*0.8
         if not _merged or  is_allow_seg:
             _merged.append(seg)
             continue
