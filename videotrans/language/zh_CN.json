@@ -1053,7 +1053,7 @@
   "OpenAI-compatible API for multi-model inference (DeepSeek, Claude, GPT, GLM, Kimi, MiniMax)": "兼容 OpenAI 的多模型推理 API（支持 DeepSeek、Claude、GPT、GLM、Kimi、MiniMax 等模型）",
   "OpenAI-compatible gateway, one key for GPT, Claude, Gemini, Grok and free open models": "兼容 OpenAI 的网关，一个密钥即可调用 GPT、Claude、Gemini、Grok 和免费开源模型",
   "OpenAI-compatible API for the TopxAI text models (topx-pip, topx-arc, topx-orb), 1M-token context": "兼容 OpenAI 的 API，提供 TopxAI 文本模型（topx-pip、topx-arc、topx-orb），支持 100 万 token 上下文",
-  "Local server for NVIDIA Dory2.0-4B on Apple Silicon Macs, no key needed. k1 to k3 loop the model fewer times: faster, but usually less accurate": "在 Apple 芯片的 Mac 上本地运行 NVIDIA Dory2.0-4B，无需密钥。k1 至 k3 的模型循环次数更少：速度更快，但通常不够准确",
+  "Local server for NVIDIA Dory2.0-4B on Apple Silicon Macs, no key needed. k1 to k3 loop the model fewer times: faster, but usually less accurate. NVIDIA lists English as the only supported language, so check translations into other languages": "在 Apple 芯片的 Mac 上本地运行 NVIDIA Dory2.0-4B，无需密钥。k1 至 k3 的模型循环次数更少：速度更快，但通常不够准确。NVIDIA 仅将英语列为支持语言，译成其他语言时请检查译文",
   "OpenAI-compatible gateway, one key for Claude, GPT, Gemini, DeepSeek and Qwen models": "兼容 OpenAI 接口的网关，一个密钥调用 Claude、GPT、Gemini、DeepSeek、Qwen 等模型",
   "OpenAI-compatible API gateway available from Russia, one key for GPT, Claude, Gemini, Grok and other models": "可在俄罗斯使用的兼容 OpenAI 的 API 网关，一个密钥即可调用 GPT、Claude、Gemini、Grok 等模型",
   "Local-first, OpenAI-compatible API, one key for open models and Claude, GPT, Gemini": "本地优先、兼容 OpenAI 的 API，一个密钥即可调用开源模型以及 Claude、GPT、Gemini",

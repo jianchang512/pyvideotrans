@@ -32,7 +32,7 @@ class Ui_dory2metal(QDialog):
         warining_tips=QtWidgets.QLabel()
         warining_tips.setWordWrap(True)
         warining_tips.setStyleSheet("""color:#aaaaaa;font-size:12px""")
-        warining_tips.setText(tr("Local server for NVIDIA Dory2.0-4B on Apple Silicon Macs, no key needed. k1 to k3 loop the model fewer times: faster, but usually less accurate"))
+        warining_tips.setText(tr("Local server for NVIDIA Dory2.0-4B on Apple Silicon Macs, no key needed. k1 to k3 loop the model fewer times: faster, but usually less accurate. NVIDIA lists English as the only supported language, so check translations into other languages"))
         v1.addWidget(warining_tips)
 
         self.label_3 = QtWidgets.QLabel()
