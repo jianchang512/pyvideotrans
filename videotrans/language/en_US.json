@@ -1033,6 +1033,7 @@
   "msg_read_txt_fail": "Failed to read TXT file: {}",
   "msg_provide_text": "Please provide text content (Input or File).",
   "msg_text_empty": "Text content cannot be empty.",
+  "msg_no_alignment_cues": "No subtitle cues were created. The audio yielded no word timestamps, or the transcript has no text to align.",
   "msg_save_fail": "Failed to save file: {}",
   "msg_success_detail": "SRT generated successfully!\nFile saved as:\n{}",
   "We accept two API request methods": "We accept two API request methods. Please click the Help Doc button for details.",
