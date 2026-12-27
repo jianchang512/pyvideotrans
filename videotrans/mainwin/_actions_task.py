@@ -159,6 +159,7 @@ class WinActionTaskMixin:
                 del self.processbtns[uuid]
             except Exception:
                 pass
+        app_cfg.stoped_uuid_set.add(uuid)
         active = [obj for obj in self.obj_list if obj['uuid'] not in app_cfg.stoped_uuid_set]
         if not active:
             self.update_status('stop')

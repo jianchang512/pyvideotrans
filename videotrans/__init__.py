@@ -1,5 +1,5 @@
-VERSION = "v4.21"
-VERSION_NUM = 421
+VERSION = "v4.22"
+VERSION_NUM = 422
 
 import importlib
 import inspect
