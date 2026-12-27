@@ -432,7 +432,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS, INFER_MODELS, HOPSCOTCH_MODELS, AIRUB_MODELS, ATLARA_MODELS, RUAPI_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS, INFER_MODELS, ANUBISROUTER_MODELS, HOPSCOTCH_MODELS, AIRUB_MODELS, ATLARA_MODELS, RUAPI_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -502,6 +502,13 @@ _default["infer"] = {
     "infer_key": "",
     "infer_model": INFER_MODELS.split(',')[0],
     "infer_max_token": 16384,
+}
+
+_default["anubisrouter"] = {
+    # anubisrouter.com
+    "anubisrouter_key": "",
+    "anubisrouter_model": ANUBISROUTER_MODELS.split(',')[0],
+    "anubisrouter_max_token": 16384,
 }
 
 
