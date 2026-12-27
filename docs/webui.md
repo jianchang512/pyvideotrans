@@ -40,7 +40,7 @@ de la langue de l’interface ne change pas la langue source ou cible des vidéo
 ```bash
 git clone https://github.com/jianchang512/pyvideotrans.git
 cd pyvideotrans
-uv sync --extra webui
+uv sync
 ```
 
 启动服务：
@@ -154,7 +154,7 @@ WebUI 分为三个标签页：
 ## 五、常见问题
 
 **Q: 启动报错 No module named gradio**
-`uv sync --extra webui`
+`uv sync`
 
 **Q: Docker 如何持久化配置**
 `-v ./data/output:/app/output -v ./data/config:/app/videotrans`
