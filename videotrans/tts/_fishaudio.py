@@ -29,10 +29,11 @@ class FishAudioApiTTS(BaseTTS):
         if vail_file(data_item['filename']):return
         role = data_item['role'].strip()
         voice_id = self.roledict.get(role)
+        #free model not support custom param
         payload = {
             "text": data_item.get('text'),
-            "temperature": 0.7,
-            "top_p": 0.7,
+            #"temperature": 0.7,
+            #"top_p": 0.7,
 
             "reference_id": voice_id,
             "prosody": {
@@ -40,16 +41,16 @@ class FishAudioApiTTS(BaseTTS):
                 "volume": self.volume,
                 "normalize_loudness": True
             },
-            "chunk_length": 300,
-            "normalize": True,
+            #"chunk_length": 300,
+            #"normalize": True,
             "format": "wav",
             #"sample_rate": 44100,
-            "latency": "normal",
-            "max_new_tokens": 1024,
-            "repetition_penalty": 1.2,
-            "min_chunk_length": 50,
-            "condition_on_previous_chunks": True,
-            "early_stop_threshold": 1,
+            #"latency": "normal",
+            #"max_new_tokens": 1024,
+            #"repetition_penalty": 1.2,
+            #"min_chunk_length": 50,
+            #"condition_on_previous_chunks": True,
+            #"early_stop_threshold": 1,
         }
         model=params.get('fishaudio_tts_model',"")
         if model.endswith("-free"):
