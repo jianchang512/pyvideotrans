@@ -432,7 +432,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS, INFER_MODELS, HOPSCOTCH_MODELS, AIRUB_MODELS, ATLARA_MODELS, RUAPI_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS, INFER_MODELS, HOPSCOTCH_MODELS, AIRUB_MODELS, ATLARA_MODELS, RUAPI_MODELS, AINESTRA_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -460,6 +460,12 @@ _default["topxai"] = {
     "topxai_key": "",
     "topxai_model": TOPXAI_MODELS.split(',')[0],
     "topxai_max_token": 16384,
+}
+_default["ainestra"] = {
+    # ainestracloud.com
+    "ainestra_key": "",
+    "ainestra_model": AINESTRA_MODELS.split(',')[0],
+    "ainestra_max_token": 16384,
 }
 _default["hopscotch"] = {
     # hopscotchlabs.ai

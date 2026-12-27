@@ -249,6 +249,15 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[TOPXAI_INDEX].win == "topxai"
         assert ID_NAME_DICT[TOPXAI_INDEX].imp == "._topxai"
 
+    def test_ainestra_index(self):
+        from videotrans.translator import AINESTRA_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert AINESTRA_INDEX == 55
+        assert AINESTRA_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[AINESTRA_INDEX].name == "Ainestra Cloud"
+        assert ID_NAME_DICT[AINESTRA_INDEX].key_name == "ainestra_key"
+        assert ID_NAME_DICT[AINESTRA_INDEX].win == "ainestra"
+        assert ID_NAME_DICT[AINESTRA_INDEX].imp == "._ainestra"
+
         
 
     def test_infer_index(self):
