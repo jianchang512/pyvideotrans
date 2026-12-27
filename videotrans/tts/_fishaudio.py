@@ -43,7 +43,7 @@ class FishAudioApiTTS(BaseTTS):
             "chunk_length": 300,
             "normalize": True,
             "format": "wav",
-            "sample_rate": 44100,
+            #"sample_rate": 44100,
             "latency": "normal",
             "max_new_tokens": 1024,
             "repetition_penalty": 1.2,
@@ -51,8 +51,11 @@ class FishAudioApiTTS(BaseTTS):
             "condition_on_previous_chunks": True,
             "early_stop_threshold": 1,
         }
+        model=params.get('fishaudio_tts_model',"")
+        if model.endswith("-free"):
+            del payload["prosody"]
         headers = {
-            "model": params.get('fishaudio_tts_model'),
+            "model": model,
             "Authorization": f"Bearer {params.get('fishaudio_key','')}",
             "Content-Type": "application/json"
         }
