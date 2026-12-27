@@ -260,6 +260,15 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[INFER_INDEX].win == "infer"
         assert ID_NAME_DICT[INFER_INDEX].imp == "._infer"
 
+    def test_haryai_index(self):
+        from videotrans.translator import HARYAI_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert HARYAI_INDEX == 55
+        assert HARYAI_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[HARYAI_INDEX].name == "HaryAI"
+        assert ID_NAME_DICT[HARYAI_INDEX].key_name == "haryai_key"
+        assert ID_NAME_DICT[HARYAI_INDEX].win == "haryai"
+        assert ID_NAME_DICT[HARYAI_INDEX].imp == "._haryai"
+
     def test_hopscotch_index(self):
         from videotrans.translator import HOPSCOTCH_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
         assert HOPSCOTCH_INDEX == 51
