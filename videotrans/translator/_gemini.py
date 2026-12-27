@@ -1,5 +1,4 @@
 import logging
-import random
 import re,httpx
 from dataclasses import dataclass, field
 from typing import List, Union
@@ -7,6 +6,7 @@ from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_excepti
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, TranslateSrtError, StopTask
 from videotrans.configure.config import tr,settings,params,logger
 from videotrans.translator._base import BaseTrans
+from videotrans.util.help_misc import choose_gemini_api_key
 from google import genai
 from google.genai import types,errors
 
@@ -43,8 +43,7 @@ class Gemini(BaseTrans):
             if effort!='default':
                 generation_config["thinking_level"]=effort
             
-            api_keys=params.get('gemini_key', '').strip().split(',')
-            api_key = api_keys[random.randint(0,len(api_keys)-1)]
+            api_key = choose_gemini_api_key(params.get('gemini_key', ''))
             client = genai.Client(
                 api_key=api_key,
                 http_options = types.HttpOptions(
