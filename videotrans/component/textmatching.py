@@ -380,6 +380,10 @@ class AlignmentWorker(QThread):
                     sentence_buffer = []
                     line_start_time = None
 
+            if not srt_parts:
+                self.error_signal.emit(tr("msg_no_alignment_cues"))
+                return
+
             final_srt = "\n".join(srt_parts)
             self.finished_signal.emit(final_srt)
 

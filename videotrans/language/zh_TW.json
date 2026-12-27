@@ -1025,6 +1025,7 @@
   "msg_read_txt_fail": "讀取TXT檔案失敗: {}",
   "msg_provide_text": "請提供文字內容（直接輸入或選擇檔案）。",
   "msg_text_empty": "文字內容不能為空。",
+  "msg_no_alignment_cues": "未能產生對齊字幕。音訊未產生詞級時間戳，或文稿中沒有可對齊的文字。",
   "msg_save_fail": "儲存檔案失敗: {}",
   "msg_success_detail": "SRT 字幕生成成功！\n檔案已儲存為:\n{}",
   "We accept two API request methods": "接受兩種 API 請求方式，具體請點選 【檢視使用說明】 按鈕瞭解",
