@@ -27,6 +27,9 @@ _TRAILING_EURO_NUMBER = (
     rf"(?:[0-9]{{1,3}}(?:[ \u00a0\u202f][0-9]{{3}})+(?:[.,][0-9]+)?|{_CURRENCY_NUMBER})"
 )
 
+# ASCII 转换会删除 Unicode 连字符/破折号：两侧都紧挨 ASCII 字母或数字时（如 10–20、well‐known）转为一个 "-"，其余（对白破折号等）仍由 ASCII 转换删除，避免读成负号
+_JOINING_DASH_RE = re.compile(r"(?<=[A-Za-z0-9])[\u2010-\u2015\ufe58\ufe63\uff0d]+(?=[A-Za-z0-9])")
+
 POUND_RE = re.compile(
     rf"\u00a3({_CURRENCY_NUMBER})"
     r"(?:\s*(k|m|bn|thousand|million|billion|trillion)\b)?([\u00a0\u202f])?",
@@ -394,6 +397,8 @@ class EnglishNormalizer:
         text = re.sub(EURO_RE, self._expand_euros, text)
         # 先保留数学负号，避免 ASCII 转换丢失负号或拼接两侧的数字
         text = text.replace("\u2212", "-")
+        # 同理保留夹在字母或数字之间的 Unicode 连字符/破折号（如 10–20）
+        text = _JOINING_DASH_RE.sub("-", text)
         # 将文本转换为 ASCII 码表示形式
         text = self.convert_to_ascii(text)
         # 将文本转换为小写形式

@@ -1,5 +1,4 @@
 import logging
-import random
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,6 +28,7 @@ from videotrans.process.vad import get_speech_timestamp_silero
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util._srt_parse import ms_to_time_string
+from videotrans.util.help_misc import choose_gemini_api_key
 
 
 def _offset_seconds(value):
@@ -72,8 +72,7 @@ class GeminiRecogn(BaseRecogn):
         client=None
         audio_file=None
         try:
-            api_keys=params.get('gemini_key', '').strip().split(',')
-            api_key = api_keys[random.randint(0,len(api_keys)-1)]
+            api_key = choose_gemini_api_key(params.get('gemini_key', ''))
             client = genai.Client(
                 api_key=api_key,
                 http_options = types.HttpOptions(
