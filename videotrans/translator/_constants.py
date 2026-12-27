@@ -72,6 +72,7 @@ HOPSCOTCH_INDEX = 51
 INFER_INDEX = 52
 BF16_INDEX = 53
 TOPXAI_INDEX = 54
+VOIGHT_INDEX = 55
 
 # AI 翻译渠道
 AI_TRANS_CHANNELS = [
@@ -113,6 +114,7 @@ AI_TRANS_CHANNELS = [
     OPENDESIGNGO_INDEX,
     IMPACTRELAY_INDEX,
     TOPXAI_INDEX,
+    VOIGHT_INDEX,
     BF16_INDEX,
     INFER_INDEX,
     HOPSCOTCH_INDEX,
@@ -346,6 +348,10 @@ ID_NAME_DICT = {
                                   key_name="topxai_key",
                                   win="topxai",
                                   imp="._topxai"),
+    VOIGHT_INDEX: ChannelProvider("Voight",
+                                  key_name="voight_key",
+                                  win="voight",
+                                  imp="._voight"),
 }
 
 # 菜单--工具/选项--高级选项-通用设置--LLM纠错所用渠道的显示数据
