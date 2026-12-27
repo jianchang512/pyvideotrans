@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFormLayout,
     QFontComboBox, QSpinBox, QDoubleSpinBox, QCheckBox, QComboBox, QColorDialog, QGridLayout,
     QGroupBox, QWidget, QGraphicsView, QGraphicsScene, QGraphicsPixmapItem,
-    QGraphicsRectItem, QGraphicsPathItem, QScrollArea, QLineEdit, QInputDialog
+    QGraphicsRectItem, QGraphicsPathItem, QScrollArea, QLineEdit, QInputDialog, QMessageBox
 )
 
 from videotrans.configure._languages_dict import LISTEN_TEXT
@@ -623,7 +623,7 @@ class SET_ASS(QDialog):
         self.preset_combo.blockSignals(False)
 
     def save_as_preset(self):
-        """另存为：弹框输入名字，保存为新预设。"""
+        """另存为：弹框输入名字，覆盖其他预设前确认。"""
         name, ok = QInputDialog.getText(
             self, tr("preset_name"), tr("enter_preset_name"),
             QLineEdit.Normal, self.current_preset or ""
@@ -635,6 +635,19 @@ class SET_ASS(QDialog):
             return
         # 过滤非法文件名字符
         name = re.sub(r'[\\/:*?"<>|]', '_', name)
+        preset_path = Path(PRESET_DIR) / f'{name}.json'
+        try:
+            has_collision = name != self.current_preset and preset_path.exists()
+        except OSError:
+            has_collision = False
+        if has_collision:
+            answer = QMessageBox.question(
+                self, tr("save_as"), tr("overwrite_preset_confirm", name),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
         self.current_preset = name
         self._add_preset_to_combo(name)
         self.save_settings(continue_open=True)

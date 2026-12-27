@@ -349,8 +349,14 @@ class AlignmentWorker(QThread):
                 sentence_buffer.append(char)
 
                 should_break = False
-                # 1. 标点强制换行
-                if char in punctuations:
+                # 1. 标点强制换行（紧邻两侧十进制数字的分隔符除外）
+                is_numeric_separator = (
+                    char in {'.', ',', ':', '：'}
+                    and 0 < idx < len(target_chars_map) - 1
+                    and target_chars_map[idx - 1]['original_char'].isdecimal()
+                    and target_chars_map[idx + 1]['original_char'].isdecimal()
+                )
+                if char in punctuations and not is_numeric_separator:
                     should_break = True
                 # 2. 原文换行
                 elif char == '\n':

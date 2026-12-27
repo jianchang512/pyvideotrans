@@ -1257,7 +1257,8 @@
   "preset_name": "Preset Name",
   "preset": "Preset",
   "save_as": "Save As",
-  "enter_preset_name": "Enter Preset Name"
+  "enter_preset_name": "Enter Preset Name",
+  "overwrite_preset_confirm": "A preset named “{}” already exists. Overwrite it?"
 
 
 }
