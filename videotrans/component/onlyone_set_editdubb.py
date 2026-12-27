@@ -992,7 +992,7 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
             )
         else:
             # 崩溃停止任务
-            Path(REDUBB_STATUS_FILE).write_text('end')
+            Path(REDUBB_STATUS_FILE).touch(exist_ok=True)
             QMessageBox.information(self, 'Error', msg)
 
     def _show_error(self, msg):
@@ -1013,7 +1013,7 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
     def cancel_and_close(self):
         if hasattr(self, 'timer') and self.timer:
             self.timer.stop()
-        Path(REDUBB_STATUS_FILE).write_text("end")
+        Path(REDUBB_STATUS_FILE).touch(exist_ok=True)
         self._release_media()
         self.reject()
 
@@ -1048,7 +1048,7 @@ class EditDubbingResultDialog(QDialog,DanspMixin):
 
     def save_and_close(self):
         self.stop_countdown()
-        Path(REDUBB_STATUS_FILE).write_text("end")
+        Path(REDUBB_STATUS_FILE).touch(exist_ok=True)
         self._release_media()
         self.save_button.setDisabled(True)
         app_cfg.onlyone_video_autorate=self.video_autorate.isChecked()

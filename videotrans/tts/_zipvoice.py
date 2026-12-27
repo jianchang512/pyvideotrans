@@ -76,7 +76,7 @@ class ZipVoice(BaseTTS):
 
 
             for i,item in enumerate(queue_tts):
-                if app_cfg.exit_soft or (self.is_redubb and Path(REDUBB_STATUS_FILE).exists()):
+                if self._exit() or  app_cfg.exit_soft or (self.is_redubb and Path(REDUBB_STATUS_FILE).exists()):
                     return
                 if vail_file(item['filename']):
                     ok+=1

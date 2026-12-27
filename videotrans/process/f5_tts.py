@@ -6,10 +6,11 @@ import time
 from pathlib import Path
 import traceback, json
 from typing import Tuple, Union
-from videotrans.configure.config import logger,ROOT_DIR,REDUBB_QUEUE_FILE,REDUBB_STATUS_FILE
+from videotrans.configure.config import logger,ROOT_DIR,REDUBB_QUEUE_FILE,REDUBB_STATUS_FILE,TEMP_ROOT
 from ._utils import _write_log,convert_to_wav
 
 # ----- 绕过 f5tts overrides 的严格类型检查 -----
+
 
 try:
     import overrides
@@ -110,6 +111,8 @@ def f5tts_fun(
             last_error=''
             roledict=get_f5tts_role()
             for i,it in enumerate(queue_tts):
+                if Path(f'{TEMP_ROOT}/{kw.get("uuid")}.pid').exists():
+                    break
                 if is_redubb and Path(REDUBB_STATUS_FILE).exists():
                     return True,None
                 output_filename=it.get('filename','')+"-24k.wav"

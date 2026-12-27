@@ -16,7 +16,7 @@ def openwin():
     from pathlib import Path
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QFileDialog
-    from videotrans.configure.config import tr, app_cfg, params
+    from videotrans.configure.config import tr, app_cfg, params,TEMP_ROOT
     from videotrans.configure import config
     from videotrans.task.dubbing import DubbingSrt
     from videotrans import translator, tts
@@ -242,6 +242,7 @@ def openwin():
         toggle_state(False)
         if uuid:
             app_cfg.stoped_uuid_set.add(uuid)
+            Path(f'{TEMP_ROOT}/{uuid}.pid').touch(exist_ok=True)
         uuid = None
 
     def getlangnamelist(tts_type=0):

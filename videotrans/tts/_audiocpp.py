@@ -75,7 +75,7 @@ class AudiocppTTS(BaseTTS):
                     raise
 
             for i, item in enumerate(queue_tts):
-                if app_cfg.exit_soft or (self.is_redubb and Path(REDUBB_STATUS_FILE).exists()):
+                if self._exit() or  app_cfg.exit_soft or (self.is_redubb and Path(REDUBB_STATUS_FILE).exists()):
                     return True
                 if vail_file(item['filename']):
                     ok += 1
