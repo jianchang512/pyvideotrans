@@ -1319,6 +1319,7 @@
   "preset_name": "設定預設名稱",
    "preset": "預設",
    "save_as": "另存為",
-   "enter_preset_name": "輸入預設名字"
+   "enter_preset_name": "輸入預設名字",
+   "overwrite_preset_confirm": "名為「{}」的預設已存在。要覆寫它嗎？"
 
 }

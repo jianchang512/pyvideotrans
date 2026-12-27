@@ -1256,6 +1256,7 @@
   "preset_name": "设置预设名称",
   "preset": "预设",
   "save_as": "另存为",
-  "enter_preset_name": "输入预设名字"
+  "enter_preset_name": "输入预设名字",
+  "overwrite_preset_confirm": "名为“{}”的预设已存在。要覆盖它吗？"
 
 }
