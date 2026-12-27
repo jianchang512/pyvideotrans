@@ -32,13 +32,14 @@ VTT = (
     "STYLE\r\n::cue { color: lime; }\r\n\r\n"
     "NOTE This note must be preserved\r\n\r\n"
     "00:00:01.000 --> 00:00:03.500 line:10% align:start\r\n"
-    "Hello there, friend.\r\n"
+    "Hello there, friend.\r\n\r\n"
+    "00:00:04.000 --> 00:00:06.200\r\n你好，世界\r\n"
 )
-# the texts of the two subtitles of both files
+# the texts of the two subtitles in each file
 LINES = ["Hello there, friend.", "你好，世界"]
 
 # the file chosen in the window and the target format. ffmpeg converts the
-# file, and for TXT converts an .ass file to SRT first; TXT from an .srt file
+# file, and for TXT converts .ass and .vtt to SRT first; TXT from an .srt file
 # is read without ffmpeg, with get_subtitle_from_srt(), and a file of the
 # target format is copied
 CONVERSIONS = [
@@ -48,12 +49,18 @@ CONVERSIONS = [
     pytest.param("talk.ass", ASS, "srt", id="ass-to-srt"),
     pytest.param("talk.ass", ASS, "vtt", id="ass-to-vtt"),
     pytest.param("talk.ass", ASS, "txt", id="ass-to-txt"),
+    pytest.param("talk.vtt", VTT, "srt", id="vtt-to-srt"),
+    pytest.param("talk.vtt", VTT, "ass", id="vtt-to-ass"),
+    pytest.param("talk.vtt", VTT, "txt", id="vtt-to-txt"),
 ]
-# the file saved as UTF-8 with and without a BOM, as GBK ("ANSI" in Notepad on
-# Simplified Chinese Windows) and as UTF-16 with a BOM ("Unicode" in Notepad)
-ENCODINGS = ["utf-8", "utf-8-sig", "gbk", "utf-16-le", "utf-16-be"]
-# the utf-16-le and utf-16-be codecs write no BOM
-BOMS = {"utf-16-le": codecs.BOM_UTF16_LE, "utf-16-be": codecs.BOM_UTF16_BE}
+# The endian-specific codecs do not write a BOM.
+BOMS = {
+    "utf-16-le": codecs.BOM_UTF16_LE,
+    "utf-16-be": codecs.BOM_UTF16_BE,
+    "utf-32-le": codecs.BOM_UTF32_LE,
+    "utf-32-be": codecs.BOM_UTF32_BE,
+}
+ENCODINGS = ["utf-8", "utf-8-sig", "gbk", *BOMS]
 
 needs_ffmpeg = pytest.mark.skipif(
     shutil.which("ffmpeg") is None, reason="ffmpeg not found"
@@ -135,6 +142,7 @@ def test_converted_file_has_every_subtitle(
     window.logs.setText.assert_called_with(tr("quanbuend"))
     # the chosen file is left as it is
     assert file.read_bytes() == data
+    assert not any((tmp_path / "tmp").iterdir())
 
 
 def test_srt_to_txt_reports_progress_for_every_file(window, tmp_path):
@@ -179,10 +187,14 @@ def test_ass_to_txt_reports_progress(window, tmp_path):
 
 # TXT from an .srt file is read without ffmpeg, VTT is converted by ffmpeg
 @pytest.mark.parametrize(
-    "target",
-    [pytest.param("txt", id="txt"), pytest.param("vtt", marks=needs_ffmpeg, id="vtt")],
+    "target, data",
+    [
+        pytest.param("txt", b"", id="txt"),
+        pytest.param("vtt", b"", marks=needs_ffmpeg, id="vtt"),
+        pytest.param("vtt", codecs.BOM_UTF32_LE, marks=needs_ffmpeg, id="vtt-bom-only"),
+    ],
 )
-def test_empty_file_does_not_stop_the_batch(window, monkeypatch, tmp_path, target):
+def test_empty_file_does_not_stop_the_batch(window, monkeypatch, tmp_path, target, data):
     # the error is shown instead of failing the test: open the window again
     errors = []
     monkeypatch.setattr(help_misc, "show_error", errors.append)
@@ -191,7 +203,9 @@ def test_empty_file_does_not_stop_the_batch(window, monkeypatch, tmp_path, targe
     subs.mkdir()
     files = [subs / name for name in ("one.srt", "empty.srt", "three.srt")]
     files[0].write_bytes(SRT.encode("utf-8"))
-    files[1].write_bytes(b"")
+    # A BOM alone decodes to an empty file. The VTT path must clean up the
+    # temporary UTF-8 copy even when ffmpeg fails to read it.
+    files[1].write_bytes(data)
     files[2].write_bytes(SRT.encode("utf-8"))
     window.subtitlefiles = [file.as_posix() for file in files]
     window.formatlist.currentText.return_value = target
@@ -209,6 +223,8 @@ def test_empty_file_does_not_stop_the_batch(window, monkeypatch, tmp_path, targe
     assert len(errors) == 1
     assert "empty.srt" in errors[0]
     assert "one.srt" not in errors[0] and "three.srt" not in errors[0]
+    assert files[1].read_bytes() == data
+    assert not any((tmp_path / "tmp").iterdir())
     texts = [call.args[0] for call in window.logs.setText.call_args_list]
     assert texts[-4:] == ["33.33%", "66.67%", "100.0%", errors[0]]
 
