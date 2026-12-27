@@ -292,10 +292,9 @@ def ass_to_srt(src_ass_file, dst_srt_file, get_speaker=False):
         s_parts = parts[2].split(".")
         s = int(s_parts[0])
 
-        # 处理小数部分（ASS 通常为 2 位厘秒，SRT 为 3 位毫秒）
-        cs = s_parts[1] if len(s_parts) > 1 else "0"
-        cs = (cs + "00")[:2]  # 补齐或截断至2位厘秒
-        ms = int(cs) * 10
+        # 将小数部分补齐或截断至 3 位毫秒。
+        fraction = s_parts[1] if len(s_parts) > 1 else ""
+        ms = int(fraction.ljust(3, "0")[:3])
 
         return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
