@@ -1,6 +1,5 @@
 import logging
 import mimetypes
-import random
 import struct
 from dataclasses import dataclass, field
 from typing import Union, Dict, List
@@ -12,7 +11,7 @@ from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_excepti
 from videotrans.configure.config import params, logger, settings
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopTask
 from videotrans.tts._base import BaseTTS
-from videotrans.util.help_misc import vail_file
+from videotrans.util.help_misc import choose_gemini_api_key, vail_file
 import wave
 import base64
 
@@ -45,8 +44,7 @@ class GEMINITTS(BaseTTS):
 
 
     def generate_tts_segment(self,text, voice, model, file_name):
-        api_keys=params.get('gemini_key', '').strip().split(',')
-        api_key = api_keys[random.randint(0,len(api_keys)-1)]
+        api_key = choose_gemini_api_key(params.get('gemini_key', ''))
         client = genai.Client(
             api_key=api_key,
             http_options = types.HttpOptions(

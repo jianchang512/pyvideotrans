@@ -2,6 +2,7 @@ import hashlib
 import json
 import os, re
 import platform
+import random
 import shutil
 import stat
 import subprocess
@@ -21,6 +22,13 @@ from videotrans.task.taskcfg import SignMsg
 
 
 _os=platform.system()
+
+
+# 多个 Gemini API Key 用英文逗号分隔：逐个去除空白并跳过空项后随机选一个，没有可用 Key 时返回空字符串
+def choose_gemini_api_key(value):
+    keys = [key for part in value.split(',') if (key := part.strip())]
+    return random.choice(keys) if keys else ''
+
 
 def show_popup(title, text):
     from PySide6.QtGui import QIcon
