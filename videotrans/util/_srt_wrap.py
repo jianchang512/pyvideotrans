@@ -79,6 +79,9 @@ def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
         i += 1
 
     if current_text and len(current_text) < maxlen / 3 and text_lilst:
+        # 行首空格已被去掉，合并到上一行时需补回，否则两个单词会连在一起
+        if text[-len(current_text) - 1].isspace() and not text_lilst[-1][-1].isspace():
+            text_lilst[-1] += ' '
         text_lilst[-1] += current_text
     elif current_text:
         text_lilst.append(current_text)
