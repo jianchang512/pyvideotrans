@@ -90,14 +90,12 @@ def change_speed_rubberband(input_path:str, out_file:str, target_duration:Union[
         return
 
 
-def precise_speed_up_audio(*, file_path:str=None, out:str=None, target_duration_ms:Union[float,int]):
+def precise_speed_up_audio(*, file_path:str, out:str, target_duration_ms:Union[float,int]):
     from pydub import AudioSegment
-    ext = file_path[-3:].lower()
-    out_ext = ext
-    if out:
-        out_ext = out[-3:].lower()
+    out_ext = Path(out).suffix[1:].lower()
     codecs = {"m4a": "aac", "mp3": "libmp3lame", "wav": "pcm_s16le"}
-    audio = AudioSegment.from_file(file_path, format='mp4' if ext == 'm4a' else ext)
+    # 扩展名不一定是 ffmpeg 的格式名（如 wma），flac、ogg、aac 也不能存放 pcm，所以由 ffmpeg 识别输入格式，并为其他扩展名选择编码
+    audio = AudioSegment.from_file(file_path)
 
     current_duration_ms = len(audio)
 
@@ -111,20 +109,17 @@ def precise_speed_up_audio(*, file_path:str=None, out:str=None, target_duration_
     atempo_list.append(f"atempo={speed_factor}")
 
     filter_str = ",".join(atempo_list)
-    if not out:
-        Path(file_path).rename(file_path + f".{ext}")
-        file_path = file_path + f".{ext}"
-        out = file_path
     cmd = [
         '-y',
         '-i',
         file_path,
+        '-vn',  # 音频文件可能带有封面图片
         '-filter:a',
         filter_str,
         '-t', f"{target_duration_ms / 1000.0}",
         '-ar', "48000",
         '-ac', "2",
-        '-c:a', codecs.get(out_ext, 'pcm_s16le'),
+        *(['-c:a', codecs[out_ext]] if out_ext in codecs else []),
         out
     ]
     try:
