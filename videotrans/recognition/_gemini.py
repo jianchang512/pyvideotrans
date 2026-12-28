@@ -43,9 +43,10 @@ def _text_fallback_words(text, start, end, language):
     # 缺少字级时间戳时按语言生成字词并按字符数分配时间
     if not isinstance(text, str) or not text.strip():
         return []
+    # 老挝语和缅甸语的短语之间有空格，按空格切分，避免字幕从元音或声调符号处断开
     tokens = (
         [char for char in text if not char.isspace()]
-        if language.lower() in no_space_langs
+        if language.lower() in no_space_langs - {'lo', 'my'}
         else text.split()
     )
     total_chars = sum(len(token) for token in tokens)
