@@ -4,10 +4,11 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import List,  Union
 from videotrans.configure.config import settings,ROOT_DIR,tr
+from videotrans.configure.constants import PUNC_TORCH_MODEL_URL
 from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 from videotrans.util.gpus import whisper_device
-from videotrans.util.help_down import check_and_down_ms,check_and_down_hf
+from videotrans.util.help_down import check_and_down_ms,check_and_down_hf,down_zip
 
 
 
@@ -19,32 +20,23 @@ class FunasrRecogn(BaseRecogn):
             return
         from videotrans.process.stt_paraformer import paraformer
         from videotrans.process.stt_funasr import funasr_mlt
-        check_and_down_ms(model_id='iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch',callback=self._process_callback,local_dir=f'{ROOT_DIR}/models/punc_ct-transformer_zh-cn-common-vocab272727-pytorch')
 
         _lang=self.detect_language.split('-')[0]
         if self.model_name == 'paraformer-zh' and _lang !='zh':
-            self.model_name = 'FunAudioLLM/Fun-ASR-MLT-Nano-2512' if _lang not in ['zh','en','ja','yue'] else 'FunAudioLLM/Fun-ASR-Nano-2512'
-        elif self.model_name == 'SenseVoiceSmall':
-            self.model_name = 'iic/SenseVoiceSmall'
-        elif self.model_name == 'Fun-ASR-Nano-2512':
-            if _lang not in ['zh', 'en', 'ja', 'yue']:
-                self.model_name = f'FunAudioLLM/Fun-ASR-MLT-Nano-2512'
-            else:
-                self.model_name = f'FunAudioLLM/Fun-ASR-Nano-2512'
-        elif self.model_name != 'paraformer-zh':
-            self.model_name = f'FunAudioLLM/Fun-ASR-MLT-Nano-2512'
+            self.model_name = 'Fun-ASR-MLT-Nano-2512' if _lang not in ['en','ja','yue'] else 'Fun-ASR-Nano-2512'
+        elif self.model_name == 'Fun-ASR-Nano-2512' and _lang not in ['zh', 'en', 'ja', 'yue']:
+            self.model_name = f'Fun-ASR-MLT-Nano-2512'
         
+        #check_and_down_ms(model_id='iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch',callback=self._process_callback,local_dir=f'{ROOT_DIR}/models/punc_ct-transformer_zh-cn-common-vocab272727-pytorch')
+        down_zip(f'{ROOT_DIR}/models/punc_ct-transformer_zh-cn-common-vocab272727-pytorch', PUNC_TORCH_MODEL_URL, callback=self._process_callback)
         # 固定从 modelscope.cn 下载
         if self.model_name == 'paraformer-zh':
             check_and_down_ms(model_id='iic/speech_fsmn_vad_zh-cn-16k-common-pytorch',callback=self._process_callback,local_dir=f'{ROOT_DIR}/models/speech_fsmn_vad_zh-cn-16k-common-pytorch')
             check_and_down_ms(model_id='iic/speech_seaco_paraformer_large_asr_nat-zh-cn-16k-common-vocab8404-pytorch',callback=self._process_callback,local_dir=f'{ROOT_DIR}/models/speech_seaco_paraformer_large_asr_nat-zh-cn-16k-common-vocab8404-pytorch')
             check_and_down_ms(model_id='damo/speech_campplus_sv_zh-cn_16k-common',callback=self._process_callback,local_dir=f'{ROOT_DIR}/models/speech_campplus_sv_zh-cn_16k-common')
-        # 其他模型不能连接 hf时也从 modelscope.cn 下载
-        elif self.model_name == 'iic/SenseVoiceSmall':
-            check_and_down_hf(model_id='FunAudioLLM/SenseVoiceSmall',repo_id='FunAudioLLM/SenseVoiceSmall',callback=self._process_callback,local_dir=f'{ROOT_DIR}/models/'+self.model_name.split('/')[-1])
         else:
             # 其他模型均从hf下载
-            check_and_down_hf(model_id=self.model_name,repo_id=self.model_name,callback=self._process_callback,local_dir=f'{ROOT_DIR}/models/'+self.model_name.split('/')[-1])
+            check_and_down_hf(model_id=f'FunAudioLLM/{self.model_name}',repo_id=f'FunAudioLLM/{self.model_name}',callback=self._process_callback,local_dir=f'{ROOT_DIR}/models/'+self.model_name)
 
         self.signal(text=f"load {self.model_name}")
         logs_file = f'{self.cache_folder}/funasr-{self.detect_language}-{time.time()}.log'

@@ -335,6 +335,8 @@ BUILTINT_URL_HF = [
 #  https://huggingface.co/audio-cpp/Nemotron-3-Diarization-GGUF/resolve/main/nemotron-3-diarization-q8_0.gguf?download=true
 NEMOTRON_3_DIARIZATION_URL='/audio-cpp/Nemotron-3-Diarization-GGUF/resolve/main/nemotron-3-diarization-q8_0.gguf?download=true'
 
+PUNC_TORCH_MODEL_URL='/mortimerme/repocollect/resolve/main/punc_ct-transformer_zh-cn-common-vocab272727-pytorch.zip?download=true'
+
 # 内置标点恢复模型下载地址
 PUNC_RESTORE_HF = [
     "/mortimerme/repocollect/resolve/main/puntc/model.onnx?download=true",

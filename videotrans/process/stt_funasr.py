@@ -32,10 +32,10 @@ def funasr_mlt(
                                              json.loads(Path(cut_audio_list).read_text(encoding='utf-8',errors="ignore"))]
 
         raws = cut_audio_list
-        if model_name == 'iic/SenseVoiceSmall':
+        if model_name == 'SenseVoiceSmall':
             model = pipeline(
                 task=Tasks.auto_speech_recognition,
-                model=f'{ROOT_DIR}/models/SenseVoiceSmall',
+                model=f'{ROOT_DIR}/models/'+model_name,
                 disable_update=True,
                 disable_progress_bar=True,
                 disable_log=True,
@@ -44,7 +44,7 @@ def funasr_mlt(
             res = model([it['filename'] for it in cut_audio_list], batch_size=4, disable_pbar=True,hotword=hotword.replace(',',' '))
         else:
             model = AutoModel(
-                model=f'{ROOT_DIR}/models/'+model_name.split('/')[-1],
+                model=f'{ROOT_DIR}/models/'+model_name,
                 punc_model=f'{ROOT_DIR}/models/punc_ct-transformer_zh-cn-common-vocab272727-pytorch',
                 device=device,
                 disable_update=True,
