@@ -70,6 +70,9 @@ class DubbingMixin:
         # 提示词、情绪等设置也会改变配音效果，缓存键需包含渠道配音时读取的这些设置，否则修改后仍会用上之前的配音
         # 没有此类设置的渠道缓存键不变，已有的缓存仍可使用
         _style = ''.join(f"-{params.get(k)}" for k in TTS_STYLE_PARAMS.get(self.cfg.tts_type, []))
+        # 启用文本规范化后，中文和英文字幕会先规范化再配音（tts/_base.py _cleantts），实际合成的文本不同，缓存键需包含该设置，否则切换后仍会用上之前的配音
+        # 放在最前面，避免与末尾用户填写的提示词混淆。未启用或其他语言时缓存键不变，已有的缓存仍可使用
+        _normal = 'normal_text:' if settings.get('normal_text') and str(self.cfg.target_language_code).lower().split('-')[0] in ('zh', 'en') else ''
 
         # {spk:{ref_wav:"",ref_text:""}}
         speaker_to_ref={}
@@ -99,7 +102,7 @@ class DubbingMixin:
             # 没有模型设置的渠道缓存键不变，已有的缓存仍可使用
             _model = f"-{tts_model}" if tts_model else ''
 
-            _key = get_md5(f"{self.cfg.target_language_code}-{it['text']}-{voice}-{rate}-{self.cfg.volume}-{self.cfg.pitch}-{self.cfg.tts_type}-{settings.get('remove_dubb_silence', True)}-{settings.get('remove_dubb_all_silence', True)}-{settings.get('remove_dubb_silence_level', 'default')}-{settings.get('dubbing_normalize',False)}{_clone}{_model}{_line_style}")
+            _key = get_md5(f"{_normal}{self.cfg.target_language_code}-{it['text']}-{voice}-{rate}-{self.cfg.volume}-{self.cfg.pitch}-{self.cfg.tts_type}-{settings.get('remove_dubb_silence', True)}-{settings.get('remove_dubb_all_silence', True)}-{settings.get('remove_dubb_silence_level', 'default')}-{settings.get('dubbing_normalize',False)}{_clone}{_model}{_line_style}")
 
             source_i=source_index[i]
             source = source_subs[source_i] if source_i is not None else None
