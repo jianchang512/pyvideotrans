@@ -32,7 +32,7 @@ class SubtitleMixin:
 
         process_end_subtitle = self.cfg.cache_folder + f'/end.srt'
         maxlen = int(
-            settings.get('cjk_len', 15) if self.cfg.target_language_code[:2] in constants.CJK_LANG else
+            settings.get('cjk_len', 15) if self.cfg.target_language_code.split('-')[0] in constants.CJK_LANG else
             settings.get('other_len', 60))
         target_sub_list = get_subtitle_from_srt(self.cfg.target_sub)
 
