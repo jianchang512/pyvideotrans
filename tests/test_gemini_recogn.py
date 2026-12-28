@@ -693,6 +693,17 @@ def test_text_fallback_words_uses_characters_for_no_space_language():
     assert [word["end"] for word in words] == pytest.approx([1, 2, 3, 4, 5])
 
 
+@pytest.mark.parametrize(
+    ("language", "text"),
+    [("lo", "ສະບາຍດີ ເພື່ອນ"), ("my", "မင်္ဂလာပါ သူငယ်ချင်း")],
+)
+def test_text_fallback_words_keeps_lao_and_burmese_phrases_whole(language, text):
+    # one word per character would let a cue start with a vowel or tone mark
+    words = _gemini._text_fallback_words(text, 0.0, 5.0, language)
+
+    assert [word["word"] for word in words] == text.split()
+
+
 def test_text_fallback_words_uses_whitespace_tokens_for_auto_language():
     words = _gemini._text_fallback_words("We saw 1,000 people.", 1.0, 4.0, "auto")
 
