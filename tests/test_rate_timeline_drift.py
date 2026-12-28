@@ -16,10 +16,10 @@ def _cli_mode(monkeypatch):
     monkeypatch.setattr(app_cfg, "exec_mode", "cli")
 
 
-def _align(tmp_path, monkeypatch, lines, clips, *, video=False):
+def _align(tmp_path, monkeypatch, lines, clips, *, video=False, audio=False, speedup=False):
     """Place the dubs of lines, each (start, end, dub length), on the timeline.
 
-    clips holds the real length of each slowed down video clip. No ffmpeg needed.
+    clips holds the real length of each slowed down video clip, by position. No ffmpeg needed.
     Returns the new (start, end) of every line and the length of the joined audio.
     """
 
@@ -56,17 +56,19 @@ def _align(tmp_path, monkeypatch, lines, clips, *, video=False):
     rate = SpeedRate(
         queue_tts=queue,
         should_videorate=video,
-        should_audiorate=not video,
+        should_audiorate=audio,
+        should_video_speedup=speedup,
         raw_total_time=lines[-1][1],
         target_audio=(tmp_path / "target.wav").as_posix(),
         cache_folder=tmp_path.as_posix(),
     )
     rate._prepare_data()
     rate._calculate_adjustments()
-    if video:
+    if video or speedup:
         rate._video_speeddown()
-        assert rate.audio_data == []  # slowing down the video never speeds up a dub
-        rate.raw_total_time = sum(clips)
+        if not audio and not speedup:
+            assert rate.audio_data == []  # slowing down the video never speeds up a dub
+        rate.raw_total_time = sum(clips.values() if isinstance(clips, dict) else clips)
     rate._concat_audio_aligned()
     length = sum(len(_rate.AudioSegment.from_file(f)) for f in joined)
     return [(it["start_time"], it["end_time"]) for it in rate.queue_tts], length
@@ -85,11 +87,55 @@ def test_slowed_down_video_and_dubs_stay_together(tmp_path, monkeypatch):
 
 
 def test_slowed_down_video_keeps_the_dub_of_a_failed_clip(tmp_path, monkeypatch):
-    lines = [(0, 1000, 800), (1000, 1100, 90), (1100, 3000, 700)]
+    # the second clip is missing from the new video, so the next pause has to absorb its dub
+    lines = [(0, 1000, 800), (1000, 1100, 90), (1100, 3000, 700), (3000, 4000, 500)]
 
-    times, _ = _align(tmp_path, monkeypatch, lines, [1000, 0, 1900], video=True)
+    times, length = _align(tmp_path, monkeypatch, lines, [1000, 0, 1900, 1000], video=True)
 
-    assert times == [(0, 800), (1000, 1090), (1100, 1800)]
+    assert times == [(0, 800), (1000, 1090), (1090, 1790), (2900, 3400)]
+    assert length == 3900
+
+
+def test_two_subtitles_with_the_same_start_do_not_shift_the_rest(tmp_path, monkeypatch):
+    # nothing can be cut for the second line, so there are fewer clips than subtitles
+    lines = [(0, 1000, 800), (1000, 1500, 600), (1000, 2000, 1500), (2000, 4000, 900), (4000, 5000, 700)]
+
+    times, length = _align(tmp_path, monkeypatch, lines, {0: 1020, 2: 1520, 3: 2020, 4: 1020}, video=True)
+
+    assert [times[i][0] for i in (0, 2, 3, 4)] == [0, 1020, 2540, 4560]
+    assert length == 5580
+
+
+@pytest.mark.parametrize(
+    "modes",
+    [
+        {"video": True},
+        {"speedup": True},
+        {"video": True, "audio": True},
+        {"audio": True, "speedup": True},
+        {"video": True, "speedup": True},
+        {"video": True, "audio": True, "speedup": True},
+    ],
+    ids=lambda modes: "+".join(modes),
+)
+def test_failed_clip_keeps_its_dub_next_to_two_subtitles_with_the_same_start(tmp_path, monkeypatch, modes):
+    # line 2 has no clip because line 3 starts with it, the clip of line 4 failed
+    lines = [(0, 1000, 1000), (1000, 1500, 600), (1000, 2000, 1000), (2000, 2100, 400), (2100, 4000, 1000), (4000, 5000, 1000)]
+
+    times, length = _align(tmp_path, monkeypatch, lines, {0: 1020, 2: 1020, 3: 0, 4: 1920, 5: 1020}, **modes)
+
+    # the dub of line 4 is heard in full, and the pause after line 5 makes up for it
+    assert [times[i] for i in (0, 2, 3, 4, 5)] == [(0, 1000), (1020, 2020), (2040, 2440), (2440, 3440), (3960, 4960)]
+    assert length == 4980
+
+
+def test_timeline_is_unchanged_when_no_clip_was_made(tmp_path, monkeypatch):
+    # the original video is kept in that case
+    lines = [(0, 1000, 800), (1000, 2000, 900), (2000, 3000, 700)]
+
+    times, _ = _align(tmp_path, monkeypatch, lines, [0, 0, 0], video=True)
+
+    assert times == [(0, 800), (1000, 1900), (2000, 2700)]
 
 
 def test_pause_makes_up_for_a_dub_that_is_too_long(tmp_path, monkeypatch):
@@ -97,7 +143,7 @@ def test_pause_makes_up_for_a_dub_that_is_too_long(tmp_path, monkeypatch):
     monkeypatch.setitem(_rate.settings, "max_audio_speed_rate", 1)
     lines = [(0, 1000, 1500), (1000, 1800, 700), (3000, 4000, 900)]
 
-    times, length = _align(tmp_path, monkeypatch, lines, None)
+    times, length = _align(tmp_path, monkeypatch, lines, None, audio=True)
 
     assert times == [(0, 1500), (1500, 2200), (3000, 3900)]
     assert length == 4000
