@@ -116,7 +116,7 @@ if i < len(self.queue_tts) - 1:
   视频目标时长 $\text{video\_target} = \text{dubb\_duration}$。
   $$\text{PTS} = \frac{\text{video\_target}}{\text{source\_duration}}$$
   PTS 限制在 `max_video_pts_rate`（默认 10）以内。
-- **执行过程**：仅切片慢速并拼接视频，不向 `self.audio_data` 注册任务，音频保持原速直接拼接。
+- **执行过程**：仅切片慢速并拼接视频，不向 `self.audio_data` 注册任务，音频保持原速，并按实测的切片时长（`actual_duration`）排布，避免每段几十毫秒的误差在长视频中累积。
 
 ### 5.3 模式三：音频加速 + 视频慢速（协同闭环模式）
 这是精度最高、音质画质平衡最好的模式。
@@ -256,7 +256,8 @@ if self.queue_tts[0]['start_time'] > 0:
 ### 8.2 逐槽位装填与尾部补齐
 遍历配音切片：
 1. 若实际配音时长短于视频切片区间：在当前配音尾部追加生成的静音波形文件 `silence_tail_{i}.wav`，填满时间槽位。
-2. 更新字幕队列的 `start_time` 和 `end_time`，确保字幕与对应声音完全同步。
+2. 若前面的配音超出了自己的区间，超出部分由后续区间末尾的静音吸收，不会让其后的字幕全部延后。
+3. 更新字幕队列的 `start_time` 和 `end_time`，确保字幕与对应声音完全同步。
 
 ### 8.3 尾部对齐与末帧定格（`_video_extend`）
 处理到全片末尾时，对比累计音频时长 `_total_ms` 与视频总长 `self.raw_total_time`：
