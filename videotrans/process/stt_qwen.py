@@ -120,7 +120,7 @@ def qwen3asr_fun(
                 texts[0]['end'] = float(timestamps[-1]['end_time']) + offset
         if not texts[0]['words']:
             return False,f'{tr("Text alignment failed")}'
-        raws = resegment(texts=texts, language="zh" if language in ["Chinese", "Cantonese", "Japanese", "Korean"] else 'en', max_speech_ms=max_speech_ms, min_speech_ms=min_speech_ms, logs_file=logs_file,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
+        raws = resegment(texts=texts, language="zh" if language in ["Chinese", "Cantonese", "Japanese"] else 'en', max_speech_ms=max_speech_ms, min_speech_ms=min_speech_ms, logs_file=logs_file,words_file=f'{kw.get("cache_folder")}/words_timestamp.json')
         if not raws:
             return False,tr("No speech was detected")
         Path(kw.get("out_json")).write_text(json.dumps(raws,ensure_ascii=False),encoding="utf-8")

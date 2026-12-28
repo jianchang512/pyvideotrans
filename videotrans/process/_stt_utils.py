@@ -6,7 +6,8 @@ from ._utils import _write_log
 
 # 距离前面字幕结束超过该ms，强制断句，无视所有规则
 FORCE_SPLIT_MS=2000
-no_space_langs = {'zh', "zh-cn", "zh-tw", 'ja', 'th', 'yue', 'ko', 'km', 'lo', 'my'}
+# 韩语虽按 CJK 的行长换行，但词语之间要加空格，因此不在此列
+no_space_langs = {'zh', "zh-cn", "zh-tw", 'ja', 'th', 'yue', 'km', 'lo', 'my'}
 # 强标点
 end_punc = set('.?!。？！\n')
 # 弱标点

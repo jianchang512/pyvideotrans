@@ -125,7 +125,9 @@ class CambRecogn(BaseRecogn):
                     "text": text.strip()
                 })
 
-                if self.detect_language and self.detect_language.split('-')[0] in constants.CJK_LANG:
+                _lang = self.detect_language.split('-')[0] if self.detect_language else ''
+                # 韩语词语之间有空格，需保留
+                if _lang in constants.CJK_LANG and _lang != 'ko':
                     tmp['text'] = re.sub(r'\s| ', '', tmp['text'], flags=re.I | re.S)
 
                 tmp['time'] = ms_to_time_string(ms=start_ms) + ' --> ' + ms_to_time_string(ms=end_ms)

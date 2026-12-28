@@ -695,9 +695,9 @@ def test_text_fallback_words_uses_characters_for_no_space_language():
 
 @pytest.mark.parametrize(
     ("language", "text"),
-    [("lo", "ສະບາຍດີ ເພື່ອນ"), ("my", "မင်္ဂလာပါ သူငယ်ချင်း")],
+    [("lo", "ສະບາຍດີ ເພື່ອນ"), ("my", "မင်္ဂလာပါ သူငယ်ချင်း"), ("ko", "안녕하세요 반갑습니다")],
 )
-def test_text_fallback_words_keeps_lao_and_burmese_phrases_whole(language, text):
+def test_text_fallback_words_keeps_lao_burmese_and_korean_words_whole(language, text):
     # one word per character would let a cue start with a vowel or tone mark
     words = _gemini._text_fallback_words(text, 0.0, 5.0, language)
 
