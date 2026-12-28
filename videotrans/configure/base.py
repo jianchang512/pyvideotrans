@@ -255,6 +255,8 @@ class BaseCon:
             # 没有明确指定时才使用自动获取
             if not kwargs.get('device_name'):
                 kwargs['device_name'] = "cpu"
+            if self.uuid and not kwargs.get("uuid"):
+                kwargs['uuid']=self.uuid
 
             logger.debug(f'新进程任务 参数:{kwargs=}')
             future = GlobalProcessManager.submit_task_cpu(

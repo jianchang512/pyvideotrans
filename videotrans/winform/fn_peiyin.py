@@ -1,7 +1,5 @@
 # 合成配音
 
-
-
 def openwin():
     from videotrans.util.help_role import get_audiocpp_rolelist,get_openrouter_role
     from videotrans.translator import LANGNAME_DICT
@@ -18,7 +16,7 @@ def openwin():
     from pathlib import Path
     from PySide6.QtCore import  Qt
     from PySide6 import QtWidgets
-    from videotrans.configure.config import tr, app_cfg, params
+    from videotrans.configure.config import tr, app_cfg, params,TEMP_ROOT
     from videotrans.configure import config
     from videotrans.task.taskcfg import TaskCfgTTS
     from videotrans import translator, tts
@@ -265,6 +263,7 @@ def openwin():
         if uuid_list:
             for uuid in uuid_list:
                 app_cfg.stoped_uuid_set.add(uuid)
+                Path(f'{TEMP_ROOT}/{uuid}.pid').touch(exist_ok=True)
         uuid_list = list()
 
     def getlangnamelist(tts_type=0):

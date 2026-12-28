@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from dataclasses import dataclass, field
+from pathlib import Path
 from queue import Queue
 from typing import Dict, Any, List, Union
 
@@ -104,6 +105,13 @@ class AppCfg:
     def rm_uuid(self, uuid=None):
         if not uuid:
             return
+        try:
+            from ._paths import ROOT_DIR,TEMP_ROOT
+            if Path(f'{TEMP_ROOT}/{uuid}.pid').exists():
+                Path(f'{TEMP_ROOT}/{uuid}.pid').unlink(missing_ok=True)
+        except OSError:
+            pass
+
         try:
             self.stoped_uuid_set.remove(uuid)
         except KeyError:

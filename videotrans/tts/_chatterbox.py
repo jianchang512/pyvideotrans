@@ -54,7 +54,7 @@ class ChatterBoxTTS(BaseTTS):
 
 
             for i,item in enumerate(queue_tts):
-                if app_cfg.exit_soft or (self.is_redubb and Path(REDUBB_STATUS_FILE).exists()):
+                if self._exit() or app_cfg.exit_soft or (self.is_redubb and Path(REDUBB_STATUS_FILE).exists()):
                     return True
                 if vail_file(item['filename']):
                     # 配音文件已存在（如来自配音缓存）也计为成功，否则全部字幕都来自缓存时会报配音失败

@@ -64,7 +64,7 @@ class TTSAPI(BaseTTS):
                 "ostype": platform.system(),
                 "rate": self.speed}
         headers = {
-            'Content-Type': 'application/x-www-form-urlencoded',
+            
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36"
         }
         logger.debug(f'自定义TTS API发送数据 {data=}')
@@ -74,6 +74,7 @@ class TTSAPI(BaseTTS):
                 files = {'file': f}
                 resraw = requests.post(f"{self.api_url}", data=data,  verify=settings.get("verify_ssl",False), headers=headers,files=files)
         else:
+            headers['Content-Type']='application/x-www-form-urlencoded'
             resraw = requests.post(f"{self.api_url}", data=data, verify=settings.get("verify_ssl",False), headers=headers)
         if resraw.status_code in [401,403,404,405,415,422]:
             raise StopTask(resraw.text)

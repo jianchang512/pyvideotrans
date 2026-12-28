@@ -1,4 +1,3 @@
-import copy
 import platform
 import re
 from pathlib import Path
@@ -10,7 +9,7 @@ from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import QMessageBox
 
 from videotrans.configure import constants
-from videotrans.configure.config import tr, app_cfg
+from videotrans.configure.config import tr, app_cfg,TEMP_ROOT
 from videotrans.task.taskcfg import InputFile, SignMsg
 
 
@@ -82,7 +81,6 @@ class WinActionTaskMixin:
         self.update_status('ing')
         self.obj_list = []
 
-        # cfg = copy.deepcopy(self.cfg)
         for v in self.retry_queue_mp4:
             obj: InputFile = format_video(v.get('name'), v.get('target_dir'))
             app_cfg.rm_uuid(obj['uuid'])
@@ -148,6 +146,7 @@ class WinActionTaskMixin:
         if reply != QMessageBox.StandardButton.Yes:
             return
         app_cfg.stoped_uuid_set.add(uuid)
+        Path(f'{TEMP_ROOT}/{uuid}.pid').touch(exist_ok=True)
         if uuid in self.delbtns:
             try:
                 self.delbtns[uuid].deleteLater()
