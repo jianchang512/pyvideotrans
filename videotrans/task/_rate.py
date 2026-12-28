@@ -676,15 +676,14 @@ class SpeedRate:
 
         processed_clips.sort(key=lambda x: x.get('tts_index', 0))
         _total_ms = sum([it.get('actual_duration', 0) for it in processed_clips])
-        # Preserve the existing video-slow-only behavior: without audio auto-rate,
-        # slow motion must never enqueue an audio speed-up task.
-        if not self.should_audiorate and not self.should_video_speedup:
+
+        if _total_ms <= 0:
+            logger.error('没有生成任何有效视频片段，保留原视频和原时间轴')
             return processed_clips, _total_ms
 
         if len(processed_clips) != len(self.queue_tts):
             logger.warning(
-                f'共 {len(processed_clips)} 个视频切片数量，与原始字幕数量 {len(self.queue_tts)} 不等，可能存在对齐或双字幕嵌入匹配错误, 放弃音频加速处理')
-            return processed_clips, _total_ms
+                f'共 {len(processed_clips)} 个视频切片数量，与原始字幕数量 {len(self.queue_tts)} 不等，可能存在双字幕嵌入匹配错误')
 
         speedup_indexes = {
             clip['tts_index']
@@ -692,22 +691,40 @@ class SpeedRate:
             if clip['target_time'] < clip['end'] - clip['start']
         }
 
+        # 仅视频慢速：配音不变速，但时间轴同样要以视频片段实际时长为准，否则每条几十毫秒的误差会不断累积
+        only_slow_video = not self.should_audiorate and not self.should_video_speedup
+        # 片段生成失败的字幕是否保留配音：仅视频慢速时，或有字幕没有片段时(如开始时间相同)保留，其他情况丢弃
+        keep_failed_dub = only_slow_video or len(processed_clips) != len(self.queue_tts)
+
         # 根据 process_clips 实际时长，更新队列
+        # 按字幕序号对应片段：开始时间相同的字幕没有片段，不能按位置对应
         self.audio_data = []
+        durations = {clip['tts_index']: clip.get('actual_duration', 0) for clip in processed_clips}
         st=0
-        for i, it in enumerate(processed_clips):
-            self.queue_tts[i]['start_time']=st
-            actual_duration = it.get('actual_duration', 0)  # 变速结束后需达到的目标时长
+        for i, it in enumerate(self.queue_tts):
+            it['start_time']=st
+            actual_duration = durations.get(i, 0)  # 变速结束后需达到的目标时长
             ed=st+actual_duration
-            self.queue_tts[i]['end_time']=ed
-            self.queue_tts[i]['source_duration']=actual_duration
+            it['end_time']=ed
+            if actual_duration > 0 or not keep_failed_dub:
+                it['source_duration']=actual_duration
+            else:
+                # 失败的片段不占用新视频的时间轴，它的配音保持原速，由后面的静音吸收
+                it['no_clip']=True
             st=ed
+
+        # Preserve the existing video-slow-only behavior: without audio auto-rate,
+        # slow motion must never enqueue an audio speed-up task.
+        if only_slow_video:
+            return processed_clips, _total_ms
 
         for i, it in enumerate(self.queue_tts):
             # When audio auto-rate is disabled, only a clip that was actually
             # shortened may need correction for post-encode duration drift.
             # Unchanged 1x clips must not accelerate a longer dub.
             if not self.should_audiorate and i not in speedup_indexes:
+                continue
+            if it.get('no_clip'):
                 continue
             tmp={
                 "filename": it['filename'],
@@ -810,10 +827,14 @@ class SpeedRate:
 
 
         _total_ms = self.queue_tts[0]['start_time']
+        # 当前字幕区间在视频中的结束时刻
+        _slot_end = _total_ms
         for i, it in enumerate(self.queue_tts):
             if it['source_duration'] <= 0:
                 continue
             it['start_time'] = _total_ms
+            if not it.get('no_clip'):
+                _slot_end += it['source_duration']
 
             if not it['filename'] or not Path(it['filename']).exists():
                 it['end_time'] = it['start_time'] + it['source_duration']
@@ -827,10 +848,10 @@ class SpeedRate:
             _total_ms += _len
             it['end_time'] = it['start_time'] + _len
 
-            if _len < it['source_duration']:
-                # 配音时长短于字幕区间，添加静音
-                audio_list.append(self._create_silen_file(f"tail_{i}", it['source_duration'] - _len))
-                _total_ms += it['source_duration'] - _len
+            if _total_ms < _slot_end:
+                # 配音在字幕区间内提前结束，添加静音到区间末尾。若前面的配音超出了区间，则由此处静音吸收，避免后续字幕全部延后
+                audio_list.append(self._create_silen_file(f"tail_{i}", _slot_end - _total_ms))
+                _total_ms = _slot_end
 
         logger.debug(f'连接音频前，配音音频总时长累计: {_total_ms=}ms , {self.raw_total_time=}ms')
         # 如果音频时长小于视频时长，末尾加静音
