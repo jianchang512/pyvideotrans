@@ -222,6 +222,13 @@ def get_edge_rolelist(role_name=None, locale=None):
     if role_name and locale:
         roles_dict = voice_list.get(locale.split('-')[0], {})
         return _resolve_role(roles_dict, role_name)
+    if role_name:
+        # 未指定语言，例如 cli.py --task tts 未传 --target_language_code，在所有语言中查找角色
+        for roles_dict in voice_list.values():
+            role = _resolve_role(roles_dict, role_name)
+            if role:
+                return role
+        return None
     return voice_list
 
 @lru_cache
