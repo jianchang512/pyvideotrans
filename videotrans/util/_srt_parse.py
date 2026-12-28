@@ -118,9 +118,12 @@ def format_time(s_time="", separate=',') -> str:
 
 def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
     srt_list = []
-    time_pattern = r'\s?(\d+):(\d+):(\d+)([,.]\d+)?\s*?-{1,2}>\s*?(\d+):(\d+):(\d+)([,.]\d+)?\n?'
     lines = srt_string.splitlines()
     is_webvtt = bool(lines and re.match(r'^\ufeff?WEBVTT(?:[ \t]|$)', lines[0]))
+    # WebVTT may omit hours on either side of the arrow, even within one cue.
+    hours = r'(?:(\d+):)?' if is_webvtt else r'(\d+):'
+    timestamp = hours + r'(\d+):(\d+)([,.]\d+)?'
+    time_pattern = rf'{timestamp}\s*-{{1,2}}>\s*{timestamp}'
     i = 0
 
     while i < len(lines):
@@ -134,7 +137,7 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
                 # the fraction is a decimal part of the second: ",5" is 500 ms
                 ms = ms[1:].ljust(3, '0')[:3] if ms else "0"
                 try:
-                    return int(h) * 3600000 + int(m) * 60000 + int(s) * 1000 + int(ms)
+                    return int(h or 0) * 3600000 + int(m) * 60000 + int(s) * 1000 + int(ms)
                 except (ValueError, TypeError):
                     return None
 
