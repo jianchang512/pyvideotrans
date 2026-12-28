@@ -1,8 +1,19 @@
 # -*- coding: utf-8 -*-
 import re
+import unicodedata
 from functools import lru_cache
 
 from videotrans.configure import constants
+
+
+def _splits_a_letter(text: str, pos: int) -> bool:
+    """在 text[pos] 前换行是否会把一个字母与它的元音、声调等符号拆开"""
+    char = text[pos]
+    # 泰语和老挝语的 AM 元音在 Unicode 中属于字母，但写在前一个辅音上
+    if unicodedata.category(char).startswith('M') or char in '\u0e33\u0eb3':
+        return True
+    # virama（高棉语 COENG、天城文 VIRAMA 等）使下一个字母与前一个字母连写
+    return unicodedata.combining(text[pos - 1]) == 9 and char.isalpha()
 
 
 @lru_cache
@@ -56,7 +67,7 @@ def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
             i = raw_i
             continue
         current_text += text[i]
-        if len(current_text) >= maxlen:
+        if len(current_text) >= maxlen and not _splits_a_letter(text, i + 1):
             # 强制换行处位于数字中间时，将整个数字移到下一行
             number = re.search(r"\d[\d.,]*$", current_text)
             if number and re.match(r"[.,]?\d", text[i + 1:]):
