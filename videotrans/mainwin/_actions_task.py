@@ -83,7 +83,6 @@ class WinActionTaskMixin:
 
         for v in self.retry_queue_mp4:
             obj: InputFile = format_video(v.get('name'), v.get('target_dir'))
-            app_cfg.rm_uuid(obj['uuid'])
             self.obj_list.append(obj)
             self.add_process_btn(
                 target_dir=Path(obj['target_dir']).as_posix() if self.cfg.get('app_mode') == 'tiqu' or not self.cfg.get(
@@ -145,8 +144,10 @@ class WinActionTaskMixin:
         )
         if reply != QMessageBox.StandardButton.Yes:
             return
-        app_cfg.stoped_uuid_set.add(uuid)
-        Path(f'{TEMP_ROOT}/{uuid}.pid').touch(exist_ok=True)
+        with app_cfg.batch_lock:
+            app_cfg.batch_pending_uuids.discard(uuid)
+            app_cfg.stoped_uuid_set.add(uuid)
+            Path(f'{TEMP_ROOT}/{uuid}.pid').touch(exist_ok=True)
         if uuid in self.delbtns:
             try:
                 self.delbtns[uuid].deleteLater()
@@ -158,7 +159,8 @@ class WinActionTaskMixin:
                 del self.processbtns[uuid]
             except Exception:
                 pass
-        active = [obj for obj in self.obj_list if obj['uuid'] not in app_cfg.stoped_uuid_set]
+        active = [obj for obj in self.obj_list
+                  if obj['uuid'] in app_cfg.batch_pending_uuids or obj['uuid'] not in app_cfg.stoped_uuid_set]
         if not active:
             self.update_status('stop')
 
@@ -186,7 +188,13 @@ class WinActionTaskMixin:
         if self.had_click_btn: return
         from videotrans.util.help_misc import show_error, shutdown_system
         self.had_click_btn = True
-        app_cfg.current_status = type
+        app_cfg.batch_run_id += 1
+        with app_cfg.batch_lock:
+            app_cfg.current_status = type
+            app_cfg.batch_pending_uuids.clear()
+            if type != 'ing':
+                for it in self.obj_list:
+                    app_cfg.stoped_uuid_set.add(it['uuid'])
         if type == 'ing':
             self.disabled_widget(True)
             self.main.startbtn.setText(tr("starting..."))
@@ -197,9 +205,6 @@ class WinActionTaskMixin:
 
         self.disabled_widget(False)
         self._disabled_button(False)
-        for it in self.obj_list:
-            app_cfg.stoped_uuid_set.add(it['uuid'])
-
         if type == 'end':
             if self.processbtns:
                 for prb in self.processbtns.values():
@@ -340,7 +345,8 @@ class WinActionTaskMixin:
             show_error(f"{tr('Proxy')}: {d['text']}\n{tr('The network proxy address you fill in seems to be incorrect')}")
 
     def _check_all_done(self):
-        active = [obj for obj in self.obj_list if obj['uuid'] not in app_cfg.stoped_uuid_set]
+        active = [obj for obj in self.obj_list
+                  if obj['uuid'] in app_cfg.batch_pending_uuids or obj['uuid'] not in app_cfg.stoped_uuid_set]
         if not active:
             self.update_status('end')
             self.main.retrybtn.setVisible(bool(self.retry_queue_mp4))
