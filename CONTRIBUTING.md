@@ -1,3 +1,162 @@
+# Contributing Guide
+
+Thank you for your willingness to contribute to pyvideotrans. This is a video translation tool aimed at **non-technical users**, covering speech recognition, translation, TTS, audio-video alignment, UI interaction, and other areas. The project is maintained by hobbyists; its code style and quality are not held to strict standards, and the focus is on **solving practical engineering problems**.
+
+---
+
+## 1. Development Environment
+
+The project is currently developed and tested mainly on **Python 3.10**. `pyproject.toml` restricts it to `>=3.10, <3.11`. **Versions above 3.10 have not been fully tested or verified for dependency compatibility**.
+
+The project uses `uv` for dependency management. The UI is built on **PySide6**, and video processing relies on FFmpeg.
+
+```bash
+git clone https://github.com/jianchang512/pyvideotrans.git
+cd pyvideotrans
+uv sync
+```
+
+If you don't use `uv`, you can also install manually according to `requirements.txt`, but using `uv` is recommended to stay consistent with CI and the documentation.
+
+---
+
+## 2. Core PR Principles
+
+### 1. Prefer lightweight PRs and avoid large-scale refactoring
+
+This is the most important PR principle for this project.
+
+A PR should do one thing if possible. If you're fixing a bug, cleaning up a module, or improving one type of logging, do just that. Large-scale refactoring makes review nearly impossible and makes it hard to tell whether behavior changes come from the feature itself or from the refactor.
+
+### 2. AI-assisted code is acceptable, but code must be human-readable and understandable
+
+**Avoid generating a large batch of code with AI in one go and submitting it directly**. Typical warning signs include a PR that modifies dozens of files or adds hundreds of lines of logic without corresponding tests or manual verification. Such PRs are hard to trust and hard to merge.
+
+Comments can be in Chinese or English; prefer matching the language of existing comments in the file. The project's code is currently messy and lacks type hints. You aren't required to fill in all type hints in your changes, but for new or modified key functions, if parameter and return value meanings aren't obvious, consider adding simple type annotations or brief comments.
+
+### 3. Must be compatible with Windows / macOS / Linux
+
+pyvideotrans's core users are spread across all three platforms, and source deployment on macOS/Linux is clearly documented. Your changes must not introduce missing dependencies, path-handling errors, or behavioral differences on any platform.
+
+Specific points to watch:
+
+- **Path handling**: use `pathlib` or `os.path.join`; don't hardcode `/` or `\`.
+- **Subprocess calls**: pay attention to behavioral differences of `shell=True` on Windows and Unix; prefer list-form arguments.
+- **Dependency imports**: if a change introduces a package available only on one platform, you must use conditional imports and provide fallback behavior or a clear error message.
+- **Encoding and newlines**: explicitly specify `encoding="utf-8"` for file reads/writes to avoid garbled text caused by Windows default encoding.
+
+### 4. UI changes: you must actually launch the UI and run a task once
+
+**Automated tests alone cannot prove a UI change is problem-free.**
+
+pyvideotrans's UI layer is tightly coupled with task configuration, window state, signal delivery, and background threads. Changing a button's text or adjusting a layout can cause widget lookup failures, broken signal bindings, or a parameter not being collected correctly when a task starts. These issues are easily masked by mocks in pure unit tests but surface immediately when you launch the real UI and run a task.
+
+Therefore, any change involving `videotrans/ui/` or `videotrans/winform/` must explicitly state in the PR description:
+
+- You actually launched the UI, rather than only running offscreen tests;
+- You ran at least one complete task in the UI, such as translating, transcribing, or dubbing a short video, and confirmed there were no errors or hangs;
+- If the change involves a specific channel or mode, state which one you tested.
+
+Without this verification, maintainers cannot judge a UI PR's usability from code review alone.
+
+### 5. Avoid introducing new dependency modules when possible
+
+The project already has quite a few dependencies. **Try not to introduce new dependency modules**. If you really need to, prefer:
+
+- functionality that can be achieved with the Python standard library;
+- pure-Python, zero-dependency, or minimally dependent modules;
+- avoiding heavy frameworks, packages that require compilation, or packages with uncertain cross-platform compatibility.
+
+---
+
+## 3. Code and Commit Conventions
+
+### 1. Code Style
+
+The project does not currently enforce a single linter configuration, nor does it pursue strict standards and quality requirements; **the focus is on solving practical engineering problems**. But please at least maintain the following baseline:
+
+- Follow the existing style of the file, including indentation, quotes, and naming conventions.
+- Don't reformat an entire file as a side effect in a PR.
+- For new or modified functions, add type annotations or brief comments when parameter and return value meanings aren't obvious.
+- Messy code and missing type hints are the current state of the project. You can clean them up gradually, but you aren't required to make a big change all at once. When cleaning up code, prioritize low-risk changes with clear readability benefits.
+
+### 2. Logging
+
+The project is currently cleaning up log output, with the goal of letting users locate roughly where a problem occurred using logs alone. When adding or modifying logs, please follow these principles:
+
+- **Traceable context**: include the task UUID, channel name, filename, or key parameters in logs where possible, and avoid isolated outputs like `"start"` or `"done"` that can't be associated with a specific task.
+- **Sensitive information redaction**: don't let API keys, usernames in paths, full request bodies, or similar content appear in plaintext in logs at `info` level or above.
+- **Don't silently swallow exceptions**: exceptions caught by `except` should at least be recorded at `error` or `exception` level; otherwise users will have no clues in the logs when problems occur.
+
+### 3. Testing
+
+- New logic should include tests where possible, especially pure functions, parsing logic, and boundary conditions.
+- If the change involves interaction between UI and task configuration, prefer verifying with a real UI launch plus a minimal task.
+- This is a hobbyist project; not every PR is required to have full test coverage, but **changes involving core flows and UI need actual runtime verification**.
+
+---
+
+## 4. Outstanding Tasks
+
+The following are directions where maintainers explicitly hope the community can help. These tasks should be split into lightweight PRs; don't make a big change all at once.
+
+### 1. Dictionary Data Cleanup
+
+The dictionary code under `videotrans/language/` may contain many entries that are no longer used. These leftovers can cause redundancy or ambiguity in language lists, UI dropdown options, and parameter validation.
+
+When cleaning up, note:
+
+- **Don't delete based on intuition**. First use a global search to confirm that a language code or dictionary key is truly unreferenced in the current codebase, then remove it.
+- After cleanup, confirm that the language dropdown in the UI, the CLI's `--list languages` output, and related tests still work normally.
+- Clean up in batches by language or dictionary file; handle only a small portion per PR to make review and rollback easier.
+
+### 2. Log Output Cleanup
+
+The project has many `logger.debug` and other log outputs, but they are scattered and vary in granularity. The goal is for a failed task to leave a traceable end-to-end chain in the logs, rather than key information being drowned in noise.
+
+You can start from the following angles:
+
+- Review entry/exit logs for each stage of the core pipeline, ensuring each stage has clear start and end markers, including the task UUID where possible.
+- Check `except` blocks: swallowed exceptions that are only logged at `debug` level or not logged at all are a major cause of difficult troubleshooting. At minimum, ensure exceptions are recorded at `error` or `exception` level.
+- Reduce duplicate output and overly frequent in-loop `debug` logs. If a loop prints at every step, consider changing to periodic summaries or toggleable verbose logging.
+- Log cleanup should be submitted in batches by module; avoid modifying many files at once.
+
+### 3. Core Base Class Cleanup
+
+The following four files are the project's core abstraction layer and have a large impact; cleanup must be restrained:
+
+- `videotrans/tts/_base.py`
+- `videotrans/translator/_base.py`
+- `videotrans/recognition/_base.py`
+- `videotrans/configure/base.py`
+
+`BaseCon` in `configure/base.py` handles cross-cutting capabilities such as audio conversion, Base64 encoding/decoding, and subprocess management.
+
+The three base classes, including `tts/_base.py`, are contracts that each channel implementation must inherit.
+
+When cleaning up these files, prioritize low-risk changes and avoid behavior changes.
+
+### 4. Code Cleanup and Type Hints
+
+The project's code is currently messy and lacks type hints. Code cleanup itself is an outstanding task, but please follow these boundaries:
+
+- Prioritize cleaning up the module you're already modifying; don't make large-scale changes to unrelated files just to "unify style."
+- Type hints can be added incrementally, prioritizing core base classes, common utility functions, and error-prone parameter boundaries.
+- Don't change runtime behavior just to add type hints, unless the change itself is a bug fix.
+- Keep PRs lightweight during cleanup; handle only one module or one type of issue per PR.
+
+---
+
+## Finally
+
+This is a hobbyist project, and PRs are relatively easy to get merged. We welcome any pragmatic improvements, but remember: **lightweight, focused, human-understandable PRs that have been verified by actual runtime** are the easiest to merge.
+
+Thank you for your patience and for respecting the project.
+
+
+----
+----
+
 # 贡献指南
 
 感谢你愿意为 pyvideotrans 做出贡献。这是一个面向**非技术用户**的视频翻译工具，覆盖语音识别、翻译、TTS、音画对齐和 UI 交互等多个环节。项目由爱好者维护，代码风格和质量并不追求严格规范，**重在解决工程实际问题**。
