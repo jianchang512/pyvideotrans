@@ -169,10 +169,19 @@
   "zonos3": {
     "type": "clon",
     "file": "ZONOS3-Mini-GGUF/backbone-ptq.gguf",
-    "url": "https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/main/gguf/backbone-ptq.gguf?download=true",
+    "url": "/Zyphra/ZONOS3-Mini/resolve/main/gguf/backbone-ptq.gguf?download=true",
     "extra_url": ["/Zyphra/ZONOS3-Mini/resolve/main/gguf/spk-encoder.gguf?download=true","/Zyphra/ZONOS3-Mini/resolve/main/gguf/zac-keep2.gguf?download=true"],
 	"support_languages":[],
     "is_reference_text": false,
+    "is_language": true,
+    "is_seed": true
+  },
+  "neutts_mini": {
+    "type": "clon",
+    "file": "NeuTTS-Mini-1-GGUF/neutts-mini-1-q8_0.gguf",
+    "url": "/audio-cpp/audio.cpp-gguf/resolve/main/NeuTTS-Mini-1-GGUF/neutts-mini-1-q8_0.gguf?download=true",
+	"support_languages":["en", "de", "es", "fr", "it", "ja", "ko", "pt", "zh"],
+    "is_reference_text": true,
     "is_language": true,
     "is_seed": true
   }

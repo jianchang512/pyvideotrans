@@ -382,8 +382,8 @@ AUDIO_CPP_LINUX_VULKAN_HF = "/mortimerme/repocollect/resolve/main/audio-bin-ubun
 AUDIO_CPP_WIN_VULKAN_HF = "/mortimerme/repocollect/resolve/main/audio-bin-windows-x64-vulkan-portable.zip?download=true"
 # win cuda12.4 .zip
 AUDIO_CPP_WIN_HF = "/mortimerme/repocollect/resolve/main/audio-bin-windows-x64-cuda12.4.zip?download=true"
-AUDIOCPP_VAD_URL="/mortimerme/repocollect/resolve/main/silero_vad_16k.safetensors?download=true"
 
+AUDIOCPP_VAD_URL="/mortimerme/repocollect/resolve/main/silero_vad_16k.safetensors?download=true"
 AUDIO_CPP_MELBAND = "/audio-cpp/audio.cpp-gguf/resolve/main/Mel-Band-RoFormer-GGUF/mel-band-roformer-q8_0.gguf?download=true"
 AUDIO_CPP_BS = "/audio-cpp/audio.cpp-gguf/resolve/main/BS-RoFormer-ep368-GGUF/bs-roformer-ep368-q8_0.gguf?download=true"
 ZIPENHANCER_HF = "/mortimerme/repocollect/resolve/main/zipenhancer.safetensors?download=true"
