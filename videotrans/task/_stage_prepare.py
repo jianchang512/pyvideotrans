@@ -179,7 +179,10 @@ class PrepareMixin:
             return runffmpeg(cmd + enc_qua + [_name], noextname=self.uuid, cmd_dir=self.cfg.cache_folder)
 
         try:
-            hw_decode_args, _, vcodec, enc_args = self._get_hard_cfg(codec="264")
+            # 与上面的软编码一样用质量 18。不带质量参数时编码器按默认值编码：libx264 为 crf 23，h264_nvenc 固定 2Mbps
+            hw_decode_args, _, vcodec, enc_args = self._get_hard_cfg(codec="264", crf=18)
+            if vcodec == 'libx264':
+                enc_args = enc_qua
             cmd = [
                 "-y",
                 "-fflags",
@@ -193,6 +196,7 @@ class PrepareMixin:
                 "-an",
                 "-c:v",
                 vcodec,
+                *enc_args,
                 _name
             ]
             self._subprocess(cmd)
@@ -208,6 +212,7 @@ class PrepareMixin:
                 "-an",
                 "-c:v",
                 "libx264",
+                *enc_qua,
                 _name
             ], noextname=self.uuid, cmd_dir=self.cfg.cache_folder, force_cpu=True)
 

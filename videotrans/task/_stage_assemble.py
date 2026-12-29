@@ -344,7 +344,7 @@ class AssembleMixin:
             self.signal(text=tr('kaishihebing') + f' {end_time}')
             time.sleep(0.5)
 
-    def _get_hard_cfg(self, subtitles_file=None, codec=None):
+    def _get_hard_cfg(self, subtitles_file=None, codec=None, crf=None):
         os_name = platform.system()
         if not app_cfg.video_codec:
             app_cfg.video_codec = get_video_codec(compat=self.video_codec_num)
@@ -362,7 +362,7 @@ class AssembleMixin:
 
         codec = f'{self.video_codec_num}' if not codec else codec
         vcodec = f"libx{codec}"
-        _crf = f'{settings.get("crf", 23)}'
+        _crf = f'{settings.get("crf", 23) if crf is None else crf}'
 
         global_args = []
         vf_string = f"[0:v]subtitles=filename='{subtitles_file}'[v_out]"
