@@ -110,6 +110,23 @@ def test_video_speedup_excludes_silence_from_last_subtitle(tmp_path, monkeypatch
     assert _last_line_targets(rate) == (expected, None)
 
 
+@pytest.mark.parametrize(
+    ("modes", "target"),
+    [
+        ({"video": True}, 397000),
+        ({"video": True, "audio": True}, 397000),
+        # 7 s of speech dubbed in 3.5 s: 2x, as for a short ending
+        ({"speedup": True}, 198500),
+    ],
+    ids=["slow-down", "both", "speed-up"],
+)
+def test_video_after_the_last_line_is_kept_past_five_minutes(tmp_path, monkeypatch, modes, target):
+    # the new video is made of the clips alone, so the last one has to reach the end
+    monkeypatch.setitem(settings, "max_video_speedup_rate", 10)
+    rate = _plan(tmp_path, (3000, 10000), raw_total_time=400000, **modes)
+    assert _last_line_targets(rate) == ((3000, 400000, target), None)
+
+
 def test_unknown_video_length_leaves_the_last_line_alone(tmp_path):
     rate = _plan(tmp_path, (3000, 7000), video=True, raw_total_time=0)
     assert rate.queue_tts[-1]["end_time"] == 7000
