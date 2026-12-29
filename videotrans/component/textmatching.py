@@ -1,10 +1,12 @@
 import platform
 import sys
 import os
+import re
 import difflib
 import datetime
 import traceback
 import time
+import unicodedata
 from pathlib import Path
 
 from PySide6.QtGui import QDesktopServices, QIcon
@@ -39,6 +41,28 @@ def s_to_srt_time(seconds):
     return f"{hours:02}:{minutes:02}:{secs:02},{millis:03}"
 
 
+# 不以空格分词的文字（泰、老挝、藏、缅甸、高棉、中、日、韩）及全角符号，可在任意字符后换行
+NO_SPACE_SCRIPTS = re.compile(
+    '[\u0e00-\u109f\u1100-\u11ff\u1780-\u17ff\u2e80-\ua4cf\uac00-\ud7ff'
+    '\uf900-\ufaff\ufe00-\ufe6f\uff00-\uffef\U00020000-\U000effff]'
+)
+
+
+def _is_spaced_letter(char):
+    """是否为以空格分词的文字（俄语、希腊语、波兰语、阿拉伯语等）的字母、数字或附加符号"""
+    if NO_SPACE_SCRIPTS.match(char):
+        return False
+    return char.isalpha() or char.isdecimal() or unicodedata.category(char) in ('Mn', 'Mc')
+
+
+def _splits_a_word(text, pos):
+    """在 text[pos] 之后换行是否会把一个单词拆成两半"""
+    # don’t、п’ять 中的撇号和波斯语的零宽不连字位于单词内部
+    if text[pos] in '’\u200c' and 0 < pos < len(text) - 1:
+        return _is_spaced_letter(text[pos - 1]) and _is_spaced_letter(text[pos + 1])
+    return _is_spaced_letter(text[pos])
+
+
 class AlignmentWorker(QThread):
     log_signal = Signal(str)
     finished_signal = Signal(str)
@@ -56,7 +80,6 @@ class AlignmentWorker(QThread):
 
     def run(self):
         try:
-            import unicodedata
             self.log_signal.emit(tr("status_loading_model", self.model_name, self.device))
             check_and_down_hf(self.model_name, FASTER_MODELS_DICT[self.model_name], self.local_dir, callback=self._progress_callback)
             from faster_whisper import WhisperModel
@@ -361,17 +384,17 @@ class AlignmentWorker(QThread):
                 # 2. 原文换行
                 elif char == '\n':
                     should_break = True
-                # 3. 长度限制
+                # 3. 文件末尾（须先于长度限制判断，否则会丢失较长的最后一行）
+                elif idx == len(target_chars_map) - 1:
+                    should_break = True
+                # 4. 长度限制
                 elif len(sentence_buffer) >= MAX_CHARS:
                     if char.strip() == "":
                         should_break = True
-                    elif ord(char) > 255:
+                    elif ord(char) > 255 and not _splits_a_word(self.text_content, idx):
                         should_break = True
                     elif len(sentence_buffer) >= MAX_CHARS + 20:
                         should_break = True
-                # 4. 文件末尾
-                elif idx == len(target_chars_map) - 1:
-                    should_break = True
 
                 if should_break and sentence_buffer:
                     text_line = "".join(sentence_buffer).strip()
