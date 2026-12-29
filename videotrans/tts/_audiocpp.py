@@ -49,9 +49,10 @@ class AudiocppTTS(BaseTTS):
         if Path(gguf_file).exists(): return True
 
         model_url = self.gguf_obj.get('url', '')
+        extra_urls=self.gguf_obj.get('extra_url') or []
         down_file_from_hf(
             Path(gguf_file).parent.as_posix(),
-            [model_url],
+            [model_url]+extra_urls,
             self._process_callback)
         return True
 
