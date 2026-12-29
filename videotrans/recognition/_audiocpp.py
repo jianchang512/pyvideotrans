@@ -201,4 +201,4 @@ class AudiocppRecogn(BaseRecogn):
         if max_speech<=min_speech:
             max_speech=min_speech+1000
 
-        return resegment(texts=texts, language=langcode or "en", max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')
+        return resegment(texts=texts, language=langcode or "auto", max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')

@@ -61,4 +61,4 @@ class ElevenLabsRecogn(BaseRecogn):
             max_speech = min(int(float(settings.get('max_speech_duration_s', 6)) * 1000), 25000)
             if max_speech <= min_speech:
                 max_speech = min_speech + 1000
-            return resegment(texts=text_words, language=language_code or 'en', max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')
+            return resegment(texts=text_words, language=language_code or 'auto', max_speech_ms=max_speech, min_speech_ms=min_speech, words_file=f'{self.cache_folder}/words_timestamp.json')
