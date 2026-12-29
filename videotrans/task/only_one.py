@@ -14,6 +14,7 @@ from videotrans.configure.excepts import get_msg_from_except
 
 from videotrans.task.taskcfg import TaskCfgVTT, SignMsg, InputFile
 from videotrans.task.trans_create import TransCreate
+from videotrans.tts import SUPPORT_CLONE
 from videotrans.util._ffmpeg_runner import runffmpeg
 from videotrans.util.help_misc import get_recogn_type, get_tanslate_type, get_tts_type
 from videotrans.util.help_srt import read_srt_text
@@ -47,6 +48,15 @@ class Worker(QThread):
 
         self.uuid = self.file['uuid']
         trk = TransCreate(cfg=TaskCfgVTT(**self.cfg | self.file))
+        separate_target = (
+            trk.should_dubbing
+            and trk.cfg.source_sub == trk.cfg.target_sub
+            and trk.cfg.tts_type in SUPPORT_CLONE
+        )
+        if separate_target:
+            # 配音编辑可逐行选择克隆角色，目标时间修改需与原始字幕隔离
+            target_sub = Path(trk.cfg.target_sub)
+            trk.cfg.target_sub = str(target_sub.with_name(f'{target_sub.stem}-dubbing.srt'))
         # 原始语言字幕文件
         if vail_file(app_cfg.onlyone_importsrtfile):
             Path(trk.cfg.source_sub).parent.mkdir(parents=True, exist_ok=True)
@@ -118,6 +128,9 @@ class Worker(QThread):
 
         # 需要配音时
         if trk.should_dubbing:
+            if separate_target and not vail_file(trk.cfg.target_sub):
+                # 首次配音时，从校对后的原始字幕初始化目标字幕
+                shutil.copy2(trk.cfg.source_sub, trk.cfg.target_sub)
             if not Path(trk.cfg.target_sub).exists():
                 return self._raise(RuntimeError(f'Target Subtitle File Not Exists: {trk.cfg.target_sub=}'), trk, f"Target subtitle file not exists when dubbing")
             self._post(text=read_srt_text(trk.cfg.target_sub), type='replace_subtitle')
