@@ -13,6 +13,8 @@ config.init_run()
 
 from videotrans.configure.config import tr, params, settings, app_cfg, logger, ROOT_DIR,REDUBB_STATUS_FILE, IPC_STATUS_FILE
 from videotrans import VERSION
+# 不可删除，大于4G wav 补丁
+from videotrans.util import pydub_guard
 from videotrans.ui.en import Ui_MainWindow
 from videotrans.mainwin._bind_signals import BindSignalsMixin
 from videotrans.mainwin._lifecycle import LifecycleMixin

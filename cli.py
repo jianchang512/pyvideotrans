@@ -28,6 +28,8 @@ from functools import cache
 from multiprocessing import freeze_support
 from pathlib import Path
 from typing import Dict,  Optional
+# 不可删除，大于4G wav 补丁
+from videotrans.util import pydub_guard
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
