@@ -155,11 +155,11 @@ def _get_ms_from_media(file):
     ext = Path(file).suffix.lower()[1:]
     try:
         if ext in constants.VIDEO_EXTS:
-            ms = int(float(runffprobe(
+            ms = round(float(runffprobe(
                 ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of',
                  'default=noprint_wrappers=1:nokey=1', file])) * 1000)
         elif ext in constants.AUDIO_EXITS:
-            ms = int(float(runffprobe(
+            ms = round(float(runffprobe(
                 ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=duration', '-of',
                  'default=noprint_wrappers=1:nokey=1', file])) * 1000)
     except Exception as e:
@@ -167,7 +167,7 @@ def _get_ms_from_media(file):
 
     if ms == 0:
         try:
-            ms = int(float(runffprobe(
+            ms = round(float(runffprobe(
             ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', file]))*1000)
         except Exception as e:
             logger.error(f'再次从 format=duration 中读取失败 {e}')
