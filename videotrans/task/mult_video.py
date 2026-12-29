@@ -40,8 +40,8 @@ class MultVideo(QThread):
             logger.debug(f'批量翻译模式并不限制数量')
         else:
             logger.debug(f'批量翻译模式，每批次 {self.batch_nums}')
-        _obj_list_split = [self.input_file_list[i:i + batch_size] for i in range(0, len(self.input_file_list), batch_size)]
-        for i,_it_split in enumerate(_obj_list_split):
+        for i, start in enumerate(range(0, len(self.input_file_list), batch_size)):
+            _it_split = self.input_file_list[start:start + batch_size]
             logger.debug(f'进入第 {i} 批次，当前批次数量:{len(_it_split)}')
             trk_list = []
             for it in _it_split:

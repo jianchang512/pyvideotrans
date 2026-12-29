@@ -159,8 +159,8 @@ class WinActionTaskMixin:
                 del self.processbtns[uuid]
             except Exception:
                 pass
-        active = [obj for obj in self.obj_list
-                  if obj['uuid'] in app_cfg.batch_pending_uuids or obj['uuid'] not in app_cfg.stoped_uuid_set]
+        active = any(obj['uuid'] in app_cfg.batch_pending_uuids or obj['uuid'] not in app_cfg.stoped_uuid_set
+                     for obj in self.obj_list)
         if not active:
             self.update_status('stop')
 
@@ -345,8 +345,8 @@ class WinActionTaskMixin:
             show_error(f"{tr('Proxy')}: {d['text']}\n{tr('The network proxy address you fill in seems to be incorrect')}")
 
     def _check_all_done(self):
-        active = [obj for obj in self.obj_list
-                  if obj['uuid'] in app_cfg.batch_pending_uuids or obj['uuid'] not in app_cfg.stoped_uuid_set]
+        active = any(obj['uuid'] in app_cfg.batch_pending_uuids or obj['uuid'] not in app_cfg.stoped_uuid_set
+                     for obj in self.obj_list)
         if not active:
             self.update_status('end')
             self.main.retrybtn.setVisible(bool(self.retry_queue_mp4))

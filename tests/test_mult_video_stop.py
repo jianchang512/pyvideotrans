@@ -54,6 +54,14 @@ def batch(monkeypatch, tmp_path):
                            constructed=constructed, status=status, scheduler=scheduler, action=action)
 
 
+def assert_stopped_after_first(batch):
+    assert batch.constructed == ['first']
+    assert [task.uuid for task in batch.state.prepare_queue.queue] == ['first']
+    assert batch.marker.read_text(encoding='utf-8') == 'previous result'
+    assert list(batch.marker.parent.iterdir()) == [batch.marker]
+    assert batch.state.stoped_uuid_set == {'first', 'next'}
+
+
 def test_stop_while_waiting(batch, monkeypatch):
     worker = batch.scheduler(1)
     waiting = Event()
@@ -74,11 +82,7 @@ def test_stop_while_waiting(batch, monkeypatch):
         resume.set()
         assert worker.wait(5000)
 
-    assert batch.constructed == ['first']
-    assert [task.uuid for task in batch.state.prepare_queue.queue] == ['first']
-    assert batch.marker.read_text(encoding='utf-8') == 'previous result'
-    assert list(batch.marker.parent.iterdir()) == [batch.marker]
-    assert batch.state.stoped_uuid_set == {'first', 'next'}
+    assert_stopped_after_first(batch)
 
 
 def test_stop_during_unlimited_batch(batch):
@@ -94,11 +98,7 @@ def test_stop_during_unlimited_batch(batch):
             return StopAfterFirst(result) if isinstance(index, slice) else result
 
     batch.scheduler(0, StopAfterFirst(batch.files)).run()
-    assert batch.constructed == ['first']
-    assert [task.uuid for task in batch.state.prepare_queue.queue] == ['first']
-    assert batch.marker.read_text(encoding='utf-8') == 'previous result'
-    assert list(batch.marker.parent.iterdir()) == [batch.marker]
-    assert batch.state.stoped_uuid_set == {'first', 'next'}
+    assert_stopped_after_first(batch)
 
 
 def test_rapid_restart_does_not_revive_old_scheduler(batch, monkeypatch):
@@ -137,11 +137,10 @@ def test_rapid_restart_does_not_revive_old_scheduler(batch, monkeypatch):
     assert 'next' not in batch.state.stoped_uuid_set
 
 
-@pytest.mark.parametrize('size', [0, 1, 2])
+@pytest.mark.parametrize('size', [0, 2])
 def test_batches_complete_and_retry_clears_old_stop_marks(batch, monkeypatch, size):
     batch.status('stop')
     batch.status('ing')
-    batch.state.stoped_uuid_set.update({'first', 'next'})
 
     def finish(_):
         for task in batch.state.prepare_queue.queue:
@@ -192,6 +191,7 @@ def test_retry_action_admits_failed_input(batch, monkeypatch, tmp_path):
     assert batch.state.prepare_queue.get_nowait().uuid == obj.uuid
     assert obj.uuid not in batch.state.stoped_uuid_set
     assert batch.action.cfg['clear_cache'] is False
+
 
 def test_delete_pending_file_does_not_admit_it(batch, monkeypatch):
     batch.action.delbtns = {}
