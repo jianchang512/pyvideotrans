@@ -48,6 +48,22 @@ def test_existing_comma_and_period_splits_are_unchanged():
         assert _cue_texts(text) == ["A" * 30 + punctuation, "B" * 30]
 
 
+@pytest.mark.parametrize("number", ["3.14", "1,234.56", "1.234,56", "١,٠٠٠"])
+def test_numeric_separators_stay_inside_a_cue(number):
+    sentence = f"The total for all twelve months was {number}."
+    assert _cue_texts(sentence + " Please confirm.") == [sentence, "Please confirm."]
+
+
+def test_punctuation_between_separate_numbers_still_splits():
+    text = "The first group has 5. 6 people joined group 1, 2 joined group 3;4 left."
+    assert _cue_texts(text) == [
+        "The first group has 5.",
+        "6 people joined group 1,",
+        "2 joined group 3;",
+        "4 left.",
+    ]
+
+
 def test_short_lines_are_unchanged():
     text = "Short question? Short answer!"
 

@@ -497,10 +497,14 @@ class SpeedRate:
             logger.debug(f'第0条字幕开始时间强制设为0，记录偏移 {self.audio0_left_pad=}ms')
         # 如果最后一条结束时间  self.raw_total_time 避免遗漏视频画面
         if self.queue_tts[-1]['end_time']<self.raw_total_time:
-            if self.raw_total_time - self.queue_tts[-1]['end_time']>300000:
+            # 视频变速后只保留各字幕区间内的画面，片尾再长也要并入最后一条，否则会被裁掉
+            if self.raw_total_time - self.queue_tts[-1]['end_time']>300000 and not (self.should_videorate or self.should_video_speedup):
                 logger.error(f'最后一条字幕距离视频结束距离大于 5 分钟，数据异常')
             else:
-                self.queue_tts[-1]['end_time'] = self.raw_total_time
+                # 片尾空白不计入加速倍率，只有一句时已在起点归零前保存了时长。
+                last = self.queue_tts[-1]
+                last.setdefault('real_sub_duration', last['end_time'] - last['start_time'])
+                last['end_time'] = self.raw_total_time
                 logger.debug(f'最后一条字幕结束时间强制设为 {self.raw_total_time=}ms')
         elif (self.should_videorate or self.should_video_speedup) and self.queue_tts[-1]['start_time'] < self.raw_total_time < self.queue_tts[-1]['end_time']:
             # 视频慢速时，超出视频末尾的部分没有画面可慢放，截到视频末尾

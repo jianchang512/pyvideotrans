@@ -18,7 +18,8 @@ def process_text_to_srt_str(input_text: str) -> str:
     text_str_list = []
     for line in text_lines:
         if len(line) > 50:
-            split_lines = re.split(r'(?<=[,.!?;，。！？；])(?![,.!?;，。！？；])', line)
+            # 只在连续标点的末尾断句，保留 1,234.56 这类数字内部的逗号和句点。
+            split_lines = re.split(r'(?<=[,.!?;，。！？；])(?![,.!?;，。！？；]|(?<=\d[.,])\d)', line)
             text_str_list.extend([l.strip() for l in split_lines if l.strip()])
         else:
             text_str_list.append(line)
@@ -41,7 +42,7 @@ def is_srt_string(input_text: str) -> bool:
     if len(text_lines) < 3:
         return False
     first_line_pattern = r'^\d+$'
-    second_line_pattern = r'^\s*?\d{1,2}:\d{1,2}:\d{1,2}(\W\d+)?\s*-->\s*\d{1,2}:\d{1,2}:\d{1,2}(\W\d+)?\s*$'
+    second_line_pattern = r'^\s*?\d+:\d{1,2}:\d{1,2}(\W\d+)?\s*-->\s*\d+:\d{1,2}:\d{1,2}(\W\d+)?\s*$'
     if not re.match(first_line_pattern, text_lines[0].strip()) or not re.match(second_line_pattern,
                                                                                 text_lines[1].strip()):
         return False

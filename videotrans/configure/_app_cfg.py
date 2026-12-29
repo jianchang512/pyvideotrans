@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 from queue import Queue
+from threading import Lock
 from typing import Dict, Any, List, Union
 
 from videotrans.configure._i18n import _get_langjson_list
@@ -40,6 +41,10 @@ class AppCfg:
     global_msg: List = field(default_factory=list)
     exit_soft: bool = False
     current_status: str = "stop"
+    # 串行化桌面批量任务的启动与停止，区分每次运行
+    batch_lock: Any = field(default_factory=Lock, repr=False)
+    batch_run_id: int = 0
+    batch_pending_uuids: set = field(default_factory=set)
 
     # 全局窗口
     child_forms: Dict = field(default_factory=dict)
