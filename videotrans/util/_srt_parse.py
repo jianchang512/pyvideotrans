@@ -41,7 +41,7 @@ def is_srt_string(input_text: str) -> bool:
     if len(text_lines) < 3:
         return False
     first_line_pattern = r'^\d+$'
-    second_line_pattern = r'^\s*?\d{1,2}:\d{1,2}:\d{1,2}(\W\d+)?\s*-->\s*\d{1,2}:\d{1,2}:\d{1,2}(\W\d+)?\s*$'
+    second_line_pattern = r'^\s*?\d+:\d{1,2}:\d{1,2}(\W\d+)?\s*-->\s*\d+:\d{1,2}:\d{1,2}(\W\d+)?\s*$'
     if not re.match(first_line_pattern, text_lines[0].strip()) or not re.match(second_line_pattern,
                                                                                 text_lines[1].strip()):
         return False

@@ -185,6 +185,16 @@ class TestProcessTextToSrtStr:
         assert is_srt_string(excerpt)
         assert process_text_to_srt_str(excerpt) == excerpt
 
+    @pytest.mark.parametrize("timing", [
+        "99:59:59,500 --> 100:00:00,500",
+        "100:00:00,000 --> 100:00:01,000",
+    ])
+    def test_exported_srt_is_preserved_at_100_hours(self, timing):
+        from videotrans.util.help_srt import get_srt_from_list, is_srt_string, process_text_to_srt_str
+        srt = get_srt_from_list([{"time": timing, "text": "Hello"}])
+        assert is_srt_string(srt)
+        assert process_text_to_srt_str(srt) == srt
+
     def test_plain_text(self):
         from videotrans.util.help_srt import process_text_to_srt_str
         result = process_text_to_srt_str("Hello world")
