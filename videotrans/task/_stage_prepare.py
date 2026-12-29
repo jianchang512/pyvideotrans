@@ -17,6 +17,25 @@ class PrepareMixin:
         Path(self.cfg.cache_folder).mkdir(parents=True, exist_ok=True)
         Path(self.cfg.target_dir).mkdir(parents=True, exist_ok=True)
 
+        # 仅为因同名冲突移入缓存的字幕复用已有文件。例如 en.mp4 英译德，
+        # 若上次已生成 en-en.srt（原文）和 en.srt（译文），优先复用 en-en.srt。
+        # 若只有预载的 en.srt，复制到缓存并标记，在输出目录保存译文时改用 en-de.srt。
+        if self.cfg.app_mode == 'tiqu':
+            published = Path(self.cfg.target_dir) / f"{self.cfg.noextname}.srt"
+            original = Path(self.cfg.target_dir) / f"{self.cfg.noextname}-{self.cfg.source_language_code}.srt"
+            for subtitle in (self.cfg.source_sub, self.cfg.target_sub):
+                cached = Path(subtitle)
+                if cached.parent != Path(self.cfg.cache_folder) or vail_file(cached):
+                    continue
+                supplied = Path(self.cfg.target_dir) / cached.name
+                if subtitle == self.cfg.source_sub and vail_file(original):
+                    supplied = original
+                if vail_file(supplied):
+                    shutil.copy2(supplied, cached)
+                    if (subtitle == self.cfg.source_sub and published.exists()
+                            and supplied.samefile(published)):
+                        self._extraction_source_from_output = True
+
         self._unlink_size0([self.cfg.source_sub, self.cfg.target_sub, self.cfg.targetdir_mp4])
         self.video_info = get_video_info(self.cfg.name)
         self.video_time = self.video_info['time']

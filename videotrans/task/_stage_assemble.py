@@ -32,10 +32,8 @@ class AssembleMixin:
 
         if self.cfg.app_mode == 'tiqu':
             try:
-                Path(f"{self.cfg.target_dir}/{self.cfg.source_language_code}.srt").unlink(
-                    missing_ok=True)
-                Path(f"{self.cfg.target_dir}/{self.cfg.target_language_code}.srt").unlink(
-                    missing_ok=True)
+                Path(self.cfg.source_sub).unlink(missing_ok=True)
+                Path(self.cfg.target_sub).unlink(missing_ok=True)
             except OSError:
                 logger.warning('仅提取模式时，清理中间文件失败，跳过')
             return self.set_end(True)

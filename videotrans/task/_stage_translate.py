@@ -23,6 +23,10 @@ class TranslateMixin:
                 text=Path(self.cfg.target_sub).read_text(encoding="utf-8", errors="ignore"),
                 type='replace_subtitle'
             )
+            if (self.cfg.app_mode == 'tiqu'
+                    and Path(self.cfg.target_sub).parent == Path(self.cfg.cache_folder)
+                    and not (Path(self.cfg.target_dir) / f"{self.cfg.noextname}.srt").exists()):
+                self._publish_extracted_srt()
             return
 
         rawsrt = get_subtitle_from_srt(self.cfg.source_sub, is_file=True)
@@ -69,12 +73,17 @@ class TranslateMixin:
         self._save_srt_target(target_srt, self.cfg.target_sub)
 
         if self.cfg.app_mode == 'tiqu':
-            _output_file = f"{self.cfg.target_dir}/{self.cfg.noextname}.srt"
-            if self.cfg.copysrt_rawvideo:
-                p = Path(self.cfg.name)
-                _output_file = f'{p.parent.as_posix()}/{p.stem}.srt'
-            if not Path(_output_file).exists():
-                shutil.copy2(self.cfg.target_sub, os.path.normpath(_output_file))
+            self._publish_extracted_srt()
 
         self.signal(text=tr('endtrans'))
         logger.debug(f'[字幕翻译阶段结束耗时]:{time.time()-_st}s')
+
+    def _publish_extracted_srt(self) -> None:
+        output = Path(self.cfg.target_dir) / f"{self.cfg.noextname}.srt"
+        if self.cfg.copysrt_rawvideo:
+            output = Path(self.cfg.name).with_suffix('.srt')
+        elif self._extraction_source_from_output:
+            # The existing video-named subtitle was supplied as source input.
+            output = output.with_name(f"{self.cfg.noextname}-{self.cfg.target_language_code}.srt")
+        if not output.exists():
+            shutil.copy2(self.cfg.target_sub, output)
