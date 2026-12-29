@@ -71,7 +71,9 @@ class SubtitleMixin:
             with Path(process_end_subtitle).open('w', encoding='utf-8') as f:
                 f.write(srt_string)
 
-        subtitle_langcode = translator.get_subtitle_code(show_target=self.cfg.target_language)
+        subtitle_langcode = translator.get_subtitle_code(
+            show_target=self.cfg.target_language_code or self.cfg.target_language
+        )
         _msg=f'最终确定字幕嵌入类型:{_subtitles[self.cfg.subtitle_type]} ,目标字幕语言:{subtitle_langcode}, '
         if self.cfg.subtitle_type in [2, 4]:
             _msg+=f'字幕文件:{process_end_subtitle}\n'
