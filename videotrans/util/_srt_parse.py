@@ -67,13 +67,16 @@ def delete_ellipsis(text):
     return re.sub(r'^(?:…+|\.{2,})|(?:…+|\.{2,})$', '', text.strip()).strip()
 
 
-def _clean_subtitle_text(text: str) -> str:
+def _clean_subtitle_text(text: str, *, is_srt: bool = False) -> str:
     text = re.sub(r'[^\S\n]*</?br(?=[\s/>])[^>]*>[^\S\n]*', '\n', text, flags=re.IGNORECASE)
     text = re.sub(
         r'</?[a-zA-Z]+\b[^>]*>', '', text.replace("\r", '').strip(),
         flags=re.IGNORECASE | re.DOTALL
     )
     text = re.sub(r'<(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}>', '', text)
+    if is_srt:
+        # 去掉 FFmpeg 转出的行首定位标签，保留正文中的示例和实体编码的字面量。
+        text = re.sub(r'^[ \t]*(?:\{\\an[1-9]\}[ \t]*)+', '', text, flags=re.MULTILINE)
     text = html.unescape(text)
     return re.sub(r'\n{2,}', '\n', text, flags=re.IGNORECASE | re.DOTALL).strip()
 
@@ -173,7 +176,7 @@ def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
                 else:
                     i += 1
 
-            text = _clean_subtitle_text(('\n'.join(text_lines)).strip())
+            text = _clean_subtitle_text('\n'.join(text_lines), is_srt=not is_webvtt)
             _srtitem = SrtItem(
                 line=len(srt_list) + 1,
                 start_time=int(start_time),
