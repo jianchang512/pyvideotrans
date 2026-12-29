@@ -17,6 +17,9 @@ class PrepareMixin:
         Path(self.cfg.cache_folder).mkdir(parents=True, exist_ok=True)
         Path(self.cfg.target_dir).mkdir(parents=True, exist_ok=True)
 
+        # 仅为因同名冲突移入缓存的字幕复用已有文件。例如 en.mp4 英译德，
+        # 若上次已生成 en-en.srt（原文）和 en.srt（译文），优先复用 en-en.srt。
+        # 若只有预载的 en.srt，复制到缓存并标记，在输出目录保存译文时改用 en-de.srt。
         if self.cfg.app_mode == 'tiqu':
             published = Path(self.cfg.target_dir) / f"{self.cfg.noextname}.srt"
             original = Path(self.cfg.target_dir) / f"{self.cfg.noextname}-{self.cfg.source_language_code}.srt"

@@ -89,6 +89,9 @@ class TransCreate(
         self.cfg.target_wav_output = f"{self.cfg.target_dir}/{self.cfg.target_language_code}.m4a"
         self.cfg.target_wav = f"{self.cfg.cache_folder}/target.wav"
 
+        # 提取字幕时，最终文件名与语言代码可能相同。例如 en.mp4 英译德，
+        # 工作字幕 en.srt 与最终字幕 en.srt 冲突，只将冲突的工作字幕移入缓存。
+        # de.mp4 英译德时则将目标语言工作字幕 de.srt 移入缓存。
         if self.cfg.app_mode == 'tiqu':
             self._extraction_source_from_output = False
             published = Path(self.cfg.target_dir) / f"{self.cfg.noextname}.srt"
