@@ -89,6 +89,21 @@ class TransCreate(
         self.cfg.target_wav_output = f"{self.cfg.target_dir}/{self.cfg.target_language_code}.m4a"
         self.cfg.target_wav = f"{self.cfg.cache_folder}/target.wav"
 
+        if self.cfg.app_mode == 'tiqu':
+            self._extraction_source_from_output = False
+            published = Path(self.cfg.target_dir) / f"{self.cfg.noextname}.srt"
+            for attr in ('source_sub', 'target_sub'):
+                subtitle = Path(getattr(self.cfg, attr))
+                if subtitle.name.casefold() != published.name.casefold():
+                    continue
+                # Keep distinct existing paths on case-sensitive filesystems.
+                if subtitle != published:
+                    if subtitle.exists() != published.exists():
+                        continue
+                    if subtitle.exists() and not subtitle.samefile(published):
+                        continue
+                setattr(self.cfg, attr, f"{self.cfg.cache_folder}/{subtitle.name}")
+
         self.cfg.targetdir_mp4 = f"{self.cfg.target_dir}/{self.cfg.noextname}.mp4"
 
         if self.cfg.voice_role and self.cfg.voice_role != 'No' and self.cfg.target_language_code:
