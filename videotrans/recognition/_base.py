@@ -83,7 +83,8 @@ class BaseRecogn(BaseCon):
             self.maxlen = int(float(settings.get('cjk_len', 20)))
             self.jianfan = True if _lang == 'zh' and settings.get('zh_hant_s') else False
             self.flag.append(" ")
-            self.join_word_flag = ""
+            # 韩语按 CJK 行长换行，但词语之间有空格
+            self.join_word_flag = " " if _lang == 'ko' else ""
             self.is_cjk = True
         else:
             self.maxlen = int(float(settings.get('other_len', 60)))
