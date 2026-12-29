@@ -45,6 +45,7 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
     "exec_vtv_task": {"zh": "[执行任务] 视频翻译 (VTV)", "en": "[Task] Video Translation (VTV)"},
     "process_file":  {"zh": "[处理文件] {}", "en": "[File] {}"},
     "param_list":    {"zh": "[参数列表] {}", "en": "[Params] {}"},
+    "output_file":   {"zh": "[输出文件] {}", "en": "[Output File] {}"},
     "output_dir":    {"zh": "[输出目录] {}", "en": "[Output Dir] {}"},
     "done":          {"zh": "[完成] 任务执行完毕", "en": "[Done] Task completed successfully"},
     "failed":        {"zh": "[失败] 任务执行出错: {}", "en": "[Failed] Task error: {}"},
@@ -102,6 +103,7 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
 
     # --- STT params ---
     "group_stt":       {"zh": "STT (语音转录) 参数", "en": "STT (Speech Transcription) Parameters"},
+    "help_output_format": {"zh": "语音转录输出格式 (默认: srt，txt 同时保留 srt)", "en": "Speech transcription output format (default: srt; txt also keeps the srt)"},
     "help_recogn_type": {"zh": "语音识别渠道编号", "en": "Speech recognition provider index"},
     "help_detect_lang":  {"zh": "音频视频发音语言", "en": "Source language of audio/video"},
     "help_model_name": {
@@ -227,7 +229,7 @@ def cuda_available(requested: bool) -> bool:
 # ---------------------------------------------------------------------------
 # Task execution functions
 # ---------------------------------------------------------------------------
-def stt_fun(params: dict) -> None:
+def stt_fun(params: dict, out_format: str = 'srt') -> None:
     """Execute speech-to-text task."""
     from videotrans.task.speech2text import SpeechToText
     from videotrans.task.taskcfg import TaskCfgSTT
@@ -235,11 +237,12 @@ def stt_fun(params: dict) -> None:
     print(f"\n{tr('exec_stt_task')}")
     print(tr('process_file', params.get('name')))
     try:
-        trk = SpeechToText(cfg=TaskCfgSTT(**params), out_format='srt')
+        trk = SpeechToText(cfg=TaskCfgSTT(**params), out_format=out_format)
         trk.prepare()
         trk.recogn()
         trk.diariz()
         trk.task_done()
+        print(tr('output_file', Path(trk.cfg.target_sub).as_posix()))
         print(tr('done'))
     except Exception as e:
         print(tr('failed', str(e)), file=sys.stderr)
@@ -376,6 +379,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     # --- STT ---
     stt_group = parser.add_argument_group(tr("group_stt"))
+    stt_group.add_argument('--output-format', choices=['srt', 'ass', 'vtt', 'txt'], default='srt',
+                           help=tr("help_output_format"))
     stt_group.add_argument('--recogn_type', type=int, default=0, help=tr("help_recogn_type"))
     stt_group.add_argument('--detect_language', type=str, default='auto', help=tr("help_detect_lang"))
     stt_group.add_argument('--model_name', type=str, default='tiny', help=tr("help_model_name", 'tiny, base, small, medium, large-v3'))
@@ -610,7 +615,7 @@ def main() -> int:
 
     # Dispatch to task function
     task_map = {
-        'stt': lambda: stt_fun({**common_params, **build_stt_params(args)}),
+        'stt': lambda: stt_fun({**common_params, **build_stt_params(args)}, out_format=args.output_format),
         'tts': lambda: tts_fun({**common_params, **build_tts_params(args)}),
         'sts': lambda: sts_fun({**common_params, **build_sts_params(args)}),
         'vtv': lambda: vtv_fun({**common_params, **build_vtv_params(args)}),
