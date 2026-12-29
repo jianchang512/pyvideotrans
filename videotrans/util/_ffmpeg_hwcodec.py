@@ -54,7 +54,7 @@ def get_video_codec(compat=None,force=False) -> str:
     temp_dir = Path(config.TEMP_DIR)
 
 
-    def test_encoder_internal(encoder_to_test: str, timeout: int = 20) -> bool:
+    def test_encoder_internal(encoder_to_test: str, timeout: int = 10) -> bool:
         timestamp = int(time.time() * 1000)
         output_file = temp_dir / f"test_{encoder_to_test}_{timestamp}.mp4"
         command = [
