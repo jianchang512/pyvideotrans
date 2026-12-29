@@ -198,8 +198,8 @@ REQUESTY_MODELS = "openai/gpt-5.4-mini,openai/gpt-5.4,anthropic/claude-haiku-4-5
 TRUSTEDROUTER_MODELS = "deepseek/deepseek-v4-flash,trustedrouter/auto,deepseek/deepseek-v4-pro,qwen/qwen3.5-flash,openai/gpt-5.4-mini,anthropic/claude-haiku-4.5,anthropic/claude-sonnet-5.5,google/gemini-3.8-flash"
 # OpenLLM chain aliases; provider models are listed by GET /v1/models as "<provider>/<model>" (https://docs.openllm.sh).
 OPENLLM_MODELS = "lite,plus,ultra"
-# Unprefixed ids from https://aigrow.gg/v1/models (2026-11-21), which lists every model with its price and needs no key.
-AIGROW_MODELS = "claude-haiku-5.5,gemini-3.8-flash,gpt-6.1-terra,gpt-6-luna,claude-sonnet-5.5,gemini-4-hydrogen,gpt-6.2-sol,grok-4.7,qwen3.8-max,kimi-k3.1-pro"
+# Unprefixed ids from https://aigrow.gg/v1/models (2026-12-28), which lists every model with its price and needs no key.
+AIGROW_MODELS = "claude-haiku-5.5,gemini-3.8-flash,gpt-6.1-terra,gpt-6-luna,claude-sonnet-5.6,claude-sonnet-5.5,gemini-4-hydrogen,gpt-6.2-sol,grok-4.7,qwen3.8-max,kimi-k3.1-pro,claude-opus-5.6,glm-5.4"
 TEAMOROUTER_MODELS = "claude-haiku-5-5,deepseek-v4-flash,gpt-6.1-sol,claude-sonnet-5-5,gemini-4-neon,glm-5.3,kimi-k3,qwen3.8-max"
 # Unprefixed ids from https://onomeo.com/models (2026-11-23); deepseek-v4.1-flash and glm-5.3 can be used without a top-up.
 ONOMEO_MODELS = "deepseek-v4.1-flash,glm-5.3,claude-haiku-5.5,claude-sonnet-5.5,gpt-6-luna,gemini-3.8-flash,kimi-k3,qwen3.8-max"
