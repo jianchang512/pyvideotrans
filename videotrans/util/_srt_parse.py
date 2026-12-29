@@ -112,13 +112,13 @@ def format_time(s_time="", separate=',') -> str:
         ms = t[1].strip()
     else:
         ms = 0
-        # Carry overflow instead of truncating it: 125 minutes is 2:05, not
-        # :25, and 75 seconds is 1:15, not an invalid :75 in the output.
-        total_ms = (
-            (int(hou) * 3600 + int(min) * 60 + int(sec)) * 1000
-            + int(str(ms).ljust(3, "0")[:3])
-        )
-        return ms_to_time_string(ms=max(0, total_ms), sepflag=separate)
+    # Carry overflow instead of truncating it: 125 minutes is 2:05, not
+    # :25, and 75 seconds is 1:15, not an invalid :75 in the output.
+    total_ms = (
+        (int(hou) * 3600 + int(min) * 60 + int(sec)) * 1000
+        + int(str(ms).ljust(3, "0")[:3])
+    )
+    return ms_to_time_string(ms=max(0, total_ms), sepflag=separate)
 
 
 def srt_str_to_listdict(srt_string: str) -> List[SrtItem]:
