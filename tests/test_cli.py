@@ -130,6 +130,53 @@ class TestSetLang:
         set_lang("en")  # restore
 
 
+class TestMainLanguage:
+    @pytest.mark.parametrize("locale, heading", [
+        ("zh_CN", "pyVideoTrans 命令行模式"),
+        ("zh_TW", "pyVideoTrans 命令行模式"),
+        ("en_US", "pyVideoTrans CLI Mode"),
+        ("fr_FR", "pyVideoTrans CLI Mode"),
+    ])
+    def test_help_and_errors_use_the_configured_locale(self, locale, heading, monkeypatch, capsys):
+        import cli
+        from videotrans.configure import config
+        monkeypatch.setattr(cli, "_lang", cli._lang)  # restore after the test
+        monkeypatch.setattr(config, "init_run", lambda: None)
+        monkeypatch.setattr(config, "defaulelang", locale)
+        monkeypatch.setattr(sys, "argv", ["cli.py", "--help"])
+        with pytest.raises(SystemExit) as e:
+            cli.main()
+        assert e.value.code == 0
+        assert heading in capsys.readouterr().out
+
+        monkeypatch.setattr(sys, "argv", ["cli.py"])
+        with pytest.raises(SystemExit) as e:
+            cli.main()
+        assert e.value.code == 2
+        error = "缺少 --task 参数" if locale.startswith("zh") else "Missing --task parameter"
+        assert error in capsys.readouterr().err
+
+    @pytest.mark.parametrize("stream", ["stdout", "stderr"])
+    def test_english_when_the_output_encoding_lacks_the_chinese_texts(self, stream, monkeypatch):
+        """Redirected output on Traditional Chinese Windows is in cp950"""
+        import cli
+        import io
+        from videotrans.configure import config
+        monkeypatch.setattr(cli, "_lang", cli._lang)
+        monkeypatch.setattr(config, "init_run", lambda: None)
+        monkeypatch.setattr(config, "defaulelang", "zh_TW")
+        out = io.TextIOWrapper(io.BytesIO(), encoding="cp950")
+        monkeypatch.setattr(sys, stream, out)
+        # --help is written to stdout, the error for a missing --task to stderr
+        monkeypatch.setattr(sys, "argv", ["cli.py", "--help"] if stream == "stdout" else ["cli.py"])
+        with pytest.raises(SystemExit) as e:
+            cli.main()
+        assert e.value.code == (0 if stream == "stdout" else 2)
+        out.flush()
+        expected = "pyVideoTrans CLI Mode" if stream == "stdout" else "Missing --task"
+        assert expected in out.buffer.getvalue().decode("cp950")
+
+
 # ===========================================================================
 # Tests for build_parser()
 # ===========================================================================

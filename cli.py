@@ -187,6 +187,17 @@ def set_lang(lang: str) -> None:
     _lang = lang
 
 
+def can_print_zh() -> bool:
+    """Whether the output encoding has all the Chinese texts. Redirected on Windows it may be cp950 or cp1252."""
+    text = "".join(it["zh"] for it in TEXT_DB.values())
+    try:
+        for stream in (sys.stdout, sys.stderr):
+            text.encode(getattr(stream, "encoding", None) or "utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def tr(key: str, *args) -> str:
     """Translate a TEXT_DB key to the current language."""
     lang_dict = TEXT_DB.get(key, {})
@@ -557,7 +568,8 @@ def main() -> int:
     from videotrans.configure.config import defaulelang, app_cfg
 
     # Set language for CLI output
-    set_lang(defaulelang if defaulelang in ('zh', 'en') else 'en')
+    # defaulelang is a locale such as zh_CN, zh_TW or en_US
+    set_lang('zh' if defaulelang.startswith('zh') and can_print_zh() else 'en')
 
     # Build parser and parse args
     parser = build_parser()
