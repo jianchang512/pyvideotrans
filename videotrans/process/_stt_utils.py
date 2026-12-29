@@ -283,7 +283,8 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
             if should_split and _continues_number(prev_word_text, w_text):
                 should_split = False
 
-        if should_split:
+        # 第一个词即使超长，前面也没有可结算的子句
+        if should_split and current_chunk:
             # 结算当前子句
             _tmp = {
                 'text': _build_text(current_chunk, use_space),
@@ -435,7 +436,7 @@ def resegment_for_spk(*, all_words=None, language='en', max_speech_ms=6000, min_
             if should_split and _continues_number(prev_word_text, w_text):
                 should_split = False
 
-        if should_split:
+        if should_split and current_chunk:
             # 结算当前子句
             _tmp = {
                 'text': _build_text(current_chunk, use_space),
