@@ -139,16 +139,29 @@ uv run webui.py
 ```bash
 # 构建镜像
 docker build -t pyvideotrans-webui .
+```
 
+以下运行示例任选其一。
+
+```bash
 # 运行
 docker run -d -p 7860:7860 --name pyvideotrans pyvideotrans-webui
+```
 
+```bash
 # 持久化配置和输出
+# 初始化缺失的配置文件
+mkdir -p ./data/config ./data/output
+[ -e ./data/config/cfg.json ] || printf '{}\n' > ./data/config/cfg.json
+[ -e ./data/config/params.json ] || printf '{}\n' > ./data/config/params.json
 docker run -d -p 7860:7860 \
   -v ./data/output:/app/output \
-  -v ./data/config:/app/videotrans \
+  -v ./data/config/cfg.json:/app/videotrans/cfg.json \
+  -v ./data/config/params.json:/app/videotrans/params.json \
   --name pyvideotrans pyvideotrans-webui
 ```
+
+单独挂载 `cfg.json` 和 `params.json` 即可保留高级设置和渠道配置，避免覆盖 `/app/videotrans` 下的应用程序文件。
 
 > [WebUI 使用说明](webui.md)
 

@@ -61,22 +61,43 @@ uv run webui.py --share            # 创建 Gradio 公网链接
 git clone https://github.com/jianchang512/pyvideotrans.git
 cd pyvideotrans
 docker build -t pyvideotrans-webui .
+```
 
+以下运行示例任选其一。
+
+```bash
 # 运行
 docker run -d -p 7860:7860 --name pyvideotrans pyvideotrans-webui
+```
 
-# 持久化配置和输出
+使用以下任一持久化示例前，先初始化缺失的配置文件。
+
+```bash
+mkdir -p ./data/config ./data/output
+[ -e ./data/config/cfg.json ] || printf '{}\n' > ./data/config/cfg.json
+[ -e ./data/config/params.json ] || printf '{}\n' > ./data/config/params.json
+```
+
+```bash
+# CPU 持久化配置和输出
 docker run -d -p 7860:7860 \
   -v ./data/output:/app/output \
-  -v ./data/config:/app/videotrans \
-  --name pyvideotrans pyvideotrans-webui
-
-# GPU 加速
-docker run -d -p 7860:7860 --gpus all \
-  -v ./data/output:/app/output \
-  -v ./data/config:/app/videotrans \
+  -v ./data/config/cfg.json:/app/videotrans/cfg.json \
+  -v ./data/config/params.json:/app/videotrans/params.json \
   --name pyvideotrans pyvideotrans-webui
 ```
+
+```bash
+# GPU 加速（持久化配置和输出）
+docker build --build-arg USE_CUDA=true -t pyvideotrans-webui:gpu .
+docker run -d -p 7860:7860 --gpus all \
+  -v ./data/output:/app/output \
+  -v ./data/config/cfg.json:/app/videotrans/cfg.json \
+  -v ./data/config/params.json:/app/videotrans/params.json \
+  --name pyvideotrans pyvideotrans-webui:gpu
+```
+
+单独挂载 `cfg.json` 和 `params.json` 即可保留高级设置和渠道配置，避免覆盖 `/app/videotrans` 下的应用程序文件。
 
 ### 1.3 Google Colab
 
@@ -157,10 +178,10 @@ WebUI 分为三个标签页：
 `uv sync`
 
 **Q: Docker 如何持久化配置**
-`-v ./data/output:/app/output -v ./data/config:/app/videotrans`
+按 [Docker 部署](#12-docker-部署) 中的持久化示例初始化并挂载 `cfg.json`、`params.json` 和输出目录。
 
 **Q: Docker 如何使用 GPU**
-安装 nvidia-container-toolkit 后：`docker run --gpus all ...`
+安装 nvidia-container-toolkit 后，使用 [Docker 部署](#12-docker-部署) 中的 GPU 示例。
 
 **Q: 如何使用 API 渠道**
 先用桌面版配置好 API 地址和 SK，WebUI 自动读取 `params.json`

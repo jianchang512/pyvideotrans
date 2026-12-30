@@ -139,16 +139,29 @@ uv run webui.py
 ```bash
 # Build
 docker build -t pyvideotrans-webui .
+```
 
+Choose one of the following run examples.
+
+```bash
 # Run
 docker run -d -p 7860:7860 --name pyvideotrans pyvideotrans-webui
+```
 
+```bash
 # With persistent config and output
+# Create missing configuration files
+mkdir -p ./data/config ./data/output
+[ -e ./data/config/cfg.json ] || printf '{}\n' > ./data/config/cfg.json
+[ -e ./data/config/params.json ] || printf '{}\n' > ./data/config/params.json
 docker run -d -p 7860:7860 \
   -v ./data/output:/app/output \
-  -v ./data/config:/app/videotrans \
+  -v ./data/config/cfg.json:/app/videotrans/cfg.json \
+  -v ./data/config/params.json:/app/videotrans/params.json \
   --name pyvideotrans pyvideotrans-webui
 ```
+
+Mount the two JSON files individually to preserve global settings (`cfg.json`) and channel configuration (`params.json`) without hiding the application package at `/app/videotrans`.
 
 > [WebUI documentation](docs/webui.md)
 
