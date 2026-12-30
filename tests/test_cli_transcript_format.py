@@ -1,3 +1,4 @@
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -68,6 +69,17 @@ def test_cli_writes_requested_format(transcript, capsys, options, extension, tim
         assert content == "[SPEAKER_00]你好， café"
     assert (output / "sample talk.srt").exists() == (extension in ("srt", "txt"))
     assert f"[Output File] {result.as_posix()}" in capsys.readouterr().out
+
+
+def test_txt_puts_each_subtitle_on_its_own_line(transcript, monkeypatch):
+    run, output = transcript
+    cues = [{"line": i, "time": f"00:00:0{i},000 --> 00:00:0{i},900", "text": text}
+            for i, text in enumerate(["one", "two", "three"], start=1)]
+    monkeypatch.setattr(speech2text, "run", lambda **kwargs: cues)
+    monkeypatch.setattr(speech2text.SpeechToText, "diariz", lambda task: None)
+    assert run("--output-format", "txt") == 0
+    content = (output / "sample talk.txt").read_bytes().decode("utf-8")
+    assert content == os.linesep.join(["one", "two", "three"])
 
 
 def test_cli_rejects_unsupported_format_before_recognition(transcript, monkeypatch):

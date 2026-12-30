@@ -245,7 +245,7 @@ class SpeechToText(BaseTask):
         self._save_srt_target(self.source_srt_list, self.cfg.target_sub)
         if self.out_format == 'txt':
             self.cfg.target_sub = self.cfg.target_sub[:-3] + 'txt'
-            Path(self.cfg.target_sub).write_text("\r\n".join([it["text"] for it in self.source_srt_list]),
+            Path(self.cfg.target_sub).write_text("\n".join([it["text"] for it in self.source_srt_list]),
                                                  encoding='utf-8')
         elif self.out_format != 'srt':
             from videotrans.util.help_ffmpeg import runffmpeg
