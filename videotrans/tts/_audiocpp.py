@@ -57,7 +57,6 @@ class AudiocppTTS(BaseTTS):
         return True
 
 
-    # The batch mode has been removed, making management inconvenient. We will uniformly use exec_audiocpp to execute audio.cpp
     def _exec(self):
         ok, err = 0, 0
         _except = None
