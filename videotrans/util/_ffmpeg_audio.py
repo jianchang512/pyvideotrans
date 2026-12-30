@@ -87,7 +87,15 @@ def change_speed_rubberband(input_path:str, out_file:str, target_duration:Union[
 
     except Exception as e:
         logger.error(f"[Audio-RB] 音频处理失败 {input_path}: {e}")
-        return
+        # 目标时长无效（上面已改为 1），变速没有意义
+        if target_duration <= 1:
+            return
+        # 已安装 pyrubberband 但缺少 rubberband 程序（macOS、Linux 需另外安装），或 soundfile 不支持该格式（如 m4a），都改用 ffmpeg，否则不会生成输出文件
+        logger.warning(f"[Audio-RB] 改用 ffmpeg 进行变速处理\n{INSTALL_RUBBERBAND_TIPS}")
+        try:
+            precise_speed_up_audio(file_path=input_path, out=out_file, target_duration_ms=target_duration)
+        except Exception as e:
+            logger.error(f"[Audio-RB] ffmpeg 也无法处理 {input_path}: {e}")
 
 
 def precise_speed_up_audio(*, file_path:str, out:str, target_duration_ms:Union[float,int]):
@@ -105,6 +113,10 @@ def precise_speed_up_audio(*, file_path:str, out:str, target_duration_ms:Union[f
     while speed_factor > 2.0:
         atempo_list.append("atempo=2.0")
         speed_factor /= 2.0
+    # atempo 最小为 0.5，慢放超过一倍时同样需要分多级。空音频的倍率为 0，不能进入循环
+    while 0 < speed_factor < 0.5:
+        atempo_list.append("atempo=0.5")
+        speed_factor /= 0.5
 
     atempo_list.append(f"atempo={speed_factor}")
 

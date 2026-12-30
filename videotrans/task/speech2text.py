@@ -2,6 +2,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -172,6 +173,15 @@ class SpeechToText(BaseTask):
         if not raw_subtitles or len(raw_subtitles) < 1:
             raise SpeechToTextError(self.cfg.basename + tr('recogn result is empty'))
         self.source_srt_list = raw_subtitles
+        if self.out_format not in ('srt', 'txt'):
+            Path(self.cfg.target_dir).mkdir(parents=True, exist_ok=True)
+            try:
+                with open(self.cfg.target_sub, 'x'):
+                    pass
+            except FileExistsError:
+                fd, path = tempfile.mkstemp(prefix='transcript-', suffix='.srt', dir=self.cfg.target_dir)
+                os.close(fd)
+                self.cfg.target_sub = Path(path).as_posix()
         self._save_srt_target(self.source_srt_list, self.cfg.target_sub)
 
         # 中英恢复标点符号,启用说话人时不恢复，因再次重新断句会丢失已恢复的标点
@@ -249,8 +259,9 @@ class SpeechToText(BaseTask):
                                                  encoding='utf-8')
         elif self.out_format != 'srt':
             from videotrans.util.help_ffmpeg import runffmpeg
-            runffmpeg(['-y', '-i', self.cfg.target_sub, self.cfg.target_sub[:-3] + self.out_format])
+            target_sub = f'{self.cfg.target_dir}/{self.cfg.noextname}.{self.out_format}'
+            runffmpeg(['-y', '-i', self.cfg.target_sub, target_sub])
             Path(self.cfg.target_sub).unlink(missing_ok=True)
-            self.cfg.target_sub = self.cfg.target_sub[:-3] + self.out_format
+            self.cfg.target_sub = target_sub
 
         self.set_end(True)

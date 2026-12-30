@@ -1,3 +1,4 @@
+import json
 import shutil
 from pathlib import Path
 
@@ -5,7 +6,7 @@ import pytest
 
 from videotrans import tts
 from videotrans.configure.config import app_cfg
-from videotrans.task import _stage_dubbing
+from videotrans.task import _stage_dubbing, _stage_recogn
 from videotrans.task.taskcfg import TaskCfgVTT
 from videotrans.task.trans_create import TransCreate
 from videotrans.util.help_misc import vail_file
@@ -25,6 +26,14 @@ def _app(monkeypatch, tmp_path):
     cache = tmp_path / "dubbing_cache"
     cache.mkdir()
     monkeypatch.setattr(_stage_dubbing, "DUBBING_CACHE", cache.as_posix())
+
+    def cut_reference(*, audio_file, ss, to, out_file):
+        intervals = json.loads(Path(audio_file).read_text(encoding="utf-8"))
+        Path(out_file).write_bytes(bytes(intervals[f"{ss} --> {to}"]))
+        return True
+
+    monkeypatch.setattr(_stage_dubbing, "cut_from_audio", cut_reference)
+    monkeypatch.setattr(_stage_recogn, "cut_from_audio", cut_reference)
 
 
 @pytest.fixture
@@ -67,6 +76,8 @@ def _dub(
     tts_type=tts.F5_TTS,
     target_times=None,
     target_language_code="en",
+    diarized_speakers=None,
+    align=False,
 ):
     """Dubs a video in which speakers[i] says line i; returns each line's audio"""
     trk = TransCreate(
@@ -91,13 +102,18 @@ def _dub(
     # in a same-language task, this is the same file
     Path(trk.cfg.target_sub).write_text(target, encoding="utf-8")
 
-    # what _create_ref_from_vocal() cuts from the video for each line
-    def create_ref_from_vocal():
-        for it, speaker in zip(trk.queue_tts, speakers):
-            Path(it["ref_wav"]).write_bytes(speaker)
-
-    trk._create_ref_from_vocal = create_ref_from_vocal
+    trk.clone_ref = trk.cfg.source_wav
+    Path(trk.clone_ref).write_text(
+        json.dumps({time: list(voice) for time, voice in zip(times, speakers)}),
+        encoding="utf-8",
+    )
+    if diarized_speakers:
+        (Path(trk.cfg.cache_folder) / "speaker.json").write_text(
+            json.dumps(diarized_speakers), encoding="utf-8"
+        )
     trk.dubbing()
+    if align:
+        trk.align()
     return [Path(it["filename"]).read_bytes() for it in trk.queue_tts]
 
 
@@ -108,17 +124,50 @@ def test_clone_line_has_the_voice_of_its_own_video(tmp_path, tts_calls):
     assert tts_calls == [[1], [1]]
 
 
-def test_clone_line_comes_from_the_cache_when_its_video_is_dubbed_again(
-    tmp_path, tts_calls
-):
-    assert _dub(tmp_path, "video1", [b"speaker 1"], THANKS) == [b"speaker 1"]
-    # a finished task deletes its folder, and align() has saved the length of
-    # the dubbing in the target subtitles, which the next run of the video keeps
-    shutil.rmtree(tmp_path / "tmp" / "video1")
-    retimed = ["00:00:00,500 --> 00:00:02,400"]
-    again = _dub(tmp_path, "video1", [b"speaker 1"], THANKS, target_times=retimed)
-    assert again == [b"speaker 1"]
-    assert tts_calls == [[1], []]
+def test_repeated_clone_lines_keep_their_own_source_intervals(tmp_path, tts_calls):
+    lines = THANKS + [("00:00:04,250 --> 00:00:07,250", "谢谢你。", "Thank you.")]
+    speakers = [b"speaker A", b"speaker B"]
+    task_dir = tmp_path / "tmp" / "video1"
+    assert _dub(tmp_path, "video1", speakers, lines) == speakers
+
+    shutil.rmtree(task_dir)
+    retimed = [
+        "00:00:00,500 --> 00:00:02,400",
+        "00:00:04,250 --> 00:00:06,150",
+    ]
+    assert _dub(tmp_path, "video1", speakers, lines, target_times=retimed) == speakers
+    assert tts_calls == [[1, 2], []]
+
+    shutil.rmtree(task_dir)
+    lines[1] = ("00:00:08,000 --> 00:00:11,000", "谢谢你。", "Thank you.")
+    speakers[1] = b"speaker C"
+    assert _dub(tmp_path, "video1", speakers, lines, target_times=retimed) == speakers
+    assert tts_calls[-1] == [2]
+
+
+def test_short_clone_line_uses_the_selected_speaker_reference(tmp_path, tts_calls):
+    lines = THANKS + [
+        ("00:00:04,000 --> 00:00:07,000", "你好。", "Hello."),
+        ("00:00:08,000 --> 00:00:09,000", "好。", "OK."),
+    ]
+    speakers = [b"speaker A", b"speaker B", b"short clip"]
+    task_dir = tmp_path / "tmp" / "video1"
+    assert _dub(tmp_path, "video1", speakers, lines, diarized_speakers=["A", "B", "A"]) == [
+        b"speaker A", b"speaker B", b"speaker A",
+    ]
+
+    shutil.rmtree(task_dir)
+    assert _dub(tmp_path, "video1", speakers, lines, diarized_speakers=["A", "B", "B"]) == [
+        b"speaker A", b"speaker B", b"speaker B",
+    ]
+    assert tts_calls == [[1, 2, 3], [3]]
+
+    shutil.rmtree(task_dir)
+    lines[1] = (lines[1][0], "您好。", "Hello.")
+    assert _dub(tmp_path, "video1", speakers, lines, diarized_speakers=["A", "B", "B"]) == [
+        b"speaker A", b"speaker B", b"speaker B",
+    ]
+    assert tts_calls[-1] == [2, 3]
 
 
 @pytest.mark.parametrize(
@@ -154,7 +203,9 @@ def test_rerun_after_editing_the_subtitles_dubs_only_the_edited_line(
     # lengths of the dubbing in the target subtitles; before the next run, the
     # first line is removed and the last one is changed
     shutil.rmtree(tmp_path / "tmp" / "video1")
-    retimed = ["00:00:01,500 --> 00:00:02,100", "00:00:03,000 --> 00:00:03,700"]
+    retimed = None
+    if target_language_code != "zh-cn":
+        retimed = ["00:00:01,500 --> 00:00:02,100", "00:00:03,000 --> 00:00:03,700"]
     again = _dub(
         tmp_path,
         "video1",
@@ -166,6 +217,27 @@ def test_rerun_after_editing_the_subtitles_dubs_only_the_edited_line(
     assert again == speakers[1:]
     # the other line keeps its key, so only the changed one, now line 2, is sent
     assert tts_calls == [[1, 2, 3], [2]]
+
+
+def test_same_language_alignment_preserves_the_clone_reference(tmp_path, tts_calls, monkeypatch):
+    from videotrans.task._rate import SpeedRate
+
+    def retime(rate):
+        rate.queue_tts[0]["end_time"] = 2400
+        return rate.queue_tts
+
+    monkeypatch.setattr(SpeedRate, "run", retime)
+    original_time, spoken, _ = THANKS[0]
+    lines = [(original_time, spoken, spoken)]
+    speakers = [b"speaker A"]
+    assert _dub(tmp_path, "video1", speakers, lines, target_language_code="zh-cn", align=True) == speakers
+    output = tmp_path / "out" / "video1"
+    assert original_time in (output / "zh-cn.srt").read_text(encoding="utf-8")
+    assert "00:00:00,500 --> 00:00:02,400" in (output / "zh-cn-dubbing.srt").read_text(encoding="utf-8")
+
+    shutil.rmtree(tmp_path / "tmp" / "video1")
+    assert _dub(tmp_path, "video1", speakers, lines, target_language_code="zh-cn") == speakers
+    assert tts_calls == [[1], []]
 
 
 @pytest.mark.parametrize(

@@ -16,6 +16,7 @@ import sys
 import json
 import time
 import asyncio
+import traceback
 from pathlib import Path
 from typing import List
 
@@ -1322,39 +1323,39 @@ def build_ui():
                         loop_bgm_name,
                         backaudio_volume_val,
                         cuda_val,
-                        device_val,
+                        device_val=None,
                 ):
                     print(f"{file_path=}")
                     if not file_path:
                         yield tr("Please select a video or audio file first"), None, [], _BTN_IDLE
                         return
-                    if device_val:
-                        _user_settings["device_name"] = device_val
-                        _save_settings(_user_settings)
-                        if device_val == "cpu":
-                            cuda_val = False
-                        elif str(device_val).startswith(("vulkan", "cuda")):
-                            cuda_val = True
-                    app_cfg.current_status = "ing"
-                    # 清空上次的日志、预览和输出，显示执行中状态
-                    yield "", None, [], _BTN_RUNNING
-
                     log_lines = []
 
                     def log(msg):
                         log_lines.append(f"[{time.strftime('%H:%M:%S')}] {msg}")
                         return "\n".join(log_lines)
 
-                    recogn_idx = _recogn_index_from_display(recogn_display)
-                    translate_idx = _translate_index_from_display(translate_display)
-                    tts_idx = _tts_index_from_display(tts_display)
-                    source_code = _lang_code_from_display(source_display)
-                    target_code = _lang_code_from_display(target_display)
-                    subtitle_val = SUBTITLE_TYPES.get(subtitle_type_name, 1)
-                    fix_punc_val = PUNC_OPTIONS.get(fix_punc_name, 0)
-                    loop_bgm_val = LOOP_BGM_OPTIONS.get(loop_bgm_name, 0)
-
                     try:
+                        if device_val:
+                            _user_settings["device_name"] = device_val
+                            _save_settings(_user_settings)
+                            if device_val == "cpu":
+                                cuda_val = False
+                            elif str(device_val).startswith(("vulkan", "cuda")):
+                                cuda_val = True
+                        app_cfg.current_status = "ing"
+                        # 清空上次的日志、预览和输出，显示执行中状态
+                        yield "", None, [], _BTN_RUNNING
+
+                        recogn_idx = _recogn_index_from_display(recogn_display)
+                        translate_idx = _translate_index_from_display(translate_display)
+                        tts_idx = _tts_index_from_display(tts_display)
+                        source_code = _lang_code_from_display(source_display)
+                        target_code = _lang_code_from_display(target_display)
+                        subtitle_val = SUBTITLE_TYPES.get(subtitle_type_name, 1)
+                        fix_punc_val = PUNC_OPTIONS.get(fix_punc_name, 0)
+                        loop_bgm_val = LOOP_BGM_OPTIONS.get(loop_bgm_name, 0)
+
                         app_cfg.exit_soft = False
                         app_cfg.exec_mode = "cli"
 
@@ -1623,7 +1624,6 @@ if __name__ == "__main__":
     """,
         )
     except Exception as e:
-        import traceback
         traceback.print_exc()
         print(tr("\nLaunch failed: {}", e))
     finally:

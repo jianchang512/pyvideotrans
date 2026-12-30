@@ -59,6 +59,10 @@ class AlignMixin:
             it['text']=delete_ellipsis(it['text'])
             if self.cfg.fix_punc==2:
                 it['text']=delete_punc(it['text'])
+        # 同语言克隆保留原始字幕的区间，供重跑时裁切参考音频
+        if self.cfg.target_sub == self.cfg.source_sub and any(it.get('ref_wav') for it in self.queue_tts):
+            target_sub = Path(self.cfg.target_sub)
+            self.cfg.target_sub = str(target_sub.with_name(f'{target_sub.stem}-dubbing.srt'))
         # 不嵌入字幕，则在此保存修改后的目标字幕
         self._save_srt_target(self.queue_tts, self.cfg.target_sub)
             
