@@ -23,6 +23,7 @@ def _srt_block_headers(text: str) -> list[tuple[str, str]]:
 
 @dataclass(repr=False)
 class Gemini(BaseTrans):
+    _uses_batch_context = True
 
     def __post_init__(self):
         super().__post_init__()

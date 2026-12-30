@@ -13,6 +13,9 @@ from openai import OpenAI
 
 @dataclass(repr=False)
 class BianlianMT(BaseTrans):
+    @property
+    def _uses_batch_context(self):
+        return not self.model_name.startswith('qwen-mt')
 
     def __post_init__(self):
         super().__post_init__()
@@ -33,7 +36,7 @@ class BianlianMT(BaseTrans):
     def _item_task(self, data: str,prev_text=None,next_text=None) -> str:
         if self._exit(): return
         logger.debug(f'bailian:{self.model_name=}')
-        if not self.model_name.startswith('qwen-mt'):
+        if self._uses_batch_context:
             return self._openai(data,prev_text,next_text)
 
         messages = [
