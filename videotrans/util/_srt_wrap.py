@@ -40,6 +40,8 @@ def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
     _len = len(text)
     if _len < maxlen + 4:
         return text
+    # 仅在强制换行的数字判断中，将数字之间的冒号视作小数点
+    number_text = re.sub(r"(?<=\d):(?=\d)", ".", text)
     text_lilst = []
     current_text = ""
     offset = 2 if language.split('-')[0] in constants.CJK_LANG else 8
@@ -83,9 +85,9 @@ def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
         current_text += text[i]
         if len(current_text) >= maxlen and not _splits_a_letter(text, i + 1):
             # 强制换行处位于数字中间时，将整个数字移到下一行
-            number = re.search(r"\d[\d.,]*$", current_text)
-            if number and re.match(r"[.,]?\d", text[i + 1:]):
-                line, current_text = current_text[:number.start()], number.group()
+            number = re.search(r"\d[\d.,]*$", number_text[i + 1 - len(current_text):i + 1])
+            if number and re.match(r"[.,]?\d", number_text[i + 1:]):
+                line, current_text = current_text[:number.start()], current_text[number.start():]
             else:
                 line, current_text = current_text, ''
             if line:
