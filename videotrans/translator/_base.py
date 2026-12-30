@@ -11,11 +11,13 @@ from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure.base import BaseCon
 from videotrans.configure.config import tr, settings, logger, TEMP_ROOT
 from videotrans.task.taskcfg import SrtItem
+from videotrans.util._srt_parse import srt_str_to_listdict
 from videotrans.util.help_srt import get_subtitle_from_srt,cleartext
 from videotrans.util.help_misc import get_md5, serial, get_prompt
 
 
 _LINE_INDEX = re.compile(r'^\s*\[\s*(\d{1,3})\s*]\s?')
+_SRT_HEADER_RE = re.compile(r'(?m)^(\d+)[ \t]*\r?\n([^\r\n]+-->[^\r\n]+?)[ \t]*\r?$')
 
 
 def _align_indexed_lines(lines: list[str], batch_size: int) -> list[str]:
@@ -180,6 +182,29 @@ class BaseTrans(BaseCon):
         return self.text_list
 
 
+    def _on_invalid_srt_batch(self, reason: str):
+        from videotrans.configure.excepts import TranslateSrtError
+        raise TranslateSrtError(reason)
+
+    def _validate_srt_batch(self, batch: List[SrtItem], source_srt: str, translated_srt: str) -> List[SrtItem]:
+        expected_headers = _SRT_HEADER_RE.findall(source_srt)
+        actual_headers = _SRT_HEADER_RE.findall(translated_srt)
+        cues = srt_str_to_listdict(translated_srt)
+        if (
+            not cues
+            or len(cues) != len(batch)
+            or actual_headers != expected_headers
+            or any(src['text'].strip() and not dst['text'].strip() for src, dst in zip(batch, cues))
+        ):
+            self._on_invalid_srt_batch(
+                tr("Translate result is empty")
+                if not translated_srt.strip()
+                else "Translated SRT batch must preserve original cue count, cue numbers, and timestamps with non-empty text."
+            )
+        for src, dst in zip(batch, cues):
+            dst['line'] = src['line']
+        return cues
+
     # 发送完整字幕格式内容进行翻译
     # 此时 _item_task 接收的是 srt 格式的字符串
     def _run_srt(self, split_source_text: List[List[SrtItem]]):
@@ -206,15 +231,23 @@ class BaseTrans(BaseCon):
                 next_text="\n\n".join(
                 [f"{srt_dict['line']}\n{srt_dict['time']}\n{srt_dict['text'].strip()}" for srt_dict in split_source_text[i+1][:3]])
 
+            cues = None
             result = self._get_cache(srt_str)
+            if result:
+                try:
+                    cues = self._validate_srt_batch(it, srt_str.strip(), result)
+                except Exception as exc:
+                    logger.warning(f'Discarding invalid cached SRT batch {i}: {exc}')
+                    result = None
             if not result:
                 result = self._item_task(srt_str.strip(),prev_text,next_text)
-                if not result.strip():
+                if not result or not result.strip():
                     raise TranslateSrtError(tr("Translate result is empty")+f'\n{self=}')
+                cues = self._validate_srt_batch(it, srt_str.strip(), result)
                 self._set_cache(srt_str, result)
 
             self.signal(text=result, type='subtitle')
-            raws_list.extend(get_subtitle_from_srt(result, is_file=False))
+            raws_list.extend(cues)
             time.sleep(self.wait_sec)
 
         _empty_line = 0

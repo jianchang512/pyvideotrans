@@ -249,6 +249,15 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[TOPXAI_INDEX].win == "topxai"
         assert ID_NAME_DICT[TOPXAI_INDEX].imp == "._topxai"
 
+    def test_xindu_index(self):
+        from videotrans.translator import XINDU_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert XINDU_INDEX == 55
+        assert XINDU_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[XINDU_INDEX].name == "Xindu"
+        assert ID_NAME_DICT[XINDU_INDEX].key_name == "xindu_key"
+        assert ID_NAME_DICT[XINDU_INDEX].win == "xindu"
+        assert ID_NAME_DICT[XINDU_INDEX].imp == "._xindu"
+
         
 
     def test_infer_index(self):

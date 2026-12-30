@@ -504,6 +504,15 @@ _default["infer"] = {
     "infer_max_token": 16384,
 }
 
+_default["xindu"] = {
+    # xindu.xyz
+    "xindu_key": "",
+    "xindu_model": "",
+    "xindu_models": [],
+    "xindu_protocol": "responses",
+    "xindu_max_token": 8192,
+}
+
 
 # todo: 根据 name 返回配置dict???
 # 返回默认值
