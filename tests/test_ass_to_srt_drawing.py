@@ -32,6 +32,18 @@ def test_drawing_text_is_removed_and_numbering_stays_contiguous(tmp_path):
     )
 
 
+def test_blank_lines_do_not_split_an_srt_cue(tmp_path):
+    dialogues = [
+        r"Dialogue: 0,0:00:01.23,0:00:04.56,Default,,0,0,0,,Hello\N\N你好",
+        r"Dialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,Before\N{\p1}m 0 0{\p0}\h\NAfter",
+    ]
+
+    assert _convert(tmp_path, dialogues) == (
+        "1\n00:00:01,230 --> 00:00:04,560\nHello\n你好\n\n"
+        "2\n00:00:05,000 --> 00:00:06,000\nBefore\nAfter\n\n"
+    )
+
+
 def test_speaker_is_only_added_to_nonempty_text(tmp_path):
     dialogues = [
         r"Dialogue: 0,0:00:01.00,0:00:02.00,Default,Drawing,0,0,0,,{\p1}m 0 0{\p0}",
