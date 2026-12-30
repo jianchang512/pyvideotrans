@@ -299,12 +299,5 @@ class WinActionCheckMixin:
         self.uuid_queue_mp4 = {}
 
         self.main.retrybtn.setVisible(False)
-        # 删除每个name文件中的  % *?" 等特殊符号
-        self._rename_video()
-        QTimer.singleShot(10,self.create_btns)
+        QTimer.singleShot(0,self.create_btns)
 
-    # 重命名，移除原始文件名中的 %?*" 等，避免后续报错
-    def _rename_video(self):
-        _del=r'[%?*"\|<>:]'
-        for i,it in enumerate(self.queue_mp4):
-            self.queue_mp4[i]=ensure_safe_media_file(it)

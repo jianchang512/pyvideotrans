@@ -25,18 +25,10 @@ class WinActionTaskMixin:
             self.queue_mp4[0]).parent / '_video_out').as_posix() if not self.main.target_dir else self.main.target_dir
         self.obj_list = []
 
-        forbid_names = []
         for video_path in self.queue_mp4:
             obj: InputFile = format_video(video_path, target_dir)
-            if platform.system() == "Windows" and re.search(r'[?:<>*|/"]', obj['basename']):
-                forbid_names.append(obj['basename'])
-                continue
             self.obj_list.append(obj)
 
-        if forbid_names:
-            self.update_status("stop")
-            show_error(tr('win-forbid-name', '?:<>*|/"') + "\n" + ("\n".join(forbid_names)))
-            return
 
         self.cfg.update(
             {'app_mode': self.main.app_mode}
