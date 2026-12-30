@@ -744,8 +744,9 @@ class SpeedRate:
         valid_cnt = 0
         for clip in processed_clips:
             if clip.get('actual_duration', 0) > 0 and Path(clip['filename']).exists():
-                path = Path(clip['filename']).as_posix()
-                txt_content.append(f"file '{path}'")
+                # 切片和清单在同一目录，只写文件名，避免缓存路径中的单引号影响解析。
+                name = Path(clip['filename']).name
+                txt_content.append(f"file '{name}'")
                 valid_cnt += 1
             else:
                 logger.error(f"[Video-Concat] 忽略无效片段: {clip=}")
