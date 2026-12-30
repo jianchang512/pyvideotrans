@@ -70,8 +70,10 @@ def delete_ellipsis(text):
 
 def _clean_subtitle_text(text: str, *, is_srt: bool = False) -> str:
     text = re.sub(r'[^\S\n]*</?br(?=[\s/>])[^>]*>[^\S\n]*', '\n', text, flags=re.IGNORECASE)
+    # 先匹配 0<x<10 这类两侧都是数字的不等式并原样保留，其余的才当作标签删除
     text = re.sub(
-        r'</?[a-zA-Z]+\b[^>]*>', '', text.replace("\r", '').strip(),
+        r'(\d\s?<[a-zA-Z]\w*\s*<=?\s*[-+.]?\d+\b(?!>|:\d))|</?[a-zA-Z]+\b[^>]*>', r'\1',
+        text.replace("\r", '').strip(),
         flags=re.IGNORECASE | re.DOTALL
     )
     text = re.sub(r'<(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}>', '', text)
