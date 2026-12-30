@@ -192,7 +192,8 @@ class PrepareMixin:
                 "-fflags",
                 "+genpts",
             ]
-            cmd += hw_decode_args
+            # 奇数尺寸不用显卡解码：NVDEC 把画面补成偶数尺寸，上面的裁剪去不掉补出的绿边
+            cmd += [] if even else hw_decode_args
 
             cmd += [
                 "-i",

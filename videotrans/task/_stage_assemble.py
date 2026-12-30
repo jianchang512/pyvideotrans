@@ -430,12 +430,13 @@ class AssembleMixin:
             'videotoolbox': None
         }
 
-        if hw_type in ['nvenc']:
+        # CRF 0 表示无损，而 NVENC 的 -cq 0 是自动码率，此时仍用软编
+        if hw_type in ['nvenc'] and _crf != '0':
             vcodec = "h264_nvenc" if codec == '264' else "hevc_nvenc"
             enc_args = ['-cq', _crf, '-preset', PRESET_MAP.get('nvenc').get(_preset, 'p4')]
             if settings.get('hw_decode'):
-                global_args = ['-hwaccel', 'cuda', '-hwaccel_output_format', 'cuda']
-                vf_string = f"[0:v]hwdownload,format=nv12,{render},hwupload_cuda[v_out]"
+                # 解码后的帧传回内存：帧留在显存时 ffmpeg 无法按元数据旋转画面，手机竖拍视频会横着输出
+                global_args = ['-hwaccel', 'cuda']
 
             return global_args, vf_string, vcodec, enc_args
         if hw_type in ['videotoolbox']:

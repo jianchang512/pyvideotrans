@@ -67,7 +67,7 @@ def test_bilingual_hardware_and_fallback(tmp_path, monkeypatch):
     graphs = _compose(tmp_path, monkeypatch, mode=3, codec="h264_nvenc")
     render = "tpad=stop_mode=clone:stop_duration=3.500,trim=end=3.500,subtitles=filename='talk.ass'"
     assert graphs == [
-        f"[0:v]hwdownload,format=nv12,{render},hwupload_cuda[v_out]",
+        f"[0:v]{render}[v_out]",
         f"[0:v]{render}[v_out]",
     ]
 

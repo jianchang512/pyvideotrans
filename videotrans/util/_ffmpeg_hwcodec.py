@@ -64,7 +64,8 @@ def get_video_codec(compat=None,force=False) -> str:
             "-nostdin",                # 不等待 stdin
             "-nostats",                # 不输出进度统计
             "-f", "lavfi",
-            "-i", "testsrc=size=128x128:rate=1",  # 现场生成测试源，避免读文件/解码
+            # 尺寸过小时硬件编码器拒绝打开，会被误判为不可用：NVENC H.264 最小 145x49，部分 AMD H.265 最小宽度 384
+            "-i", "testsrc=size=512x288:rate=1",  # 现场生成测试源，避免读文件/解码
             "-frames:v", "1",          # 只编码 1 帧
             "-c:v", encoder_to_test,
             "-pix_fmt", "yuv420p",     # 主流硬件编码器通用输入格式
