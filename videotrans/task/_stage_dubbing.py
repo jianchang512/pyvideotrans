@@ -74,7 +74,7 @@ class DubbingMixin:
         # 放在最前面，避免与末尾用户填写的提示词混淆。未启用或其他语言时缓存键不变，已有的缓存仍可使用
         _normal = 'normal_text:' if settings.get('normal_text') and str(self.cfg.target_language_code).lower().split('-')[0] in ('zh', 'en') else ''
 
-        # {spk:{ref_wav:"",ref_text:""}}
+        # {spk:{ref_wav:"",ref_text:"",interval:(start_ms,end_ms)}}
         speaker_to_ref={}
         # [spk1,spk2,...]
         spk_list=[]
@@ -95,15 +95,6 @@ class DubbingMixin:
                 except ValueError as e:
                     raise StopTask(str(e)) from e
             is_clone = str(voice).strip().lower() == 'clone' and self.cfg.tts_type in SUPPORT_CLONE
-            # 克隆音色时，参考音频是从当前视频中裁切的，缓存键需包含视频 uuid，否则会用上其他视频中说话人的配音
-            # uuid 由文件路径、大小和修改时间生成，再次处理同一视频时不变，仍会使用缓存
-            _clone = f"-{self.uuid}" if is_clone else ''
-            # 同一角色由不同模型配出的声音不同，缓存键需包含渠道所用的模型，否则换模型后仍会用上之前模型的配音
-            # 没有模型设置的渠道缓存键不变，已有的缓存仍可使用
-            _model = f"-{tts_model}" if tts_model else ''
-
-            _key = get_md5(f"{_normal}{self.cfg.target_language_code}-{it['text']}-{voice}-{rate}-{self.cfg.volume}-{self.cfg.pitch}-{self.cfg.tts_type}-{settings.get('remove_dubb_silence', True)}-{settings.get('remove_dubb_all_silence', True)}-{settings.get('remove_dubb_silence_level', 'default')}-{settings.get('dubbing_normalize',False)}{_clone}{_model}{_line_style}")
-
             source_i=source_index[i]
             source = source_subs[source_i] if source_i is not None else None
             tmp_dict = {
@@ -123,36 +114,43 @@ class DubbingMixin:
                 "volume": self.cfg.volume,
                 "pitch": self.cfg.pitch,
                 "tts_type": self.cfg.tts_type,
-                "filename": f"{self.cfg.cache_folder}/{i}-{_key}.wav"
+                "ref_language": _lang,
             }
-            _dubbing_cache=f'{DUBBING_CACHE}/{_key}.wav'
-            if vail_file(_dubbing_cache):
+            _clone = ''
+            if is_clone:
+                ref_cue = source if source is not None else it
+                start, end = ref_cue['start_time'], ref_cue['end_time']
+                ref_interval = (start, end)
+                duration = end - start
+                tmp_dict['ref_wav'] = str(Path(self.cfg.cache_folder) / f'clone-{i}-{start}-{end}.wav')
+                # 短片段优先使用该说话人的缺省参考音频
+                if duration <= _MIN_CLONE_DEFAULT_MS:
+                    spk = spk_list[source_i] if source_i is not None and source_i < len(spk_list) else None
+                    ref = speaker_to_ref.get(spk) if spk else None
+                    if ref:
+                        logger.debug(f'[字幕{i}] clone 时，对应原始区间时长{duration}ms, 需取说话人 [{spk}] 缺省参考音频: {ref=}')
+                        tmp_dict['ref_wav'] = ref['ref_wav']
+                        tmp_dict['ref_text'] = ref['ref_text']
+                        ref_interval = ref['interval']
+                    else:
+                        logger.warning(f'当前[字幕{i}]时长{duration}ms，说话人[{spk}]没有缺省参考音频，使用原始参考音频，过短，克隆大概率失败')
+
+                # 同一视频中的相同台词可能使用不同的参考音频，参考区间取自原始字幕
+                _clone = json.dumps((self.uuid, ref_interval, tmp_dict['ref_text'], _lang))
+
+            # 同一角色由不同模型配出的声音不同，缓存键需包含渠道所用的模型，否则换模型后仍会用上之前模型的配音
+            # 没有模型设置的渠道缓存键不变，已有的缓存仍可使用
+            _model = f"-{tts_model}" if tts_model else ''
+
+            _key = get_md5(f"{_normal}{self.cfg.target_language_code}-{it['text']}-{voice}-{rate}-{self.cfg.volume}-{self.cfg.pitch}-{self.cfg.tts_type}-{settings.get('remove_dubb_silence', True)}-{settings.get('remove_dubb_all_silence', True)}-{settings.get('remove_dubb_silence_level', 'default')}-{settings.get('dubbing_normalize',False)}{_model}{_line_style}{_clone}")
+
+            tmp_dict['filename'] = str(Path(self.cfg.cache_folder) / f'{i}-{_key}.wav')
+            _dubbing_cache = Path(DUBBING_CACHE) / f'{_key}.wav'
+            # 没有匹配的原始字幕时，目标区间裁切只在当前任务中使用
+            use_shared_cache = not is_clone or source is not None
+            if use_shared_cache and vail_file(_dubbing_cache):
                 # 直接使用缓存
-                shutil.copy2(_dubbing_cache,tmp_dict['filename'])
-            tmp_dict['ref_language'] = _lang
-            if not is_clone:
-                queue_tts.append(tmp_dict)
-                continue
-            duration=source['end_time']-source['start_time']
-            tmp_dict['ref_wav'] =f"{self.cfg.cache_folder}/clone-{i}.wav"
-            # 大于 _MIN_CLONE_DEFAULT_MS 的视为有效参考音频，直接使用
-            # 某些克隆渠道可能会克隆情绪，因此优先使用原始参考音频
-            # >3s是克隆安全时长，1-3s仍有较大可能失败
-            if duration>_MIN_CLONE_DEFAULT_MS:
-                queue_tts.append(tmp_dict)
-                continue
-
-            # 存在说话人，并且当前时长小于 _MIN_CLONE_DEFAULT_MS ，尝试获取说话人对应的缺省参考音频和文本
-            spk=spk_list[source_i] if spk_list and len(spk_list)>source_i else None
-            _ref=speaker_to_ref.get(spk,{}) if spk and speaker_to_ref else None
-
-            if _ref and _ref.get("ref_wav"):
-                logger.debug(f'[字幕{i}] clone 时，对应原始区间时长{duration}ms, 需取说话人 [{spk}] 缺省参考音频: {_ref=}')
-                tmp_dict['ref_wav'] =_ref.get("ref_wav")
-                tmp_dict['ref_text'] =_ref.get("ref_text")
-            else:
-                logger.warning(f'当前[字幕{i}]时长{duration}ms，说话人[{spk}]没有缺省参考音频，使用原始参考音频，过短，克隆大概率失败')
-
+                shutil.copy2(_dubbing_cache, tmp_dict['filename'])
             queue_tts.append(tmp_dict)
 
         self.queue_tts = queue_tts
@@ -181,7 +179,8 @@ class DubbingMixin:
                 it['text']=delete_punc(it['text'])
             if vail_file(it['filename']):
                 # 保存缓存
-                shutil.copy2(it['filename'],f'{DUBBING_CACHE}/'+Path(it['filename']).name.split('-')[-1])
+                if not it.get('ref_wav') or it['source_index'] is not None:
+                    shutil.copy2(it['filename'],f'{DUBBING_CACHE}/'+Path(it['filename']).name.split('-')[-1])
                 if outname:
                     text = re.sub(r'["\'*?\\/|:<>\r\n\t]+', '', it['text'], flags=re.I | re.S)
                     name = f'{outname}/{it["line"]}-{text[:60]}.wav'
@@ -199,7 +198,7 @@ class DubbingMixin:
             source_subs: 原始字幕数据
 
         Returns:
-            {spk:{ref_wav:,ref_text:}},[spk1,spk2,...]
+            {spk:{ref_wav:,ref_text:,interval:}},[spk1,spk2,...]
 
         """
         spk_file=Path(f'{self.cfg.cache_folder}/speaker.json')
@@ -227,7 +226,11 @@ class DubbingMixin:
                     continue
                 ref_wav,ref_text=self._cut_spk_ref(vocal,spk,sub)
                 if ref_wav:
-                    spk_to_ref[spk]={"ref_wav":ref_wav,"ref_text":ref_text}
+                    spk_to_ref[spk] = {
+                        "ref_wav": ref_wav,
+                        "ref_text": ref_text,
+                        "interval": (sub['start_time'], sub['end_time']),
+                    }
 
         logger.debug(f'说话人缺省数据:{spk_to_ref=}')
         return spk_to_ref,spk_list
@@ -237,13 +240,13 @@ class DubbingMixin:
             # 文件名不使用 spk 值，避免自定义的复杂spk名称
             ref_wav=f'{self.cfg.cache_folder}/spk-default-{source_sub["start_time"]}-{source_sub["end_time"]}.wav'
             logger.debug(f"为说话人 {spk} 裁切参考音频[{(source_sub['end_time']-source_sub['start_time'])/1000}s]：{source_sub['startraw']}->{source_sub['endraw']},text={source_sub['text']}")
-            cut_from_audio(
+            if cut_from_audio(
                 audio_file=vocal,
                 ss=source_sub['startraw'],
                 to=source_sub['endraw'],
                 out_file=ref_wav
-            )
-            return ref_wav,source_sub["text"]
+            ):
+                return ref_wav,source_sub["text"]
         except Exception as e:
             logger.exception(f'说话人{spk}裁切参考音频失败:{source_sub=},{e}', exc_info=True)
         return None,None

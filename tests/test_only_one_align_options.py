@@ -1,7 +1,9 @@
 import dataclasses
+from pathlib import Path
 
 import pytest
 
+from videotrans import tts
 from videotrans.configure._app_cfg import AppCfg
 from videotrans.configure.config import app_cfg, settings
 from videotrans.task import only_one
@@ -38,7 +40,7 @@ def _app(monkeypatch, tmp_path):
         )
 
 
-def _translate(monkeypatch, tmp_path, remove_silent_mid, align_sub_audio):
+def _translate(monkeypatch, tmp_path, remove_silent_mid, align_sub_audio, *, clone=False):
     """Translates a video in single-video mode, with dubbing and both speed options
     off; returns what the dubbing proofreading panel showed for "Del inline mute?"
     and "Align subtitles and audio", and what align() got"""
@@ -61,7 +63,12 @@ def _translate(monkeypatch, tmp_path, remove_silent_mid, align_sub_audio):
         def _nothing(self):
             pass
 
-        prepare = recogn = diariz = trans = dubbing = _nothing
+        prepare = recogn = diariz = trans = _nothing
+
+        def dubbing(self):
+            if clone:
+                seen["source"] = Path(self.cfg.source_sub).read_text(encoding="utf-8")
+                seen["target"] = Path(self.cfg.target_sub).read_text(encoding="utf-8")
         recogn2pass = assembling = task_done = _nothing
 
         def align(self):
@@ -71,6 +78,10 @@ def _translate(monkeypatch, tmp_path, remove_silent_mid, align_sub_audio):
         # what the main window does with the worker's messages
         if type == "error":
             pytest.fail(text)
+        if clone and type == "edit_subtitle_target":
+            target = Path(app_cfg.onlyone_target_sub)
+            seen["editor_input"] = target.read_text(encoding="utf-8")
+            target.write_text(SRT.replace("02,000", "01,500"), encoding="utf-8")
         if type == "edit_dubbing":
             # the panel's checkboxes start from these (onlyone_set_editdubb.py),
             # and save_and_close() stores what they show, here unchanged
@@ -96,7 +107,8 @@ def _translate(monkeypatch, tmp_path, remove_silent_mid, align_sub_audio):
         "align_sub_audio": align_sub_audio,
         "cache_folder": tmp_path.as_posix(),
         "source_sub": (tmp_path / "en.srt").as_posix(),
-        "target_sub": (tmp_path / "zh.srt").as_posix(),
+        "target_sub": (tmp_path / ("en.srt" if clone else "zh.srt")).as_posix(),
+        "tts_type": tts.F5_TTS if clone else tts.EDGE_TTS,
     }
     video = InputFile(name=(tmp_path / "talk.mp4").as_posix(), uuid="talk")
     worker = only_one.Worker(file=video, cfg=cfg)
@@ -127,3 +139,15 @@ def test_dubbing_panel_doesnt_keep_last_videos_choices(monkeypatch, tmp_path):
     seen = _translate(monkeypatch, tmp_path, False, True)
 
     assert seen == {"panel": (False, True), "align": (False, True)}
+
+
+def test_clone_target_editor_retimes_only_dubbing_subtitles(monkeypatch, tmp_path):
+    seen = _translate(monkeypatch, tmp_path, False, True, clone=True)
+
+    retimed = SRT.replace("02,000", "01,500")
+    assert seen["editor_input"] == seen["source"] == SRT
+    assert seen["target"] == retimed
+
+    again = _translate(monkeypatch, tmp_path, False, True, clone=True)
+    assert again["editor_input"] == retimed
+    assert again["source"] == SRT
