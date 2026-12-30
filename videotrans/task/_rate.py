@@ -51,14 +51,14 @@ from pathlib import Path
 
 # 引入 soundfile 和 audio 处理
 import numpy as np
-import soundfile as sf
+from videotrans.util import tools,pydub_guard
 from pydub import AudioSegment
+import soundfile as sf
 
 from videotrans.configure import config
 from videotrans.configure.config import CPU_NUMS, ROOT_DIR, logger, settings, tr
 
 from videotrans.configure.constants import INSTALL_RUBBERBAND_TIPS
-from videotrans.util import tools
 from videotrans.util.help_misc import read_last_n_lines
 
 try:

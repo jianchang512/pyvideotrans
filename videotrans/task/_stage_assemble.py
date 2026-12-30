@@ -58,10 +58,6 @@ class AssembleMixin:
 
         if self.cfg.only_out_mp4:
             # 需要移动到父级目录下
-            # 超长路径回退文件保留在任务目录，避免批量任务覆盖
-            #if Path(self.cfg.targetdir_mp4).stem != self.cfg.noextname:
-            #    return self.set_end(True)
-            
             dst  =Path(self.cfg.target_dir).parent
             name = Path(self.cfg.targetdir_mp4).name
 
