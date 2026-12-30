@@ -1,4 +1,5 @@
 import glob
+import json
 import os
 import platform
 import shutil
@@ -13,6 +14,30 @@ from videotrans.configure.config import tr, app_cfg, settings, logger
 from videotrans.configure.excepts import VideoTransError, FFmpegError
 from videotrans.util.help_ffmpeg import get_video_codec, get_audio_time, runffmpeg, get_video_duration
 from videotrans.util.help_misc import vail_file, read_last_n_lines, is_novoice_mp4
+
+
+def _dub_tail_filter(video, video_ms, audio_ms) -> str:
+    """在渲染硬字幕之前补画面，避免顺延到片尾之后的字幕消失。"""
+    from videotrans.util.help_ffmpeg import runffprobe
+
+    # 变帧率视频的末帧可能晚于流时长，带剪辑列表的 MP4 帧数也可能包含已裁掉的帧。
+    # 从片尾附近的关键帧开始检查显示时间，避免 trim 截掉原画面。
+    try:
+        info = json.loads(runffprobe([
+            '-v', 'error', '-select_streams', 'v:0', '-read_intervals', f'{video_ms / 1000:.3f}%',
+            '-show_entries', 'packet=pts_time:format=start_time', '-of', 'json', video
+        ]))
+        start = float(info['format']['start_time'])
+        last_pts = max(float(p['pts_time']) for p in info['packets'])
+        last_ms = round((last_pts - start) * 1000)
+    except (FFmpegError, KeyError, TypeError, ValueError, OverflowError) as e:
+        logger.error(f'无法确认末帧时间，跳过硬字幕补帧: {video_ms=}, {audio_ms=}, {type(e).__name__}')
+        return ""
+
+    if not 0 <= last_ms < audio_ms:
+        return ""
+    end = f"{audio_ms / 1000:.3f}"
+    return f"tpad=stop_mode=clone:stop_duration={end},trim=end={end},"
 
 
 class AssembleMixin:
@@ -243,7 +268,12 @@ class AssembleMixin:
 
             else:
                 cmd1.append('-filter_complex')
-                subtitle_filter = [f"[0:v]subtitles=filename='{subtitles_file}'[v_out]"]
+                pad = ""
+                if self.should_dubbing and 0 < duration_ms < audio_ms and any(
+                    it['end_time'] > duration_ms for it in self.queue_tts
+                ):
+                    pad = _dub_tail_filter(self.cfg.novoice_mp4, duration_ms, audio_ms)
+                subtitle_filter = [f"[0:v]{pad}subtitles=filename='{subtitles_file}'[v_out]"]
                 cmd2 = [
                     "-map",
                     "[v_out]",
@@ -265,7 +295,7 @@ class AssembleMixin:
                                     cmd_dir=self.cfg.cache_folder, force_cpu=True)
                 else:
                     try:
-                        hw_decode_args, vf_string, vcodec, enc_args = self._get_hard_cfg(subtitles_file)
+                        hw_decode_args, vf_string, vcodec, enc_args = self._get_hard_cfg(subtitles_file, pad=pad)
                         cmd2[cmd2.index('-c:v') + 1] = vcodec
                         self._subprocess(cmd0 + hw_decode_args + cmd1 + [vf_string] + cmd2 + enc_args + cmd3)
                     except Exception as e:
@@ -358,7 +388,7 @@ class AssembleMixin:
             self.signal(text=tr('kaishihebing') + f' {end_time}')
             time.sleep(0.5)
 
-    def _get_hard_cfg(self, subtitles_file=None, codec=None, crf=None):
+    def _get_hard_cfg(self, subtitles_file=None, codec=None, crf=None, *, pad=""):
         os_name = platform.system()
         if not app_cfg.video_codec:
             app_cfg.video_codec = get_video_codec(compat=self.video_codec_num)
@@ -379,7 +409,8 @@ class AssembleMixin:
         _crf = f'{settings.get("crf", 23) if crf is None else crf}'
 
         global_args = []
-        vf_string = f"[0:v]subtitles=filename='{subtitles_file}'[v_out]"
+        render = f"{pad}subtitles=filename='{subtitles_file}'"
+        vf_string = f"[0:v]{render}[v_out]"
 
         _preset = settings.get('preset', 'medium')
         if 'fast' in _preset:
@@ -404,9 +435,7 @@ class AssembleMixin:
             enc_args = ['-cq', _crf, '-preset', PRESET_MAP.get('nvenc').get(_preset, 'p4')]
             if settings.get('hw_decode'):
                 global_args = ['-hwaccel', 'cuda', '-hwaccel_output_format', 'cuda']
-                vf_string = f"[0:v]hwdownload,format=nv12,subtitles=filename='{subtitles_file}',hwupload_cuda[v_out]"
-            else:
-                vf_string = f"[0:v]subtitles=filename='{subtitles_file}'[v_out]"
+                vf_string = f"[0:v]hwdownload,format=nv12,{render},hwupload_cuda[v_out]"
 
             return global_args, vf_string, vcodec, enc_args
         if hw_type in ['videotoolbox']:
@@ -421,12 +450,12 @@ class AssembleMixin:
                 device = devices[0] if devices else '/dev/dri/renderD128'
                 if settings.get('hw_decode'):
                     global_args = ['-hwaccel', 'vaapi', '-hwaccel_device', device, '-hwaccel_output_format', 'vaapi']
-                    vf_string = f"[0:v]hwdownload,format=nv12,subtitles=filename='{subtitles_file}',format=nv12,hwupload[v_out]"
+                    vf_string = f"[0:v]hwdownload,format=nv12,{render},format=nv12,hwupload[v_out]"
                 else:
                     global_args = [
                         '-init_hw_device', f'vaapi=vaapi:{device}'
                     ]
-                    vf_string = f"[0:v]subtitles=filename='{subtitles_file}',format=nv12,hwupload[v_out]"
+                    vf_string = f"[0:v]{render},format=nv12,hwupload[v_out]"
                 vcodec = "h264_vaapi" if codec == '264' else "hevc_vaapi"
                 enc_args = ['-qp', _crf, '-preset', PRESET_MAP.get('vaapi').get(_preset, 'medium')]
                 return global_args, vf_string, vcodec, enc_args
