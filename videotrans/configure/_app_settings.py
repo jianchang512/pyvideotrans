@@ -86,7 +86,10 @@ class AppSettings:
 
         for py_key, val in temp_json.items():
             value = str(val).strip()
-            if re.match(r'^\d+$', value):
+            # hotwords 为自由文本，不按数字或布尔值转换
+            if py_key == 'hotwords':
+                merged_settings[py_key] = value
+            elif re.match(r'^\d+$', value):
                 merged_settings[py_key] = int(value)
             elif re.match(r'^\d*\.\d+$', value):
                 merged_settings[py_key] = float(value)
