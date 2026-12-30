@@ -929,8 +929,12 @@ class Percentage:
         return '百分之' + num2chn(self.percentage.strip().strip('%'))
 
 
+# 一元负号：只认开头、空白、括号、标点和常见汉字后面的，"5-10"、"3月-5月" 这类区间不算
+NEGATIVE_SIGN_RE = re.compile(r"(?<![^\s(\[（【=\"'“‘,，。!！?？:：;；温度是为约至到低了])[-−](?=\d)")
+
+
 def normalize_nsw(raw_text):
-    text = '^' + raw_text + '$'
+    text = '^' + NEGATIVE_SIGN_RE.sub('负', raw_text) + '$'
 
     # 规范化日期
     pattern = re.compile(r"\D+((([089]\d|(19|20)\d{2})年)?(\d{1,2}月(\d{1,2}[日号])?)?)")
