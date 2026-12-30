@@ -899,7 +899,7 @@ class SpeedRate:
                 total_audio_duration += gap
 
             dubb_len = 0
-            if it.get('filename') and Path(it['filename']).exists():
+            if tools.vail_file(it.get('filename')):
                 audio_concat_list.append(it['filename'])
                 dubb_len = len(AudioSegment.from_file(it['filename']))
             elif it.get('filename'):
