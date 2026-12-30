@@ -6,14 +6,28 @@ from functools import lru_cache
 from videotrans.configure import constants
 
 
+def _is_regional_indicator(char: str) -> bool:
+    return '\U0001f1e6' <= char <= '\U0001f1ff'
+
+
 def _splits_a_letter(text: str, pos: int) -> bool:
-    """在 text[pos] 前换行是否会把一个字母与它的元音、声调等符号拆开"""
+    """在 text[pos] 前换行是否会把一个字母与它的元音、声调等符号拆开，或拆开一个 emoji"""
     char = text[pos]
+    previous = text[pos - 1]
     # 泰语和老挝语的 AM 元音在 Unicode 中属于字母，但写在前一个辅音上
     if unicodedata.category(char).startswith('M') or char in '\u0e33\u0eb3':
         return True
+    # 零宽连接符（ZWJ）前后都不能换行，肤色修饰符属于前一个 emoji
+    if '\u200d' in (char, previous) or '\U0001f3fb' <= char <= '\U0001f3ff':
+        return True
+    # 国旗由两个区域指示符组成，连续的国旗之间可以换行
+    if _is_regional_indicator(char) and _is_regional_indicator(previous):
+        start = pos - 1
+        while start > 0 and _is_regional_indicator(text[start - 1]):
+            start -= 1
+        return (pos - start) % 2 == 1
     # virama（高棉语 COENG、天城文 VIRAMA 等）使下一个字母与前一个字母连写
-    return unicodedata.combining(text[pos - 1]) == 9 and char.isalpha()
+    return unicodedata.combining(previous) == 9 and char.isalpha()
 
 
 @lru_cache
