@@ -345,6 +345,8 @@
   "Translation Channel": "Translation Provider",
   "Source Language": "Source Language (Spoken)",
   "Target Language": "Target Language",
+  "Target language is required for dubbing": "Target language is required for dubbing. Select a target language or set Dubbing Voice to No.",
+  "Target language must be selected to embed subtitles": "Target language is required to embed subtitles. Select a target language or choose No Subtitles.",
   "Voice Role": "Dubbing Voice",
   "Audio Speedup": "Audio Speedup",
   "Video Slowdown": "Video Slowdown",

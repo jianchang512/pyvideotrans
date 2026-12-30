@@ -345,6 +345,8 @@
   "Translation Channel": "Fournisseur de traduction",
   "Source Language": "Langue source (langue parlée)",
   "Target Language": "Langue cible",
+  "Target language is required for dubbing": "Le doublage nécessite une langue cible. Sélectionnez une langue cible ou désactivez le doublage.",
+  "Target language must be selected to embed subtitles": "L’intégration de sous-titres nécessite une langue cible. Sélectionnez une langue cible ou choisissez Aucun sous-titre.",
   "Voice Role": "Voix de doublage",
   "Audio Speedup": "Accélération du doublage",
   "Video Slowdown": "Ralenti vidéo",
