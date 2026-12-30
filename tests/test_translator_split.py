@@ -266,6 +266,12 @@ class TestTranslatorIndexConstants:
         assert HOPSCOTCH_INDEX in AI_TRANS_CHANNELS
         assert ID_NAME_DICT[HOPSCOTCH_INDEX].key_name == "hopscotch_key"
 
+    def test_nodecode_index(self):
+        from videotrans.translator import NODECODE_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert NODECODE_INDEX == 55
+        assert NODECODE_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[NODECODE_INDEX].key_name == "nodecode_key"
+
 
     def test_ruapi_index(self):
         from videotrans.translator import RUAPI_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
