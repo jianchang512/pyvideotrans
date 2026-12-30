@@ -345,6 +345,8 @@
   "Translation Channel": "字幕翻译渠道",
   "Source Language": "原始语言 (说话语言)",
   "Target Language": "目标语言",
+  "Target language is required for dubbing": "配音需要目标语言。请选择目标语言，或将配音角色设为 No。",
+  "Target language must be selected to embed subtitles": "嵌入字幕需要目标语言。请选择目标语言，或选择不嵌入字幕。",
   "Voice Role": "配音角色",
   "Audio Speedup": "配音加速",
   "Video Slowdown": "视频慢放",
