@@ -220,6 +220,7 @@ def _cut_video_get_duration(task, novoice_mp4_original, preset, crf, fps_mode)->
 
             cmd_backup.append(os.path.basename(task['filename']))
             tools.runffmpeg(cmd_backup, force_cpu=True, cmd_dir=work_dir)
+            pts_factor = 1.0
 
         # 再次检查
         if file_path.exists() and file_path.stat().st_size >= 1024:
@@ -230,6 +231,9 @@ def _cut_video_get_duration(task, novoice_mp4_original, preset, crf, fps_mode)->
                 real_time = source_duration_ms
 
             task['actual_duration'] = real_time
+            # CFR 可能丢帧或补帧，自定义参数也可能覆盖 setpts。只在默认 VFR 下返回片内时间比例。
+            if 'vfr' in fps_mode and not settings.get('ffmpeg_cmd'):
+                task['pts_factor'] = pts_factor
             logger.debug(f"{flag}, 变速后实际时长: {real_time}ms, 实际时长-目标时长={real_time - target_duration_ms}ms")
         else:
             task['actual_duration'] = 0
@@ -694,6 +698,13 @@ class SpeedRate:
             for clip in self.video_for_clips
             if clip['target_time'] < clip['end'] - clip['start']
         }
+
+        # 首段从 0 开始加速时，片头空白也会缩短。按片内时间比例换算，避免计入片尾误差。
+        first = processed_clips[0]
+        pts_factor = first.get('pts_factor', 1.0)
+        if (self.should_video_speedup and first['tts_index'] == 0 and first['start'] == 0
+                and first.get('actual_duration', 0) > 0 and 0 < pts_factor < 1):
+            self.audio0_left_pad = round(self.audio0_left_pad * pts_factor)
 
         # 仅视频慢速：配音不变速，但时间轴同样要以视频片段实际时长为准，否则每条几十毫秒的误差会不断累积
         only_slow_video = not self.should_audiorate and not self.should_video_speedup

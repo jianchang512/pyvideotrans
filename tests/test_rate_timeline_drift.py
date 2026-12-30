@@ -1,3 +1,6 @@
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
 import pytest
 
 # not just "pydub": conftest puts a mock in its place when it isn't installed
@@ -16,7 +19,7 @@ def _cli_mode(monkeypatch):
     monkeypatch.setattr(app_cfg, "exec_mode", "cli")
 
 
-def _align(tmp_path, monkeypatch, lines, clips, *, video=False, audio=False, speedup=False):
+def _align(tmp_path, monkeypatch, lines, clips, *, video=False, audio=False, speedup=False, video_path=None):
     """Place the dubs of lines, each (start, end, dub length), on the timeline.
 
     clips holds the real length of each slowed down video clip, by position. No ffmpeg needed.
@@ -44,7 +47,8 @@ def _align(tmp_path, monkeypatch, lines, clips, *, video=False, audio=False, spe
             return _Future(task)
 
     joined = []
-    monkeypatch.setattr(_rate, "ProcessPoolExecutor", _Pool)
+    # With a video path, run the cut worker with the test's ffmpeg and duration stubs.
+    monkeypatch.setattr(_rate, "ProcessPoolExecutor", _Pool if video_path is None else ThreadPoolExecutor)
     monkeypatch.setattr(SpeedRate, "_exec_concat_audio", lambda self, files: joined.extend(files))
 
     queue = []
@@ -58,6 +62,7 @@ def _align(tmp_path, monkeypatch, lines, clips, *, video=False, audio=False, spe
         should_videorate=video,
         should_audiorate=audio,
         should_video_speedup=speedup,
+        novoice_mp4=video_path,
         raw_total_time=lines[-1][1],
         target_audio=(tmp_path / "target.wav").as_posix(),
         cache_folder=tmp_path.as_posix(),
@@ -84,6 +89,40 @@ def test_slowed_down_video_and_dubs_stay_together(tmp_path, monkeypatch):
     clip_starts = [sum(clips[:i]) for i in range(10)]
     assert [start for start, _ in times] == clip_starts
     assert length == sum(clips)
+
+
+@pytest.mark.parametrize(
+    ("mode", "limit", "next_line", "first_clip", "start"),
+    [
+        ("vfr", 10, 6000, 2980, 1000),  # 2x also halves the 2 s before the first line
+        ("vfr", 1.5, 6000, 3973, 1333),  # the speed limit applies to the lead-in too
+        ("vfr", 1, 6000, 5960, 2000),  # encoding drift alone should not move the line
+        ("vfr", 10, 4000, 1980, 980),  # no pause: leave room for the whole dub
+        ("cfr", 10, 4000, 2100, 1100),  # keep the existing CFR placement
+        ("fallback", 10, 6000, 5960, 2000),
+        ("custom", 10, 6000, 5960, 2000),
+    ],
+)
+def test_first_dub_follows_the_sped_up_video(tmp_path, monkeypatch, mode, limit, next_line, first_clip, start):
+    def cut(args, *, force_cpu, cmd_dir):
+        # Leave the first output missing until the worker retries at normal speed.
+        if mode == "fallback" and args[-1] == "clip_0.mp4" and "setpts=PTS" not in args:
+            return
+        (Path(cmd_dir) / args[-1]).write_bytes(bytes(2048))
+
+    def duration(path):
+        return first_clip if Path(path).name == "clip_0.mp4" else 2000
+
+    monkeypatch.setattr(_rate.tools, "runffmpeg", cut)
+    monkeypatch.setattr(_rate.tools, "get_video_duration", duration)
+    monkeypatch.setitem(_rate.settings, "fps_mode", "cfr" if mode == "cfr" else "vfr")
+    monkeypatch.setitem(_rate.settings, "ffmpeg_cmd", "-vf setpts=PTS" if mode == "custom" else "")
+    monkeypatch.setitem(_rate.settings, "max_video_speedup_rate", limit)
+    lines = [(2000, 4000, 1000), (next_line, next_line + 2000, 2000)]
+    times, length = _align(tmp_path, monkeypatch, lines, [first_clip, 2000], speedup=True, video_path=tmp_path / "in.mp4")
+
+    assert times == [(start, start + 1000), (first_clip, first_clip + 2000)]
+    assert length == first_clip + 2000
 
 
 def test_slowed_down_video_keeps_the_dub_of_a_failed_clip(tmp_path, monkeypatch):
