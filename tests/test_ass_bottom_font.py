@@ -1,6 +1,7 @@
 import json
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,7 +19,7 @@ needs_ffmpeg = pytest.mark.skipif(
 
 
 def convert(tmp_path, monkeypatch, style):
-    """Saves the style to ass.json, as the style editors do, and converts the
+    """Saves the style to the legacy ass.json and converts the
     subtitle with set_ass_font(), which runs ffmpeg. Returns the .ass file"""
     (tmp_path / "videotrans").mkdir()
     (tmp_path / "videotrans" / "ass.json").write_text(
@@ -78,3 +79,63 @@ def test_bottom_language_without_a_font_uses_the_main_font(
 
     fonts = {name: fields[1] for name, fields in styles(ass).items()}
     assert fonts == {"Default": "SimHei", "Bottom": "SimHei"}
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize(
+    ("preset", "legacy", "bottom_font", "use_bottom"),
+    [
+        pytest.param('{"Fontname": "Arial", "Bottom_Fontname": "SimHei"}',
+                     None, "SimHei", True, id="preset-only"),
+        pytest.param('{"Fontname": "Arial", "Bottom_Fontname": "Arial"}',
+                     "Verdana", "Arial", False, id="preset-overrides-legacy"),
+        pytest.param(None, "Verdana", "Verdana", True, id="missing-preset"),
+        pytest.param("{", "Verdana", None, False, id="broken-preset"),
+    ],
+)
+def test_bilingual_hard_subtitles_use_selected_style(
+    tmp_path, monkeypatch, preset, legacy, bottom_font, use_bottom
+):
+    from videotrans.task import _stage_subtitle
+
+    presets = tmp_path / "models" / "asscfg"
+    presets.mkdir(parents=True)
+    (presets / "default.ini").write_text("News\n", encoding="utf-8")
+    if preset is not None:
+        (presets / "News.json").write_text(preset, encoding="utf-8")
+    if legacy is not None:
+        (tmp_path / "videotrans").mkdir()
+        (tmp_path / "videotrans" / "ass.json").write_text(
+            json.dumps({"Fontname": "Arial", "Bottom_Fontname": legacy}), encoding="utf-8"
+        )
+    monkeypatch.setattr(_srt_ass, "ROOT_DIR", tmp_path.as_posix())
+    # The old marker check has its own copy of ROOT_DIR.
+    monkeypatch.setattr(_stage_subtitle, "ROOT_DIR", tmp_path.as_posix(), raising=False)
+
+    source = tmp_path / "source.srt"
+    target = tmp_path / "target.srt"
+    cue = "1\n00:00:01,000 --> 00:00:03,500\n"
+    source.write_text(cue + "Bonjour\n", encoding="utf-8")
+    target.write_text(cue + "Hello\n", encoding="utf-8")
+    output = tmp_path / "output"
+    output.mkdir()
+    task = _stage_subtitle.SubtitleMixin()
+    task.cfg = SimpleNamespace(
+        subtitle_type=3, source_sub=source.as_posix(), target_sub=target.as_posix(),
+        source_language_code="fr", target_language_code="en", output_srt=0,
+        cache_folder=tmp_path.as_posix(), target_dir=output.as_posix(),
+    )
+    task.queue_tts = [{"source_index": 0}]
+
+    name, _ = task._process_subtitles()
+
+    ass = (tmp_path / name).read_text(encoding="utf-8")
+    dialogue, = [line for line in ass.splitlines() if line.startswith("Dialogue:")]
+    expected = r"Hello\N{\rBottom}Bonjour{\r}" if use_bottom else r"Hello\NBonjour"
+    assert dialogue.split(",", 9)[-1] == expected
+    found = styles(ass)
+    if bottom_font is None:
+        assert "Bottom" not in found
+    else:
+        assert found["Bottom"][1] == bottom_font
+    assert (output / "shuang.srt").read_text(encoding="utf-8").endswith("Hello\nBonjour")

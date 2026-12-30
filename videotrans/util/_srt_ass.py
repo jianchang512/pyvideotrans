@@ -6,6 +6,16 @@ from videotrans.configure.config import ROOT_DIR, logger
 from videotrans.util._srt_parse import get_subtitle_from_srt
 
 
+def get_ass_style_path() -> Path:
+    preset_ini = Path(f'{ROOT_DIR}/models/asscfg/default.ini')
+    if preset_ini.exists():
+        preset_name = preset_ini.read_text(encoding='utf-8').strip()
+        preset_path = Path(f'{ROOT_DIR}/models/asscfg/{preset_name}.json')
+        if preset_path.exists():
+            return preset_path
+    return Path(f'{ROOT_DIR}/videotrans/ass.json')
+
+
 def set_ass_font(srtfile: str) -> str:
     from . import help_ffmpeg
     """
@@ -30,15 +40,8 @@ def set_ass_font(srtfile: str) -> str:
     ass_file_path = f'{srtfile[:-3]}ass'
     help_ffmpeg.runffmpeg(['-y', '-i', edit_srt, ass_file_path])
 
-    PRESET_INI = f'{ROOT_DIR}/models/asscfg/default.ini'
-    JSON_FILE=None
-    if Path(PRESET_INI).exists():
-        preset_name=Path(PRESET_INI).read_text(encoding='utf-8').strip()
-        JSON_FILE=f"{ROOT_DIR}/models/asscfg/{preset_name}.json"
-    if not JSON_FILE or not Path(JSON_FILE).exists():
-        JSON_FILE=f'{ROOT_DIR}/videotrans/ass.json'
-
-    if not Path(JSON_FILE).exists():
+    JSON_FILE = get_ass_style_path()
+    if not JSON_FILE.exists():
         logger.debug(f"[set_ass_font] 未修改硬字幕样式，跳过样式替换")
         return ass_file_path
 
