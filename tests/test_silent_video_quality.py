@@ -20,6 +20,7 @@ class Task(PrepareMixin, AssembleMixin):
         self.uuid = "silent-video"
         self.is_copy_video = False
         self.video_codec_num = 264
+        self.video_info = {}
 
     def signal(self, **kwargs):
         pass
