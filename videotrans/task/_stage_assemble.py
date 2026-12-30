@@ -310,7 +310,21 @@ class AssembleMixin:
 
     def _get_origin_audio(self, output,duration_ms=0):
         if self.video_info.get('streams_audio', 0) == 0:
-            return
+            # 原视频没有声音，生成与画面等长的静音，后续仍按有音轨合并画面和字幕
+            return runffmpeg([
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "anullsrc=r=48000:cl=stereo",
+                "-t",
+                f"{duration_ms / 1000.0}",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "128k",
+                output
+            ])
         cmd = [
             "-y",
             "-i",
