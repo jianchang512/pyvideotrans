@@ -176,9 +176,9 @@ class PrepareMixin:
         _name = os.path.basename(self.cfg.novoice_mp4)
         enc_qua = [] if self.is_copy_video else ['-crf', '18']
         # 4:2:0 的 H.264 要求宽高为偶数，VP9、AV1 等视频可能是奇数，重新编码时裁掉右侧、底部多出的 1 像素
-        even = []
-        if not self.is_copy_video and (self.video_info.get('width', 0) % 2 or self.video_info.get('height', 0) % 2):
-            even = ['-vf', 'crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0']
+        # -c:v copy 时不能使用 -vf，此时 even 必须为 []
+        odd_size = self.video_info.get('width', 0) % 2 or self.video_info.get('height', 0) % 2
+        even = [] if self.is_copy_video or not odd_size else ['-vf', 'crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0']
         if self.is_copy_video or settings.get('force_lib'):
             return runffmpeg(cmd + even + enc_qua + [_name], noextname=self.uuid, cmd_dir=self.cfg.cache_folder)
 
