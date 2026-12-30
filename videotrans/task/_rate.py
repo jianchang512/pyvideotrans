@@ -1024,12 +1024,15 @@ class TtsSpeedRate(SpeedRate):
         logger.debug("[Audio] 开始对齐拼接...")
 
         audio_concat_list = []
+        # 已拼接音频的总时长
+        _total_ms = 0
 
         # 恢复原始时间轴
         for i, it in enumerate(self.queue_tts):
             # 添加前导静音
             if i == 0 and it['start_time'] > 0:
                 audio_concat_list.append(self._create_silen_file(f"gap_{i}", it['start_time']))
+                _total_ms = it['start_time']
 
             # 真实配音时长
             if it.get('filename') and Path(it['filename']).exists():
@@ -1038,7 +1041,9 @@ class TtsSpeedRate(SpeedRate):
             else:
                 audio_concat_list.append(self._create_silen_file(f"sub_{i}", it['source_duration']))
                 dubb_len = it['source_duration']
-            # 如果真实配音短于字幕区间，末尾添加静音
-            if dubb_len < it['source_duration']:
-                audio_concat_list.append(self._create_silen_file(f"end_{i}", it['source_duration'] - dubb_len))
+            _total_ms += dubb_len
+            # 配音在字幕区间结束前播完，添加静音到区间末尾。开始时间相同的字幕没有可用区间，其配音超出的时长由此处静音吸收，避免后续配音全部延后
+            if _total_ms < it['end_time']:
+                audio_concat_list.append(self._create_silen_file(f"end_{i}", it['end_time'] - _total_ms))
+                _total_ms = it['end_time']
         self._exec_concat_audio(audio_concat_list)
