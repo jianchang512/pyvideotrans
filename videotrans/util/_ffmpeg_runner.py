@@ -28,6 +28,15 @@ def _reject_unsafe_ffmpeg_cmd(custom_params):
             )
 
 
+def add_custom_params(cmd):
+    # 把设置中的自定义ffmpeg命令参数添加在输出文件(cmd 最后一项)之前
+    if not settings.get('ffmpeg_cmd'):
+        return cmd
+    custom_params = [p for p in settings.get('ffmpeg_cmd', '').split(' ') if p]
+    _reject_unsafe_ffmpeg_cmd(custom_params)
+    return cmd[:-1] + custom_params + cmd[-1:]
+
+
 def extract_concise_error(stderr_text: str,stdout:str="") -> str:
     if not stderr_text:
         return f"Unknown error (empty stderr) {stdout}"
@@ -56,10 +65,7 @@ def runffmpeg(arg, *, noextname=None, force_cpu=True, cmd_dir=None):
     if cmd and Path(cmd[-1]).suffix:
         cmd[-1] = Path(cmd[-1]).as_posix()
 
-    if settings.get('ffmpeg_cmd'):
-        custom_params = [p for p in settings.get('ffmpeg_cmd', '').split(' ') if p]
-        _reject_unsafe_ffmpeg_cmd(custom_params)
-        cmd = cmd[:-1] + custom_params + cmd[-1:]
+    cmd = add_custom_params(cmd)
 
     try:
         if app_cfg.exit_soft:

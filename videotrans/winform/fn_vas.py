@@ -13,7 +13,7 @@ def openwin():
     from videotrans.winform import get_cls
     from videotrans.task.taskcfg import SignMsg
     from videotrans.util._ffmpeg_audio import change_speed_rubberband
-    from videotrans.util._ffmpeg_runner import runffmpeg
+    from videotrans.util._ffmpeg_runner import runffmpeg, add_custom_params
     from videotrans.util._ffprobe import get_audio_time, get_video_duration, get_video_info
     from videotrans.util._srt_ass import set_ass_font
     from videotrans.util._srt_parse import get_subtitle_from_srt
@@ -385,7 +385,7 @@ def openwin():
         def _subprocess(self, cmd):
 
             if app_cfg.exit_soft: return
-            cmd = ["ffmpeg", '-nostdin'] + cmd
+            cmd = ["ffmpeg", '-nostdin'] + add_custom_params(cmd)
             proc = subprocess.Popen(
                 cmd,
                 encoding="utf-8",
