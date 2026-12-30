@@ -361,6 +361,9 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
+    # argparse 默认只把 -5 这样的纯数字当作参数值，会把 -10% 和 -5Hz 当作选项
+    parser._negative_number_matcher = re.compile(r'^-\d*\.?\d+(%|Hz)?$', re.I)
+
     parser.add_argument('--version', action='version', version='%(prog)s 4.03')
 
     parser.add_argument('--task', type=str, choices=['stt', 'tts', 'sts', 'vtv'],

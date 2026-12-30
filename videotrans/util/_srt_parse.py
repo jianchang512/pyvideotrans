@@ -379,7 +379,8 @@ def ass_to_srt(src_ass_file, dst_srt_file, get_speaker=False):
                         .replace(r"\n", "\n")
                         .replace(r"\h", " ")
                     )
-                    text = text.strip()
+                    # SRT 用空行分隔字幕，连续换行或移除绘图后留下的空行会截断正文。
+                    text = "\n".join(part for part in text.split("\n") if part.strip()).strip()
 
                     # 如果启用了 get_speaker 且有说话人名字，拼接到字幕前面
                     if text and get_speaker and speaker:

@@ -310,7 +310,21 @@ class AssembleMixin:
 
     def _get_origin_audio(self, output,duration_ms=0):
         if self.video_info.get('streams_audio', 0) == 0:
-            return
+            # 原视频没有声音，生成与画面等长的静音，后续仍按有音轨合并画面和字幕
+            return runffmpeg([
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "anullsrc=r=48000:cl=stereo",
+                "-t",
+                f"{duration_ms / 1000.0}",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "128k",
+                output
+            ])
         cmd = [
             "-y",
             "-i",
@@ -344,7 +358,7 @@ class AssembleMixin:
             self.signal(text=tr('kaishihebing') + f' {end_time}')
             time.sleep(0.5)
 
-    def _get_hard_cfg(self, subtitles_file=None, codec=None):
+    def _get_hard_cfg(self, subtitles_file=None, codec=None, crf=None):
         os_name = platform.system()
         if not app_cfg.video_codec:
             app_cfg.video_codec = get_video_codec(compat=self.video_codec_num)
@@ -362,7 +376,7 @@ class AssembleMixin:
 
         codec = f'{self.video_codec_num}' if not codec else codec
         vcodec = f"libx{codec}"
-        _crf = f'{settings.get("crf", 23)}'
+        _crf = f'{settings.get("crf", 23) if crf is None else crf}'
 
         global_args = []
         vf_string = f"[0:v]subtitles=filename='{subtitles_file}'[v_out]"
