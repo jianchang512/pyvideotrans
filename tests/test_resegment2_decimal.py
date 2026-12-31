@@ -1,4 +1,6 @@
-from videotrans.process._stt_utils import resegment2
+import pytest
+
+from videotrans.process._stt_utils import resegment, resegment2, resegment_for_spk
 
 
 def _words(pairs):
@@ -77,3 +79,37 @@ def test_a_real_sentence_end_still_splits():
         texts=texts, language="en", max_speech_ms=6000, min_speech_ms=3000
     )
     assert _texts(result) == ["Hello.", "World"]
+
+
+NUMBER_PAUSES = [
+    pytest.param(
+        [("It ended in", 0.5, 0), ("2024.", 0.5, 1.6), ("2025", 0.5, 0),
+         ("was different.", 1.0, 0)],
+        ["It ended in 2024.", "2025 was different."],
+        id="long-pause",
+    ),
+    pytest.param(
+        [("It costs", 0.5, 0), ("3.", 0.5, 0.15), ("14", 0.5, 0),
+         ("dollars.", 1.0, 0)],
+        ["It costs 3. 14 dollars."],
+        id="short-pause",
+    ),
+]
+
+
+@pytest.mark.parametrize(("words", "expected"), NUMBER_PAUSES)
+def test_resegment_number_pause(words, expected):
+    result = resegment(texts=_words(words), min_speech_ms=1000)
+
+    assert [cue["text"].strip() for cue in result] == expected
+
+
+@pytest.mark.parametrize(("words", "expected"), NUMBER_PAUSES)
+def test_resegment_for_spk_number_pause(words, expected, tmp_path):
+    all_words = [dict(word, speaker="spk0") for word in _words(words)[0]["words"]]
+    subtitle = tmp_path / "source.srt"
+
+    resegment_for_spk(all_words=all_words, min_speech_ms=1000, subtitle_file=subtitle)
+
+    cues = subtitle.read_text(encoding="utf-8").strip().split("\n\n")
+    assert [cue.splitlines()[2].strip() for cue in cues] == expected
