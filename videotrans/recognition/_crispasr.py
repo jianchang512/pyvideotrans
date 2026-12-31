@@ -1,4 +1,5 @@
 # ToDo 将 whisper.cpp 移动到此
+import codecs
 import json
 import re
 import shutil
@@ -18,6 +19,7 @@ from videotrans.util.help_down import down_zip
 from videotrans.util.help_misc import make_executable
 
 _os=platform.system()
+_escaped_byte = re.compile(r"[\udc80-\udcff]")
 
 
 def _offsets_in_seconds(item):
@@ -28,6 +30,23 @@ def _offsets_in_seconds(item):
         return float(offsets["from"]) / 1000, float(offsets["to"]) / 1000
     except (KeyError, TypeError, ValueError):
         return None
+
+
+def _join_split_utf8(words):
+    """Keep the time range of all tokens contributing to a split character."""
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    joined = []
+    parts = []
+    for index, word in enumerate(words):
+        if not parts:
+            start = word["start"]
+        raw = word["word"].encode("utf-8", errors="surrogateescape")
+        parts.append(decoder.decode(raw, final=index == len(words) - 1))
+        if decoder.getstate()[0]:  # Incomplete UTF-8 sequence, wait for the next token.
+            continue
+        joined.append({"word": "".join(parts), "start": start, "end": word["end"]})
+        parts.clear()
+    return joined
 
 
 def _parse_transcription_segment(segment):
@@ -53,6 +72,13 @@ def _parse_transcription_segment(segment):
         return None
 
     text = segment.get("text", "")
+    if text and _escaped_byte.search(text):
+        text = text.encode("utf-8", errors="surrogateescape").decode("utf-8", errors="replace")
+    if any(_escaped_byte.search(w["word"]) for w in words):
+        words = _join_split_utf8(words)
+        if text and "\ufffd" not in text and any("\ufffd" in w["word"] for w in words):
+            # Unrecoverable token bytes: let resegment use the intact segment.
+            words = []
     if not text and words:
         text = " ".join(word["word"].strip() for word in words).strip()
     if not text and not words:
@@ -190,7 +216,8 @@ class CPPRecogn(BaseRecogn):
 
         try:
             texts=[]
-            d=json.loads(Path(_sub+".json").read_text(encoding="utf-8",errors="ignore"))
+            # CrispASR may split one UTF-8 character across adjacent token strings.
+            d = json.loads(Path(_sub + ".json").read_text(encoding="utf-8", errors="surrogateescape"))
             for segment in d['transcription']:
                 parsed = _parse_transcription_segment(segment)
                 if parsed:
