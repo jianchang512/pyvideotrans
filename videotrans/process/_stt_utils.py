@@ -293,7 +293,7 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
                                                                                     end_punc | _comma_punc):
                 should_split = True
             # 上个结尾是小数或数字，当前开头是数字，不断句,必须间隙小于 1500ms，否则也仍然继续断句
-            if should_split and _continues_number(prev_word_text, w_text):
+            if should_split and pause_ms < 1500 and _continues_number(prev_word_text, w_text):
                 should_split = False
 
         # 第一个词即使超长，前面也没有可结算的子句
@@ -446,7 +446,7 @@ def resegment_for_spk(*, all_words=None, language='en', max_speech_ms=6000, min_
                                                                                     end_punc | _comma_punc):
                 should_split = True
             # 上个结尾是小数或数字，当前开头是数字，不断句,必须间隙小于 1500ms，否则也仍然继续断句
-            if should_split and _continues_number(prev_word_text, w_text):
+            if should_split and pause_ms < 1500 and _continues_number(prev_word_text, w_text):
                 should_split = False
 
         if should_split and current_chunk:

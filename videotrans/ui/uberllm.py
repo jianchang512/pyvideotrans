@@ -29,7 +29,7 @@ class Ui_uberllm(QDialog):
         label_0.setGeometry(QtCore.QRect(10, 10, 580, 35))
         label_0.setStyleSheet("background-color: rgba(255, 255, 255,0);text-align:left")
         label_0.setCursor(Qt.PointingHandCursor)
-        label_0.setText('MartLLM - ' + tr('OpenAI-compatible API, one key for DeepSeek, Qwen, GPT, Claude and Gemini models, prepaid with no monthly fee'))
+        label_0.setText('MartLLM - ' + tr('OpenAI-compatible API, one key for DeepSeek, Qwen, GPT and Gemini models, prepaid with no monthly fee'))
         label_0.clicked.connect(lambda: open_url(url='https://martllm.com/models'))
         v1.addWidget(label_0)
         

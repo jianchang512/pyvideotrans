@@ -13,7 +13,7 @@ def openwin():
     from videotrans.winform import get_cls
     from videotrans.task.taskcfg import SignMsg
     from videotrans.util._ffmpeg_audio import change_speed_rubberband
-    from videotrans.util._ffmpeg_runner import runffmpeg
+    from videotrans.util._ffmpeg_runner import runffmpeg, add_custom_params
     from videotrans.util._ffprobe import get_audio_time, get_video_duration, get_video_info
     from videotrans.util._srt_ass import set_ass_font
     from videotrans.util._srt_parse import get_subtitle_from_srt
@@ -84,12 +84,12 @@ def openwin():
                 self.post(type='jd', text=f'{end_time}')
                 time.sleep(1)
 
-        def _get_hard_cfg(self, subtitles_file):
+        def _get_hard_cfg(self, subtitles_file, hw_type=None):
             os_name = platform.system()
             if not app_cfg.video_codec:
                 app_cfg.video_codec = get_video_codec()
 
-            hw_type = app_cfg.video_codec
+            hw_type = hw_type or app_cfg.video_codec
             logger.debug(f'原始{hw_type=}')
 
             if '_' in hw_type:
@@ -124,14 +124,13 @@ def openwin():
                 'videotoolbox': None
             }
 
-            if hw_type in ['nvenc']:
+            # CRF 0 表示无损，而 NVENC 的 -cq 0 是自动码率，此时仍用软编
+            if hw_type in ['nvenc'] and _crf != '0':
                 vcodec = "h264_nvenc"
                 enc_args = ['-cq', _crf, '-preset', PRESET_MAP.get('nvenc').get(_preset, 'p4')]
                 if settings.get('hw_decode'):
-                    global_args = ['-hwaccel', 'cuda', '-hwaccel_output_format', 'cuda']
-                    vf_string = f"[0:v]hwdownload,format=nv12,subtitles=filename='{subtitles_file}',hwupload_cuda[v_out]"
-                else:
-                    vf_string = f"[0:v]subtitles=filename='{subtitles_file}'[v_out]"
+                    # 解码后的帧传回内存，否则带旋转元数据的视频会横着输出
+                    global_args = ['-hwaccel', 'cuda']
 
                 return global_args, vf_string, vcodec, enc_args
             if hw_type in ['videotoolbox']:
@@ -351,22 +350,32 @@ def openwin():
                     assfile = set_ass_font(tmpsrt)
 
                     self.post(text='embed subtitle to video...')
-                    hw_decode_args, vf_string, vcodec, enc_args = self._get_hard_cfg(os.path.basename(assfile))
-                    cmd += hw_decode_args
-                    cmd += [
-                        '-i',
-                        self.video,
-                        '-filter_complex',
-                        vf_string,
-                        "-map",
-                        "[v_out]",
-                        "-map",
-                        # 末尾的 ? 使没有音轨的视频也能嵌入硬字幕，有音轨时照常保留
-                        "0:a?",
-                        '-c:v',
-                        vcodec]
-                    cmd += enc_args + [self.file]
-                    self._subprocess(cmd)
+                    assname = os.path.basename(assfile)
+
+                    def _embed(hw_decode_args, vf_string, vcodec, enc_args):
+                        self._subprocess(cmd + hw_decode_args + [
+                            '-i',
+                            self.video,
+                            '-filter_complex',
+                            vf_string,
+                            "-map",
+                            "[v_out]",
+                            "-map",
+                            # 末尾的 ? 使没有音轨的视频也能嵌入硬字幕，有音轨时照常保留
+                            "0:a?",
+                            '-c:v',
+                            vcodec] + enc_args + [self.file])
+
+                    # 指定了强制软编码时不使用硬件编码器
+                    hw_cfg = self._get_hard_cfg(assname, 'libx264' if settings.get('force_lib') else None)
+                    try:
+                        _embed(*hw_cfg)
+                    except FFmpegError as e:
+                        if hw_cfg[2] == 'libx264':
+                            raise
+                        # 硬件编码器不支持部分视频(例如 10bit、宽度小于145)，与视频翻译时一样回退软编
+                        logger.exception(f'硬件嵌入字幕失败，回退软编 {e}', exc_info=True)
+                        _embed(*self._get_hard_cfg(assname, 'libx264'))
                 self.post(type='ok', text=self.file)
             except Exception as e:
                 self.post(type='error', text=str(e))
@@ -376,7 +385,7 @@ def openwin():
         def _subprocess(self, cmd):
 
             if app_cfg.exit_soft: return
-            cmd = ["ffmpeg", '-nostdin'] + cmd
+            cmd = ["ffmpeg", '-nostdin'] + add_custom_params(cmd)
             proc = subprocess.Popen(
                 cmd,
                 encoding="utf-8",

@@ -42,3 +42,43 @@ def test_punctuation_after_a_number_still_breaks_the_line():
     text = "这家公司是在2024年成立的共有35,后来人数越来越多了"
 
     assert simple_wrap(text, 18, "zh-cn").split("\n")[0].endswith("35,")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(
+            "请所有的同事务必在今天中午12:30在公司会议室集合",
+            "请所有的同事务必在今天中午\n12:30在公司会议室集合",
+            id="break-before-colon",
+        ),
+        pytest.param(
+            "请所有同事务必在今天中午12:30在公司会议室集合",
+            "请所有同事务必在今天中午\n12:30在公司会议室集合",
+            id="break-after-colon",
+        ),
+        pytest.param(
+            "字" * 12 + "12:30:45" + "字" * 9,
+            "字" * 12 + "\n12:30:45" + "字" * 9,
+            id="hours-minutes-seconds",
+        ),
+        pytest.param("中午12:30集合", "中午12:30集合", id="fits"),
+        pytest.param(
+            "字" * 12 + "时间:30分钟后在公司会议室集合",
+            "字" * 12 + "时间:\n30分钟后在公司会议室集合",
+            id="colon-after-word",
+        ),
+        pytest.param(
+            "字" * 13 + "3：2" + "字" * 10,
+            "字" * 13 + "3：\n2" + "字" * 10,
+            id="fullwidth-colon",
+        ),
+        pytest.param(
+            "字" * 12 + "12:,30" + "字" * 9,
+            "字" * 12 + "12:,\n30" + "字" * 9,
+            id="colon-before-punctuation",
+        ),
+    ],
+)
+def test_wrap_with_colon(text, expected):
+    assert simple_wrap(text, language="zh-cn") == expected

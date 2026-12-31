@@ -4,9 +4,10 @@ from pathlib import Path
 from typing import Union
 
 from videotrans import translator
-from videotrans.configure.config import tr, ROOT_DIR, settings, logger
+from videotrans.configure.config import tr, settings, logger
 from videotrans.configure import constants
 from videotrans.configure.excepts import VideoTransError
+from videotrans.util._srt_ass import get_ass_style_path
 from videotrans.util.help_srt import get_subtitle_from_srt, simple_wrap, set_ass_font
 
 
@@ -88,12 +89,15 @@ class SubtitleMixin:
 
     def _get_join_flag(self):
         _join_flag = ""
-        if self.cfg.subtitle_type != 3 or not Path(f'{ROOT_DIR}/videotrans/ass.json').exists():
+        if self.cfg.subtitle_type != 3:
             return _join_flag
         try:
-            assjson = json.loads(Path(f'{ROOT_DIR}/videotrans/ass.json').read_text(encoding='utf-8',errors="ignore"))
-        except Exception:
-            logger.warning(f'未自定义样式 ass.json ，忽略')
+            style_path = get_ass_style_path()
+            if not style_path.exists():
+                return _join_flag
+            assjson = json.loads(style_path.read_text(encoding='utf-8-sig'))
+        except Exception as e:
+            logger.warning(f'无法读取硬字幕样式，忽略: {e}')
             return _join_flag
         else:
             for k, v in assjson.items():
