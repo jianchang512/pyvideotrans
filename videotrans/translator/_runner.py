@@ -42,6 +42,14 @@ def run(*, translate_type=0,
         target_code="",
         uuid=None,is_cuda=False,model_name=None) -> Union[List, str, None]:
     translate_type = int(translate_type)
+    # 未设置代理并且检测google失败，则使用微软翻译
+    if translate_type == GOOGLE_INDEX:
+        _rs=_check_gorm(name='google')
+        logger.debug(f'测试Google翻译测试返回status_code={_rs}')
+        if _rs != 200:
+            logger.warning(f'检测google翻译失败:status_code={_rs}，改为使用微软翻译')
+            translate_type = MICROSOFT_INDEX
+
     real_source_code, real_target_code = get_source_target_code(show_source=source_code,show_target=target_code, translate_type=translate_type)
     kwargs = {
         "text_list": text_list,
@@ -56,18 +64,10 @@ def run(*, translate_type=0,
     }
     logger.debug(f'字幕翻译前参数:{[{k:v} for k,v in kwargs.items() if k !="text_list"]}')
 
-    # 未设置代理并且检测google失败，则使用微软翻译
     if translate_type == GOOGLE_INDEX:
-        _rs=_check_gorm(name='google')
-        logger.debug(f'测试Google翻译测试返回status_code={_rs}')
-        if _rs == 200:
-            from videotrans.translator._google import Google
-            return Google(**kwargs).run()
+        from videotrans.translator._google import Google
+        return Google(**kwargs).run()
 
-
-        logger.warning(f'检测google翻译失败:status_code={_rs}，改为使用微软翻译')
-        translate_type = MICROSOFT_INDEX
-        kwargs['translate_type']=translate_type
     _cls: Union[Type[BaseTrans], None] = get_class(translate_type,"translator",ID_NAME_DICT)
     if _cls is None:
         raise RuntimeError(f'No this Translation Channel:{translate_type}')
