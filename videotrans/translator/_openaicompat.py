@@ -19,6 +19,7 @@ from videotrans.util.help_misc import  get_tanslate_type
 
 @dataclass(repr=False)
 class OpenAICampat(BaseTrans):
+    _uses_batch_context = True
 
     def __post_init__(self):
         super().__post_init__()

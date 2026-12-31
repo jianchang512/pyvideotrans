@@ -16,6 +16,7 @@ from videotrans.util.help_llama import download_llamacpp_check, activate_llama_s
 
 @dataclass(repr=False)
 class LLAMATrans(BaseTrans):
+    _uses_batch_context = True
     hy: Any = None
 
     def __post_init__(self):

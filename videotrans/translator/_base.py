@@ -36,6 +36,8 @@ def _align_indexed_lines(lines: list[str], batch_size: int) -> list[str]:
 
 @dataclass(repr=False)
 class BaseTrans(BaseCon):
+    _uses_batch_context = False
+
     # 翻译渠道
     translate_type: int = 0
     # 存放待翻译的字幕列表字典
@@ -130,17 +132,17 @@ class BaseTrans(BaseCon):
             """ it=['你好啊我的朋友','第二行']  此时 _item_task 接收的是 list[str] """
             if self._exit(): return
             self.signal(text=tr('starttrans') + f' {i} ')
-            result = self._get_cache(it)
+            prev_text,next_text=None,None
+            if i>0:
+                prev_text="\n".join(split_source_text[i-1][-3:])
+            if i<len(split_source_text)-1:
+                next_text="\n".join(split_source_text[i+1][:3])
+            cache_input = self._batch_cache_input(it, prev_text, next_text)
+            result = self._get_cache(cache_input)
             if not result:
-                prev_text,next_text=None,None
-                if i>0:
-                    prev_text="\n".join(split_source_text[i-1][-3:])
-                if i<len(split_source_text)-1:
-                    next_text="\n".join(split_source_text[i+1][:3])
-
                 result =  self._item_task("\n".join( [ f'[{j}] {t}' for j,t in enumerate(it)] ),prev_text=prev_text,next_text=next_text )
                 result = result or ''
-                self._set_cache(it, result)
+                self._set_cache(cache_input, result)
 
             sep_res = result.strip().split("\n")
             logger.debug(f'原始行数:{len(it)=},翻译后行数:{len(sep_res)=}')
@@ -206,12 +208,13 @@ class BaseTrans(BaseCon):
                 next_text="\n\n".join(
                 [f"{srt_dict['line']}\n{srt_dict['time']}\n{srt_dict['text'].strip()}" for srt_dict in split_source_text[i+1][:3]])
 
-            result = self._get_cache(srt_str)
+            cache_input = self._batch_cache_input(srt_str, prev_text, next_text)
+            result = self._get_cache(cache_input)
             if not result:
                 result = self._item_task(srt_str.strip(),prev_text,next_text)
                 if not result.strip():
                     raise TranslateSrtError(tr("Translate result is empty")+f'\n{self=}')
-                self._set_cache(srt_str, result)
+                self._set_cache(cache_input, result)
 
             self.signal(text=result, type='subtitle')
             raws_list.extend(get_subtitle_from_srt(result, is_file=False))
@@ -229,6 +232,12 @@ class BaseTrans(BaseCon):
     # 若需下载模型，子类应实现，下载到 ｛ROOT_DIR｝/models 目录内
     def _download(self):
         pass
+
+    def _batch_cache_input(self, it, prev_text, next_text):
+        if (self._uses_batch_context
+                and '{context_info}' in get_prompt(ainame=self.ainame, aisendsrt=self.aisendsrt)):
+            return [it, prev_text or None, next_text or None]
+        return it
 
     def _set_cache(self, it, res_str):
         if not res_str.strip(): return
