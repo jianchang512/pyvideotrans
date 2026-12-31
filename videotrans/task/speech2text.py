@@ -229,6 +229,12 @@ class SpeechToText(BaseTask):
     def task_done(self):
         if self._exit(): return
         from videotrans.util.help_srt import simple_wrap
+        # 移除标点符号，须在换行之前：delete_punc 会把换行符也合并为空格
+        if self.cfg.fix_punc == 2:
+            from videotrans.util.help_srt import delete_punc
+            for i, it in enumerate(self.source_srt_list):
+                it['text'] = delete_punc(it['text'])
+
         if self.cfg.detect_language and self.cfg.detect_language != 'auto':
             # 处理换行
             maxlen = int(
@@ -236,12 +242,6 @@ class SpeechToText(BaseTask):
                 settings.get('other_len', 60))
             for i, it in enumerate(self.source_srt_list):
                 it['text'] = simple_wrap(it['text'], maxlen, self.cfg.detect_language)
-
-        # 移除标点符号
-        if self.cfg.fix_punc == 2:
-            from videotrans.util.help_srt import delete_punc
-            for i, it in enumerate(self.source_srt_list):
-                it['text'] = delete_punc(it['text'])
 
         if self.cfg.enable_diariz and Path(
                 self.cfg.cache_folder + "/speaker.json").exists():
