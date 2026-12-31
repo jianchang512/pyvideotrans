@@ -6,7 +6,7 @@ from typing import Union
 from PySide6 import QtWidgets
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QTextCursor
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QMessageBox, QApplication
 
 from videotrans.configure import constants
 from videotrans.configure.config import tr, app_cfg,TEMP_ROOT
@@ -19,7 +19,6 @@ class WinActionTaskMixin:
 
     def create_btns(self):
         from videotrans.util.help_ffmpeg import format_video
-        from videotrans.util.help_misc import show_error
         self.main.show_tips.setText(tr('Creating progress bar, please wait'))
         target_dir = (Path(
             self.queue_mp4[0]).parent / '_video_out').as_posix() if not self.main.target_dir else self.main.target_dir
@@ -28,7 +27,6 @@ class WinActionTaskMixin:
         for video_path in self.queue_mp4:
             obj: InputFile = format_video(video_path, target_dir)
             self.obj_list.append(obj)
-
 
         self.cfg.update(
             {'app_mode': self.main.app_mode}
@@ -44,6 +42,8 @@ class WinActionTaskMixin:
                     show_delbtn=not is_editable# 非单视频模式才有删除按钮
                 )
             self.uuid_queue_mp4[obj['uuid']] = (obj['name'], target_dir)
+
+        QApplication.processEvents()
         self.main.show_tips.setText('')
         if is_editable:
             self.cfg['batch']=False
@@ -122,6 +122,7 @@ class WinActionTaskMixin:
             self.main.processlayout.addLayout(h)
         else:
             self.main.processlayout.addWidget(clickable_progress_bar)
+
         if uuid:
             self.processbtns[uuid] = clickable_progress_bar
 
