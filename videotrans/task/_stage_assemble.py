@@ -12,6 +12,7 @@ from pathlib import Path
 from videotrans import translator
 from videotrans.configure.config import tr, app_cfg, settings, logger
 from videotrans.configure.excepts import VideoTransError, FFmpegError
+from videotrans.util._ffmpeg_runner import add_custom_params
 from videotrans.util.help_ffmpeg import get_video_codec, get_audio_time, runffmpeg, get_video_duration
 from videotrans.util.help_misc import vail_file, read_last_n_lines, is_novoice_mp4
 
@@ -473,6 +474,8 @@ class AssembleMixin:
         return global_args, vf_string, vcodec, enc_args
 
     def _subprocess(self, cmd):
+        # 与 runffmpeg 一样添加自定义ffmpeg命令参数
+        cmd = add_custom_params(cmd)
         logger.debug(f'[尝试硬件编解码执行命令]\n{" ".join(cmd)}\n')
         if app_cfg.exit_soft:
             return
