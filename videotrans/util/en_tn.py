@@ -23,6 +23,8 @@ import re
 _CURRENCY_NUMBER = (
     r"(?:[0-9](?:[0-9,]*[0-9])?(?:[\u00a0\u202f][0-9]{3})*|\.[0-9]+)(?:\.[0-9]+)?"
 )
+# 1.234,56 ：点分千位、逗号小数
+_DOTTED_EURO_NUMBER = r"[0-9]{1,3}(?:\.[0-9]{3})+,[0-9]{1,2}"
 _TRAILING_EURO_NUMBER = (
     rf"(?:[0-9]{{1,3}}(?:[ \u00a0\u202f][0-9]{{3}})+(?:[.,][0-9]+)?|{_CURRENCY_NUMBER})"
 )
@@ -48,10 +50,10 @@ DOLLAR_RE = re.compile(
 _INVALID_DOLLAR_RE = re.compile(r"\$((?=[0-9.,]*\.[0-9.,]*\.[0-9])[0-9.,]*[0-9]+)")
 
 EURO_RE = re.compile(
-    rf"(?<![\u20ac0-9])\u20ac({_CURRENCY_NUMBER})"
+    rf"(?<![\u20ac0-9])\u20ac({_DOTTED_EURO_NUMBER}|{_CURRENCY_NUMBER})"
     r"(?:\s*(k|m|bn|thousand|million|billion|trillion)\b)?([\u00a0\u202f])?"
     r"(?![0-9\u20ac]|\.[0-9])|"
-    rf"(?<![0-9.\u20ac])({_TRAILING_EURO_NUMBER})(?:[ \u00a0\u202f]*)\u20ac"
+    rf"(?<![0-9.\u20ac])({_DOTTED_EURO_NUMBER}|{_TRAILING_EURO_NUMBER})(?:[ \u00a0\u202f]*)\u20ac"
     r"([\u00a0\u202f])?(?![0-9\u20ac])",
     re.IGNORECASE,
 )
@@ -274,6 +276,8 @@ class EnglishNormalizer:
             amount, magnitude, trailing_space = m.group(1), m.group(2), m.group(3)
         else:
             amount, magnitude, trailing_space = m.group(4), None, m.group(5)
+        if re.fullmatch(_DOTTED_EURO_NUMBER, amount):
+            amount = amount.replace(".", "")
         if "." not in amount:
             decimal_comma = re.search(r",([0-9]{1,2})$", amount)
             if decimal_comma:
