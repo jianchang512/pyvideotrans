@@ -5,8 +5,7 @@ import time
 from pathlib import Path
 
 from videotrans.configure.config import tr, logger
-from videotrans.util.help_ffmpeg import get_audio_time, runffmpeg, create_concat_txt, concat_multi_audio, \
-    change_speed_rubberband
+from videotrans.util.help_ffmpeg import get_audio_time, runffmpeg, change_speed_rubberband
 from videotrans.util.help_misc import vail_file
 
 
@@ -25,19 +24,13 @@ class AudioMixin:
             self._set_volume(self.cfg.background_music, bgm_file)
             self.cfg.background_music = bgm_file
             beishu = math.ceil(vtime / atime)
-            if self.cfg.loop_backaudio and beishu > 1 and vtime - 1000 > atime:
-                file_list = [self.cfg.background_music for n in range(beishu + 1)]
-                concat_txt = self.cfg.cache_folder + f'/{time.time()}.txt'
-                create_concat_txt(file_list, concat_txt=concat_txt)
-                concat_multi_audio(
-                    concat_txt=concat_txt,
-                    out=self.cfg.cache_folder + "/bgm_file_extend.wav")
-                self.cfg.background_music = self.cfg.cache_folder + "/bgm_file_extend.wav"
+            # 在混音时循环输入，不为很短的结尾再生成整段背景音的副本。
+            loop_args = ['-stream_loop', str(beishu)] if self.cfg.loop_backaudio and beishu > 1 else []
 
             # amix 加 normalize=0 防止默认归一化把人声音量减半；alimiter 防止音量提升后爆音
             cmd = ['-y',
                    '-i', os.path.basename(self.cfg.target_wav),
-                   '-i', self.cfg.background_music,
+                   *loop_args, '-i', self.cfg.background_music,
                    '-filter_complex', "[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,alimiter=limit=0.95:level=0",
                    '-ac', '2',
                    '-c:a', 'pcm_s16le',
@@ -61,23 +54,18 @@ class AudioMixin:
 
             instrument_file = self.cfg.instrument
             logger.debug(f'合并背景音 {beishu=},{atime=},{vtime=}')
-            if atime + 1000 < vtime:
-                if int(self.cfg.loop_backaudio) == 1:
-                    file_list = [instrument_file for n in range(beishu + 1)]
-                    concat_txt = self.cfg.cache_folder + f'/{time.time()}.txt'
-                    create_concat_txt(file_list, concat_txt=concat_txt)
-                    concat_multi_audio(concat_txt=concat_txt,
-                                             out=self.cfg.cache_folder + "/instrument-concat.wav")
-                else:
-                    change_speed_rubberband(instrument_file, self.cfg.cache_folder + f"/instrument-concat.wav",
-                                                  vtime)
-                instrument_file = self.cfg.cache_folder + f"/instrument-concat.wav"
+            loop_args = []
+            if beishu > 1 and int(self.cfg.loop_backaudio) == 1:
+                loop_args = ['-stream_loop', str(beishu)]
+            elif atime + 1000 < vtime:
+                change_speed_rubberband(instrument_file, self.cfg.cache_folder + "/instrument-concat.wav", vtime)
+                instrument_file = self.cfg.cache_folder + "/instrument-concat.wav"
 
             tmp_out_wav = Path(self.cfg.cache_folder + f'/{time.time()}-1.wav').as_posix()
             tmp_volume = Path(self.cfg.cache_folder + f'/{time.time()}.wav').as_posix()
 
             self._set_volume(instrument_file, tmp_volume)
-            runffmpeg(['-y', '-i', os.path.basename(self.cfg.target_wav), '-i', os.path.basename(tmp_volume),
+            runffmpeg(['-y', '-i', os.path.basename(self.cfg.target_wav), *loop_args, '-i', os.path.basename(tmp_volume),
                              '-filter_complex',
                              # amix 加 normalize=0 防止默认归一化把人声音量减半；alimiter 防止音量提升后爆音
                              "[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,alimiter=limit=0.95:level=0", '-ac', '2', "-b:a", "128k",
