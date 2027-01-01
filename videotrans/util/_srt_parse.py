@@ -86,11 +86,14 @@ def _clean_subtitle_text(text: str, *, is_srt: bool = False) -> str:
 
 @lru_cache
 def ms_to_time_string(*, ms: Union[int, float] = 0, seconds: Union[int, None] = None, sepflag: str = ',') -> str:
+    # A negative offset (e.g. a VAD start slightly before the audio) has no
+    # subtitle timestamp; clamp it to zero instead of wrapping around to
+    # 23:59:59 through timedelta's day normalization.
     if seconds is None:
-        td = timedelta(milliseconds=ms)
+        td = timedelta(milliseconds=max(0, ms))
     else:
-        td = timedelta(seconds=seconds)
-    total_seconds = td.days * 86400 + td.seconds if td.days >= 0 else td.seconds
+        td = timedelta(seconds=max(0, seconds))
+    total_seconds = td.days * 86400 + td.seconds
     hours, remainder = divmod(total_seconds, 3600)
     minutes, seconds = divmod(remainder, 60)
     milliseconds = td.microseconds // 1000
