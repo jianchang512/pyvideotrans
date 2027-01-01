@@ -325,6 +325,7 @@ class TestValidateTaskParams:
             'task': 'stt',
             'name': None,
             'voice_role': None,
+            'trans_out_format': None,
             'target_language_code': None,
             'source_language_code': None,
         }
@@ -333,6 +334,11 @@ class TestValidateTaskParams:
 
     def _make_parser(self):
         return build_parser()
+
+    def test_trans_out_format_requires_sts(self, tmp_path):
+        args = self._make_args(task='stt', name=str(tmp_path), trans_out_format=0)
+        with pytest.raises(SystemExit):
+            validate_task_params(args, self._make_parser())
 
     def test_missing_name_raises(self):
         args = self._make_args(task='stt', name=None)

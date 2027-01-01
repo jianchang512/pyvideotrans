@@ -132,6 +132,10 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
     "help_translate_type": {"zh": "翻译渠道编号", "en": "Translation provider index"},
     "help_source_lang":   {"zh": "源语言代码 (STS默认auto, VTV必选)", "en": "Source language (auto for STS, required for VTV)"},
     "help_target_lang":   {"zh": "目标语言代码 (必选)", "en": "Target language (required)"},
+    "help_trans_out_format": {
+        "zh": "仅限 STS：0=仅译文（默认），1=译文在上，2=原文在上",
+        "en": "STS only: 0=target only (default), 1=target first, 2=source first"
+    },
 
     # --- VTV extra params ---
     "group_vtv":           {"zh": "VTV (视频翻译) 额外参数", "en": "VTV Extra Parameters"},
@@ -155,6 +159,10 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
     "err_tts_role_required": {
         "zh": "TTS 模式下 --voice_role 是必选参数\n使用 --list providers 查看可用渠道和音色",
         "en": "--voice_role is required for TTS mode\nUse --list providers to see available options"
+    },
+    "err_trans_out_format": {
+        "zh": "--trans_out_format 仅适用于 --task sts",
+        "en": "--trans_out_format requires --task sts"
     },
     "err_sts_target_required": {
         "zh": "--target_language_code 是必选参数\n使用 --list languages 查看可用语言",
@@ -268,7 +276,7 @@ def tts_fun(params: dict) -> None:
         raise
 
 
-def sts_fun(params: dict) -> None:
+def sts_fun(params: dict, out_format: int = 0) -> None:
     """Execute subtitle translation task."""
     from videotrans.task.translate_srt import TranslateSrt
     from videotrans.task.taskcfg import TaskCfgSTS
@@ -276,7 +284,7 @@ def sts_fun(params: dict) -> None:
     print(f"\n{tr('exec_sts_task')}")
     print(tr('process_file', params.get('name')))
     try:
-        trk = TranslateSrt(cfg=TaskCfgSTS(**params), out_format=0)
+        trk = TranslateSrt(cfg=TaskCfgSTS(**params), out_format=out_format)
         trk.prepare()
         trk.trans()
         trk.task_done()
@@ -410,6 +418,7 @@ def build_parser() -> argparse.ArgumentParser:
     trans_group.add_argument('--translate_type', type=int, default=0, help=tr("help_translate_type"))
     trans_group.add_argument('--source_language_code', type=str, default=None, help=tr("help_source_lang"))
     trans_group.add_argument('--target_language_code', type=str, default=None, help=tr("help_target_lang"))
+    trans_group.add_argument('--trans_out_format', type=int, choices=[0, 1, 2], help=tr("help_trans_out_format"))
     trans_group.add_argument('--translate_model_name', type=str, default=None, help="model name for translate subtitle")
 
     # --- VTV extra ---
@@ -438,6 +447,9 @@ def validate_task_params(args: argparse.Namespace, parser: argparse.ArgumentPars
 
     if args.task == 'tts' and not args.voice_role:
         parser.error(tr("err_tts_role_required"))
+
+    if args.task != 'sts' and args.trans_out_format is not None:
+        parser.error(tr("err_trans_out_format"))
 
     if args.task == 'sts' and not args.target_language_code:
         parser.error(tr("err_sts_target_required"))
@@ -620,7 +632,7 @@ def main() -> int:
     task_map = {
         'stt': lambda: stt_fun({**common_params, **build_stt_params(args)}, out_format=args.output_format),
         'tts': lambda: tts_fun({**common_params, **build_tts_params(args)}),
-        'sts': lambda: sts_fun({**common_params, **build_sts_params(args)}),
+        'sts': lambda: sts_fun({**common_params, **build_sts_params(args)}, out_format=args.trans_out_format or 0),
         'vtv': lambda: vtv_fun({**common_params, **build_vtv_params(args)}),
     }
 
