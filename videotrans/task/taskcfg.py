@@ -184,3 +184,4 @@ class TaskCfgVTT(TaskCfgSTT, TaskCfgTTS, TaskCfgSTS):
     backaudio_volume: float = 0.8  # 背景音量倍数
     uvr_model: str = None  # 背景分哪里模型
     batch: bool = True  # True=批量翻译模式, False=单视频翻译模式
+    cli_output_id: str = ""  # CLI 专用结果目录身份校验

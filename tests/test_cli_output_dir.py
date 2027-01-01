@@ -12,6 +12,8 @@ from videotrans.task.trans_create import TransCreate
 @pytest.fixture
 def videos(monkeypatch, tmp_path):
     monkeypatch.setattr(app_cfg, "exec_mode", "cli")
+    monkeypatch.setattr(app_cfg, "exit_soft", False)
+    monkeypatch.setattr(app_cfg, "stoped_uuid_set", set())
     monkeypatch.setattr(config, "TEMP_DIR", (tmp_path / "tmp").as_posix())
     folder = tmp_path / "videos"
     folder.mkdir()
@@ -20,7 +22,7 @@ def videos(monkeypatch, tmp_path):
     return folder
 
 
-def _translate(video, output_dir, *options):
+def _translate(video, output_dir, *options, completed=False, monkeypatch=None):
     """Start --task vtv for the video, return its files with the subtitles and the translated video"""
     args = cli.build_parser().parse_args([
         "--task", "vtv", "--name", str(video),
@@ -28,7 +30,30 @@ def _translate(video, output_dir, *options):
         "--output-dir", str(output_dir), *options,
     ])
     params = {**cli.build_common_params(args, output_dir=args.output_dir), **cli.build_vtv_params(args)}
-    cfg = TransCreate(cfg=TaskCfgVTT(**params)).cfg
+    if completed:
+        # The historical dummy result fixture did not finish a task. This
+        # exercises the actual CLI finalizer with small synthetic stage writes.
+        from videotrans.task.cli_vtv_output import check_task_output, record_task_output
+        seen = []
+        def prepare(task):
+            seen.append(task)
+        def write(task, field):
+            path = Path(getattr(task.cfg, field))
+            check_task_output(task, path)
+            path.write_bytes(b"result")
+            record_task_output(task, path)
+        with monkeypatch.context() as m:
+            m.setattr(TransCreate, "prepare", prepare)
+            m.setattr(TransCreate, "recogn", lambda task: write(task, "source_sub"))
+            m.setattr(TransCreate, "trans", lambda task: write(task, "target_sub"))
+            m.setattr(TransCreate, "assembling", lambda task: write(task, "targetdir_mp4"))
+            for name in ("diariz", "dubbing", "align", "recogn2pass"):
+                m.setattr(TransCreate, name, lambda task: None)
+            cli.vtv_fun(params)
+        assert len(seen) == 1 and seen[0].cli_completed
+        cfg = seen[0].cfg
+    else:
+        cfg = TransCreate(cfg=TaskCfgVTT(**params)).cfg
     return Path(cfg.source_sub), Path(cfg.target_sub), Path(cfg.targetdir_mp4)
 
 
@@ -38,11 +63,11 @@ def _save(files):
         file.write_bytes(b"result")
 
 
-def test_vtv_keeps_the_files_in_the_output_dir(videos):
+def test_vtv_keeps_the_files_in_the_output_dir(videos, monkeypatch):
     (videos / "notes.txt").write_bytes(b"notes")
 
     # the videos are saved next to the originals
-    _save(_translate(videos / "talk.mp4", videos))
+    _translate(videos / "talk.mp4", videos, completed=True, monkeypatch=monkeypatch)
 
     assert (videos / "notes.txt").read_bytes() == b"notes"
     assert (videos / "talk.mp4").read_bytes() == b"video"
@@ -50,9 +75,8 @@ def test_vtv_keeps_the_files_in_the_output_dir(videos):
 
 
 @pytest.mark.parametrize("options", [[], ["--no-clear-cache"]])
-def test_vtv_keeps_the_results_of_each_video(videos, tmp_path, options):
-    talk = _translate(videos / "talk.mp4", tmp_path / "translated", *options)
-    _save(talk)
+def test_vtv_keeps_the_results_of_each_video(videos, tmp_path, options, monkeypatch):
+    talk = _translate(videos / "talk.mp4", tmp_path / "translated", *options, completed=True, monkeypatch=monkeypatch)
 
     trip = _translate(videos / "trip.mp4", tmp_path / "translated", *options)
 
@@ -62,9 +86,8 @@ def test_vtv_keeps_the_results_of_each_video(videos, tmp_path, options):
 
 
 @pytest.mark.parametrize("options, kept", [([], False), (["--no-clear-cache"], True)])
-def test_vtv_clears_the_earlier_results_of_the_same_video(videos, tmp_path, options, kept):
-    talk = _translate(videos / "talk.mp4", tmp_path / "translated")
-    _save(talk)
+def test_vtv_clears_the_earlier_results_of_the_same_video(videos, tmp_path, options, kept, monkeypatch):
+    talk = _translate(videos / "talk.mp4", tmp_path / "translated", completed=True, monkeypatch=monkeypatch)
 
     assert _translate(videos / "talk.mp4", tmp_path / "translated", *options) == talk
 
@@ -76,3 +99,16 @@ def test_other_tasks_save_in_the_output_dir_itself(videos, tmp_path, task):
     args = cli.build_parser().parse_args(["--task", task, "--name", str(videos / "talk.mp4")])
     params = cli.build_common_params(args, output_dir=str(tmp_path / "out"))
     assert Path(params["target_dir"]) == tmp_path / "out"
+
+
+@pytest.mark.parametrize("options", [[], ["--no-clear-cache"]])
+def test_vtv_interrupted_result_refuses_without_changing_any_bytes(videos, tmp_path, options):
+    talk = _translate(videos / "talk.mp4", tmp_path / "translated")
+    _save(talk)  # interrupted/unproven setup: no task finalizer ran
+    before = {f: f.read_bytes() for f in talk}
+    marker = talk[0].parent / ".pyvideotrans-source.json"
+    marker_before = marker.read_bytes()
+    with pytest.raises(ValueError, match="interrupted"):
+        _translate(videos / "talk.mp4", tmp_path / "translated", *options)
+    assert {f: f.read_bytes() for f in talk} == before
+    assert marker.read_bytes() == marker_before

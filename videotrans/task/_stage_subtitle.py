@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Union
 
 from videotrans import translator
+from videotrans.task.cli_vtv_output import check_task_output, record_task_output
 from videotrans.configure.config import tr, settings, logger
 from videotrans.configure import constants
 from videotrans.configure.excepts import VideoTransError
@@ -63,8 +64,10 @@ class SubtitleMixin:
             srt_string = srt_string.strip()
             process_end_subtitle = f"{self.cfg.cache_folder}/shuang.srt"
             Path(process_end_subtitle).write_text(srt_string, encoding='utf-8')
-            Path(self.cfg.target_dir + "/shuang.srt").write_text(
-                srt_string.replace('###', '') if _join_flag == '###' else srt_string, encoding='utf-8')
+            dual_output = Path(self.cfg.target_dir) / "shuang.srt"
+            check_task_output(self, dual_output)
+            dual_output.write_text(srt_string.replace('###', '') if _join_flag == '###' else srt_string, encoding='utf-8')
+            record_task_output(self, dual_output)
         else:
             for i, it in enumerate(target_sub_list):
                 tmp = simple_wrap(it['text'].strip(), maxlen, self.cfg.target_language_code)

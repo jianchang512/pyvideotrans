@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import os
 
+from videotrans.task.cli_vtv_output import check_task_output, record_task_output
 from videotrans.configure.config import tr, ROOT_DIR, settings, logger, CPU_NUMS
 from videotrans.configure.constants import PUNC_RESTORE_HF
 from videotrans.configure.excepts import SpeechToTextError
@@ -200,7 +201,9 @@ class RecognMixin:
             if not vail_file(outsrt_file):
                 logger.error(f'二次识别配音文件失败，原因未知')
                 return
+            check_task_output(self, self.cfg.target_sub)
             shutil.copy2(outsrt_file, os.path.normpath(self.cfg.target_sub))
+            record_task_output(self, self.cfg.target_sub)
             self.signal(text='STT 2 pass end')
             logger.debug('二次识别成功完成')
         except Exception as e:

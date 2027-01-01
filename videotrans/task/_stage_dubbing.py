@@ -5,6 +5,7 @@ import shutil
 import time
 from pathlib import Path
 
+from videotrans.task.cli_vtv_output import check_task_output, record_task_output
 from videotrans.configure._paths import DUBBING_CACHE
 from videotrans.configure.config import tr, app_cfg, settings, params, logger
 from videotrans.configure.excepts import DubbingSrtError, StopTask
@@ -172,7 +173,9 @@ class DubbingMixin:
         outname=None
         if settings.get('save_segment_audio', False):
             outname = self.cfg.target_dir + f'/segment_audio_{self.cfg.noextname}'
+            check_task_output(self, outname, directory=True)
             Path(outname).mkdir(parents=True, exist_ok=True)
+            record_task_output(self, outname, directory=True)
         for it in self.queue_tts:
             it['text']=delete_ellipsis(it['text'])
             if self.cfg.fix_punc==2:
@@ -184,7 +187,9 @@ class DubbingMixin:
                 if outname:
                     text = re.sub(r'["\'*?\\/|:<>\r\n\t]+', '', it['text'], flags=re.I | re.S)
                     name = f'{outname}/{it["line"]}-{text[:60]}.wav'
+                    check_task_output(self, name)
                     shutil.copy2(it['filename'], os.path.normpath(name))
+                    record_task_output(self, name)
         
         self._save_srt_target(self.queue_tts, self.cfg.target_sub)
 

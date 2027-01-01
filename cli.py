@@ -24,6 +24,7 @@ import sys
 import re
 import argparse
 from dataclasses import asdict
+from contextlib import nullcontext
 from functools import cache
 from multiprocessing import freeze_support
 from pathlib import Path
@@ -146,6 +147,9 @@ TEXT_DB: Dict[str, Dict[str, str]] = {
     "help_subtitle_type":  {"zh": "字幕类型 (0=无, 1=硬, 2=软, 3=硬双, 4=软双)", "en": "Subtitle type (0=None, 1=Hard, 2=Soft, 3=Hard Dual, 4=Soft Dual)"},
     "help_clear_cache":    {"zh": "开始前删除该视频已有的结果 (默认)", "en": "Delete the earlier results of this video before starting (default)"},
     "help_no_clear_cache": {"zh": "保留该视频已有的结果, 并复用其中的字幕", "en": "Keep the earlier results of this video and reuse its subtitles"},
+
+    "help_adopt_output": {"zh": "仅与 --no-clear-cache 一起使用：确认旧结果目录属于当前输入视频",
+                          "en": "With --no-clear-cache only: copy selected subtitles from a confirmed unmarked result folder"},
 
     # --- Error messages ---
     "err_missing_task": {
@@ -314,6 +318,15 @@ def vtv_fun(params: dict) -> None:
         trk.recogn2pass()
         trk.assembling()
         trk.task_done()
+        # With subtitle-only VTV (no merging), upstream task_done reports
+        # no MP4 as "not succeeded" even when the subtitle task completed.
+        subtitle_only = (trk.hasend and not app_cfg.exit_soft and not trk.should_hebing
+                         and Path(trk.cfg.source_sub).is_file()
+                         and Path(trk.cfg.target_sub).is_file())
+        if trk.cfg.cli_output_id and (trk.cli_completed or subtitle_only):
+            from videotrans.task.cli_vtv_output import finish_output
+            finish_output(trk.cfg.target_dir, trk.cfg.name, trk.cfg.cli_output_id,
+                          trk.cli_generated, prior=trk.cli_prior)
         print(tr('done'))
     except Exception as e:
         print(tr('failed', str(e)), file=sys.stderr)
@@ -430,6 +443,7 @@ def build_parser() -> argparse.ArgumentParser:
     vtv_group.add_argument('--subtitle_type', type=int, default=1, help=tr("help_subtitle_type"))
     vtv_group.add_argument('--clear_cache', action='store_true', default=True, help=tr("help_clear_cache"))
     vtv_group.add_argument('--no-clear-cache', dest='clear_cache', action='store_false', help=tr("help_no_clear_cache"))
+    vtv_group.add_argument('--adopt-output', action='store_true', help=tr("help_adopt_output"))
 
     return parser
 
@@ -454,6 +468,9 @@ def validate_task_params(args: argparse.Namespace, parser: argparse.ArgumentPars
     if args.task == 'sts' and not args.target_language_code:
         parser.error(tr("err_sts_target_required"))
 
+    if getattr(args, 'adopt_output', False) and (args.task != 'vtv' or args.clear_cache):
+        parser.error('--adopt-output requires --task vtv --no-clear-cache')
+
     if args.task == 'vtv':
         missing = []
         if not args.source_language_code:
@@ -467,31 +484,41 @@ def validate_task_params(args: argparse.Namespace, parser: argparse.ArgumentPars
 # ---------------------------------------------------------------------------
 # Common parameter building
 # ---------------------------------------------------------------------------
-def build_common_params(args: argparse.Namespace, output_dir: Optional[str] = None) -> dict:
+def build_common_params(args: argparse.Namespace, output_dir: Optional[str] = None, *, vtv_root=None) -> dict:
     """Build common parameters dict from parsed args."""
     from videotrans.configure.config import ROOT_DIR, TEMP_DIR
     from videotrans.util import tools
 
-    _file_obj = tools.format_video(Path(args.name).absolute().as_posix())
-    _nospacebasename = re.sub(r'[\s. #*?!:"]', '-', _file_obj["basename"])
-    _cache_folder = f'{TEMP_DIR}/{_file_obj["uuid"]}'
-
-    if output_dir:
+    source = Path(args.name).resolve(strict=True) if args.task == 'vtv' else Path(args.name).absolute()
+    _file_obj = tools.format_video(source.as_posix())
+    _nospacebasename = re.sub(r'[\s. #*?!:\"]', '-', _file_obj["basename"])
+    owner = {}
+    if args.task == 'vtv':
+        from videotrans.task.cli_vtv_output import output_lock, reserve_output
+        root = Path(output_dir) if output_dir else Path(ROOT_DIR) / 'output'
+        process_temp = Path(TEMP_DIR).resolve()
+        if source.is_relative_to(process_temp) or root.resolve().is_relative_to(process_temp):
+            raise ValueError('VTV source and output must be outside the process temporary directory.')
+        # main() holds the lock through the entire task. Direct parameter-building
+        # callers need only reserve the folder; they must not start parallel tasks.
+        with (nullcontext(vtv_root) if vtv_root is not None else output_lock(root)) as locked_root:
+            folder, identity = reserve_output(locked_root, source, _nospacebasename,
+                                               (args.source_language_code, args.target_language_code),
+                                               adopt=getattr(args, 'adopt_output', False), clear=args.clear_cache)
+        _target_dir = folder.as_posix()
+        from uuid import uuid4
+        _file_obj.uuid = uuid4().hex[:24]
+        owner = {'cli_output_id': identity}
+    elif output_dir:
         _target_dir = str(Path(output_dir).absolute())
-        if args.task == 'vtv':
-            # 视频翻译开始前会清空目标目录，且其中的字幕仅以语言代码命名，因此与界面一致，每个视频使用单独的子目录
-            _target_dir = (Path(_target_dir) / _nospacebasename).as_posix()
     else:
         _target_dir = f'{ROOT_DIR}/output/{_nospacebasename}'
-
+    _cache_folder = f'{TEMP_DIR}/{_file_obj["uuid"]}'
     _file_obj['target_dir'] = _target_dir
-
-    common_params = {'name': args.name, "cache_folder": _cache_folder}
+    common_params = {'name': args.name, 'cache_folder': _cache_folder, **owner}
     common_params.update(asdict(_file_obj))
-
-    Path(_cache_folder).mkdir(parents=True, exist_ok=True)
+    Path(_cache_folder).mkdir(parents=True, exist_ok=args.task != 'vtv')
     Path(_target_dir).mkdir(parents=True, exist_ok=True)
-
     return common_params
 
 
@@ -625,21 +652,24 @@ def main() -> int:
     from videotrans.util.gpus import check_hardware_availability
     check_hardware_availability()
 
-    # Build common params
-    common_params = build_common_params(args, output_dir=args.output_dir)
-
-    # Dispatch to task function
-    task_map = {
-        'stt': lambda: stt_fun({**common_params, **build_stt_params(args)}, out_format=args.output_format),
-        'tts': lambda: tts_fun({**common_params, **build_tts_params(args)}),
-        'sts': lambda: sts_fun({**common_params, **build_sts_params(args)}, out_format=args.trans_out_format or 0),
-        'vtv': lambda: vtv_fun({**common_params, **build_vtv_params(args)}),
-    }
-
+    from videotrans.task.cli_vtv_output import output_lock
+    lock = output_lock(args.output_dir or Path(config.ROOT_DIR) / 'output') if args.task == 'vtv' else nullcontext()
     try:
-        task_map[args.task]()
-        print(tr('output_dir', common_params.get('target_dir', '')))
-        return 0
+        with lock as root:
+            common_params = build_common_params(args, output_dir=args.output_dir, vtv_root=root)
+            try:
+                task_map = {
+                    'stt': lambda: stt_fun({**common_params, **build_stt_params(args)}, out_format=args.output_format),
+                    'tts': lambda: tts_fun({**common_params, **build_tts_params(args)}),
+                    'sts': lambda: sts_fun({**common_params, **build_sts_params(args)}, out_format=args.trans_out_format or 0),
+                    'vtv': lambda: vtv_fun({**common_params, **build_vtv_params(args)}),
+                }
+                task_map[args.task]()
+                print(tr('output_dir', common_params.get('target_dir', '')))
+                return 0
+            finally:
+                from videotrans.task.clean_life import safe_quit
+                safe_quit()
     except SystemExit as e:
         return e.code if isinstance(e.code, int) else 1
     except KeyboardInterrupt:
@@ -648,9 +678,6 @@ def main() -> int:
     except Exception as e:
         print(tr('failed', str(e)), file=sys.stderr)
         return 1
-    finally:
-        from videotrans.task.clean_life import safe_quit
-        safe_quit()
 
 
 if __name__ == "__main__":

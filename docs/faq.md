@@ -479,11 +479,13 @@ description: 菜单栏--帮助/关于 中有很多链接，比如模型下载地
 3.  将原始字幕的副本放入对应子文件夹，以实际选中的语言代码命名。例如发音语言为简体中文、目标语言为英语时，分别命名为 `zh-cn.srt` 和 `en.srt`。其他语言代码可通过 `uv run cli.py --list languages` 查询。避免后续清理或处理时丢失，请将原始字幕保留在结果目录以外。
 4.  开始视频翻译。有效的发音语言字幕可跳过语音识别，有效的目标语言字幕可跳过字幕翻译；两份都存在时可跳过这两个阶段。
 
-**CLI 视频翻译**：使用 `--no-clear-cache` 保留已有结果。CLI 的子文件夹名会将文件名中的空格、点号等字符替换为 `-`，例如 `my video.mp4` 对应 `my-video-mp4/`。将字幕副本放在 `--output-dir` 指定目录下的该子文件夹中（未指定时为软件目录下的 `output/`），例如 `translated/my-video-mp4/zh-cn.srt` 和 `translated/my-video-mp4/en.srt`，然后运行：
+**CLI 视频翻译**：使用 `--no-clear-cache` 保留已有结果。CLI 的子文件夹名会将文件名中的空格、点号等字符替换为 `-`，例如 `my video.mp4` 对应 `my-video-mp4/`。将字幕副本放在 `--output-dir` 指定目录下的该子文件夹中（未指定时为软件目录下的 `output/`），例如 `translated/my-video-mp4/zh-cn.srt` 和 `translated/my-video-mp4/en.srt`。首次使用无来源标记的旧目录或手工预载目录，确认它确实属于当前输入后，用 `--adopt-output --no-clear-cache` 明确接纳：
 
 ```bash
-uv run cli.py --task vtv --name "my video.mp4" --source_language_code zh-cn --target_language_code en --output-dir "translated" --subtitle_type 2 --no-clear-cache
+uv run cli.py --task vtv --name "my video.mp4" --source_language_code zh-cn --target_language_code en --output-dir "translated" --subtitle_type 2 --no-clear-cache --adopt-output
 ```
+
+后续对同一输入复用已成功完成且未改动的结果时，只需 `--no-clear-cache`。首次接纳只复制本次选择的语言字幕到新的带标识后缀目录，原目录所有文件保持不变；CLI 会输出实际目录。未知、丢失、手工改动的文件或中断的任务不会被自动清理或复用。若要复用这些字幕，请选择新的 `--output-dir`，在相应的无标记子目录放置字幕副本，再使用 `--adopt-output --no-clear-cache`。不要删除结果目录的 `.pyvideotrans-source.json` 标记（完整文件内容校验摘要）。CLI 同一个输出根目录一次只允许一个视频翻译任务；锁目录 `.pyvideotrans-vtv.lock` 若因意外退出残留，先确认没有任务正在运行再移除空目录，或改用新的输出目录。不要同时在同一结果目录用旧版本或 GUI 执行清理。
 
 ---
 

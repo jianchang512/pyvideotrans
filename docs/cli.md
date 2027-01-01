@@ -339,6 +339,7 @@ VTV 模式包含 STT + TTS + STS 的所有参数，加上以下额外参数：
 | `--subtitle_type` | int | `1` | 字幕类型（0=无, 1=硬字幕, 2=软字幕, 3=硬字幕双语, 4=软字幕双语） |
 | `--clear_cache` | flag | 是 | 开始前删除该视频已有的结果 |
 | `--no-clear-cache` | flag | — | 保留该视频已有的结果，并复用其中的字幕 |
+| `--adopt-output` | flag | — | 仅配合 `--no-clear-cache`：确认无来源标记的旧目录属于当前输入 |
 
 ### 示例
 
@@ -394,7 +395,9 @@ uv run cli.py --task vtv --name "60.mp4" --source_language_code zh-cn --target_l
 uv run cli.py --task vtv --name "60.mp4" --source_language_code zh-cn --target_language_code en --voice_role "en-US-GuyNeural" --output-dir "D:/translated" --no-clear-cache
 ```
 
-> 结果保存在 `D:/translated/60-mp4/` 目录。
+旧版本生成的无来源标记目录，或手工放置字幕的目录，首次复用时须在确认属于当前输入后附加 `--adopt-output` 和 `--no-clear-cache`。程序只将本次语言对应的字幕复制到独立的带标识后缀目录中处理，原目录及所有原文件保持不变。若无法确认归属，请选择新的 `--output-dir`。同一输入完成的、未改动的结果可按原路径再次处理；同名但不同输入会使用独立目录。CLI 输出实际路径。请保留 `.pyvideotrans-source.json`（保存完整输入内容与所有结果项的校验摘要；大文件需要完整读取）。默认清理只针对上次成功任务记录的且内容未变的生成文件；发现额外、丢失、修改文件，或上次任务中断时，拒绝自动清理和复用。需要复用手工修改或中断任务中的字幕时，请将所需语言字幕的副本放入新的输出根目录下对应的无标记子目录，再明确接纳。每个输出根目录同一时间只允许一个 CLI 视频翻译任务；若 `.pyvideotrans-vtv.lock` 因意外中断而残留，须先确认没有任务运行，再移除空锁目录或换一个输出目录。
+
+> 一般使用 `D:/translated/60-mp4/`；同名冲突时以 CLI 输出的实际目录为准。
 
 **翻译为日文并配音：**
 

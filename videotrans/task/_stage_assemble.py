@@ -10,6 +10,7 @@ import threading
 from pathlib import Path
 
 from videotrans import translator
+from videotrans.task.cli_vtv_output import check_task_output, record_task_output
 from videotrans.configure.config import tr, app_cfg, settings, logger
 from videotrans.configure.excepts import VideoTransError, FFmpegError
 from videotrans.util._ffmpeg_runner import add_custom_params
@@ -66,8 +67,10 @@ class AssembleMixin:
 
         if self.is_audio_trans and vail_file(self.cfg.target_wav):
             try:
-                shutil.copy2(self.cfg.target_wav,
-                             os.path.normpath(f"{self.cfg.target_dir}/{self.cfg.target_language_code}-{self.cfg.noextname}.wav"))
+                audio_out = os.path.normpath(f"{self.cfg.target_dir}/{self.cfg.target_language_code}-{self.cfg.noextname}.wav")
+                check_task_output(self, audio_out)
+                shutil.copy2(self.cfg.target_wav, audio_out)
+                record_task_output(self, audio_out)
             except shutil.SameFileError:
                 pass
             return self.set_end(True)
@@ -135,7 +138,9 @@ class AssembleMixin:
             def _output():
                 nonlocal output_source_output
                 try:
+                    check_task_output(self, self.cfg.source_wav_output)
                     runffmpeg(cmd)
+                    record_task_output(self, self.cfg.source_wav_output)
                 except Exception as e:
                     logger.exception(f'单独输出原始视频中音频文件到目标文件夹失败，跳过{e}', exc_info=True)
                 finally:
@@ -157,7 +162,9 @@ class AssembleMixin:
             self.signal(text=tr("Process voiceover for embedding..."))
             runffmpeg(_cmd, cmd_dir=self.cfg.cache_folder)
 
+        check_task_output(self, self.cfg.target_wav_output)
         shutil.copy2(target_m4a, os.path.normpath(self.cfg.target_wav_output))
+        record_task_output(self, self.cfg.target_wav_output)
         self.precent = min(max(95, self.precent), 98)
         _video_output_ext = settings.get('out_video_ext', '.mp4')
         subtitles_file, subtitle_langcode = None, None
@@ -314,18 +321,24 @@ class AssembleMixin:
                 if platform.system()=='Windows' and  len(self.cfg.targetdir_mp4)>=254:
                     try:
                         translated_path=os.path.normpath(f'{self.cfg.target_dir}/translated{_video_output_ext}')
+                        check_task_output(self, translated_path)
                         shutil.move(tmp_target_mp4, translated_path)
+                        record_task_output(self, translated_path)
                         self.cfg.targetdir_mp4=translated_path
                         continue_move=False
                     except OSError:
                         logger.warning(f'缩短视频名后移动仍失败:{self.cfg.targetdir_mp4=}')
 
                 if continue_move:
+                    check_task_output(self, self.cfg.targetdir_mp4)
                     shutil.move(tmp_target_mp4, os.path.normpath(self.cfg.targetdir_mp4))
+                    record_task_output(self, self.cfg.targetdir_mp4)
             except Exception as e:
                 logger.exception(e,exc_info=True)
                 try:
+                    check_task_output(self, self.cfg.targetdir_mp4)
                     shutil.copy2(tmp_target_mp4, os.path.normpath(self.cfg.targetdir_mp4))
+                    record_task_output(self, self.cfg.targetdir_mp4)
                 except Exception as e:
                     logger.exception(e,exc_info=True)
                     raise VideoTransError(tr('Translation successful but transfer failed.', tmp_target_mp4)) from e

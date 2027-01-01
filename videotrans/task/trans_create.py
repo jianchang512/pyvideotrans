@@ -59,13 +59,19 @@ class TransCreate(
     clone_ref: str = ""
     # 二次识别
     should_recogn2: bool = False
+    cli_completed: bool = False
 
     def __post_init__(self):
         super().__post_init__()
         if not self.cfg.cache_folder:
             self.cfg.cache_folder = f"{config.TEMP_DIR}/{self.uuid}"
+        if self.cfg.cli_output_id:
+            from videotrans.task.cli_vtv_output import verify_output
+            self.cli_prior = verify_output(self.cfg.target_dir, self.cfg.name, self.cfg.cli_output_id,
+                                           (self.cfg.source_language_code, self.cfg.target_language_code), clear=self.cfg.clear_cache)
+            self.cli_generated = {}
         if self.cfg.clear_cache:
-            if self.cfg.target_dir and Path(self.cfg.target_dir).is_dir():
+            if not self.cfg.cli_output_id and self.cfg.target_dir and Path(self.cfg.target_dir).is_dir():
                 shutil.rmtree(self.cfg.target_dir, ignore_errors=True)
             if self.cfg.cache_folder and Path(self.cfg.cache_folder).is_dir():
                 shutil.rmtree(self.cfg.cache_folder, ignore_errors=True)
@@ -160,6 +166,11 @@ class TransCreate(
 
         if app_cfg.exec_mode != 'cli':
             threading.Thread(target=runing, daemon=True).start()
+
+    def set_end(self, succeed=False):
+        super().set_end(succeed)
+        if self.cfg.cli_output_id:
+            self.cli_completed = succeed
 
     # 输出详细配置，方便判断出错时问题所在
     def __repr__(self):

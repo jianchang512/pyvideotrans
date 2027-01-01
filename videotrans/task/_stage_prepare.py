@@ -1,6 +1,7 @@
 import time,re,json,shutil,os
 from pathlib import Path
 
+from videotrans.task.cli_vtv_output import check_task_output, record_task_output
 from videotrans.configure.config import tr, app_cfg, settings, logger, params
 from videotrans.configure.excepts import VideoTransError
 from videotrans.task.simple_runnable_qt import run_in_threadpool
@@ -36,6 +37,8 @@ class PrepareMixin:
                             and supplied.samefile(published)):
                         self._extraction_source_from_output = True
 
+        for path in (self.cfg.source_sub, self.cfg.target_sub, self.cfg.targetdir_mp4):
+            check_task_output(self, path)
         self._unlink_size0([self.cfg.source_sub, self.cfg.target_sub, self.cfg.targetdir_mp4])
         self.video_info = get_video_info(self.cfg.name)
         self.video_time = self.video_info['time']
@@ -130,10 +133,15 @@ class PrepareMixin:
                             p=rf"^\[{re.escape(groups.group(1))}\]"
                             it['text']=re.sub(p,'',it['text'])
                     if spk_list:
-                        Path(self.cfg.target_dir + "/speaker.json").write_text(json.dumps(spk_list), encoding='utf-8')
+                        speaker_file = Path(self.cfg.target_dir) / "speaker.json"
+                        check_task_output(self, speaker_file)
+                        speaker_file.write_text(json.dumps(spk_list), encoding='utf-8')
+                        record_task_output(self, speaker_file)
                         txt = get_srt_from_list(source_srt_list)
+                        check_task_output(self, self.cfg.source_sub)
                         with open(self.cfg.source_sub, "w", encoding="utf-8", errors="ignore") as f:
                             f.write(txt)
+                        record_task_output(self, self.cfg.source_sub)
             except Exception as e:
                 logger.exception(f'从原始字幕中提取出说话人并删除标识后保存失败:{e}',exc_info=True)
 
@@ -288,8 +296,14 @@ class PrepareMixin:
                     self.cfg.source_wav
                 ]
                 runffmpeg(cmd)
-                shutil.copy2(self.cfg.vocal, os.path.normpath(f'{self.cfg.target_dir}/vocal.wav'))
-                shutil.copy2(self.cfg.instrument, os.path.normpath(f'{self.cfg.target_dir}/instrument.wav'))
+                vocal_out = os.path.normpath(f'{self.cfg.target_dir}/vocal.wav')
+                instrument_out = os.path.normpath(f'{self.cfg.target_dir}/instrument.wav')
+                check_task_output(self, vocal_out)
+                shutil.copy2(self.cfg.vocal, vocal_out)
+                record_task_output(self, vocal_out)
+                check_task_output(self, instrument_out)
+                shutil.copy2(self.cfg.instrument, instrument_out)
+                record_task_output(self, instrument_out)
         except Exception as e:
             logger.exception(f'人声背景声分离失败，静默跳过 {e}', exc_info=True)
 

@@ -5,6 +5,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Union
+from videotrans.task.cli_vtv_output import check_task_output, record_task_output
 from videotrans.configure.config import tr, app_cfg, logger, ROOT_DIR, settings
 from videotrans.configure.base import BaseCon
 from videotrans.configure.constants import BUILTINT_URL_HF, NEMOTRON_3_DIARIZATION_URL
@@ -88,8 +89,10 @@ class BaseTask(BaseCon):
         try:
             txt = get_srt_from_list(srt_list)
             Path(file).parent.mkdir(exist_ok=True, parents=True)
+            check_task_output(self, file)
             with open(file, "w", encoding="utf-8", errors="ignore") as f:
                 f.write(txt)
+            record_task_output(self, file)
         except Exception as e:
             from videotrans.configure.excepts import VideoTransError
             raise VideoTransError(f'保存字幕前格式化srt失败:{file=}') from e
@@ -298,7 +301,9 @@ class BaseTask(BaseCon):
             "speaker_file":self.cfg.cache_folder + "/speaker.json"
         }
         logger.debug(f'插入说话人到字级时间戳数据后，重新断句参数:{kw}')
+        check_task_output(self, subtitle_sub)
         resegment_for_spk(all_words=all_words,**kw)
+        record_task_output(self, subtitle_sub)
         self.source_srt_list = get_subtitle_from_srt(subtitle_sub, is_file=True)
 
     async def _edgetts_single(self, target_audio, kwargs):
