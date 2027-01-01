@@ -27,6 +27,19 @@ _NUMBERED_LINE = re.compile(r"^\[(\d+)]\s?(.*)$")
 
 @dataclass(repr=False)
 class Google(BaseTrans):
+    def _get_cache(self, it):
+        result = super()._get_cache(it)
+        if result and isinstance(it, list) and len(it) > 1:
+            actual = len(result.strip().splitlines())
+            if actual != len(it):
+                logger.warning(
+                    "[Google] 缓存译文行数不完整，重新翻译: expected=%s actual=%s",
+                    len(it),
+                    actual,
+                )
+                return None
+        return result
+
     def _request_translation(self, data: str) -> str:
         text = urllib.parse.quote(data)
 
