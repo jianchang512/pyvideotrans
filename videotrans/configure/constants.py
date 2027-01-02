@@ -218,6 +218,8 @@ ATLARA_MODELS = "DeepSeek-V4.1-Flash,GLM-5.3,qwen/qwen3.8-27b,claude-haiku-5.5,g
 IMPACTRELAY_MODELS = "deepseek-v4.1-flash-free,qwen3.8-27b-free,gpt-6-luna,gpt-6.1-terra,claude-haiku-5-5,gemini-3.5-flash-lite,gemini-3.8-flash,grok-4.7,claude-sonnet-5-5,gpt-6.2-sol"
 # TopxAI text models (https://api.topxai.xyz); all three take 1M context, 128K output.
 TOPXAI_MODELS = "topx-pip,topx-arc,topx-orb"
+# vendor/model ids from https://api.fluence.cloud/v1/models (2026-12-16).
+FLUENCE_MODELS = "deepseek/deepseek-v4.1-flash,deepseek/deepseek-v4-pro,openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-max,qwen/qwen3.6-35b-a3b,minimax/minimax-m3.1-flash,z-ai/glm-5.3-flashx"
 # https://api.bf16.ai/v1/models
 BF16_MODELS = "bf16/auto,bf16/auto:fast,bf16/auto:reasoning,bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw"
 # Ids from the public https://infer.flow7.org/api/public/catalog (2026-12-08), no key needed to list them.

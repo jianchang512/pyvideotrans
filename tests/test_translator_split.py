@@ -357,6 +357,12 @@ class TestTranslatorIndexConstants:
         from videotrans.translator import TRANSAPI_INDEX
         assert TRANSAPI_INDEX == 23
 
+    def test_fluence_index(self):
+        from videotrans.translator import FLUENCE_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert FLUENCE_INDEX == 55
+        assert FLUENCE_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[FLUENCE_INDEX].key_name == "fluence_key"
+
 
 class TestTranslatorGetCode:
     """Verify get_code() function works correctly."""
