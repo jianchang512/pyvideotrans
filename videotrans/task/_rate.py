@@ -885,40 +885,41 @@ class SpeedRate:
         tools.set_process(text=tr("Merging audio (No Speed Change)..."), uuid=self.uuid)
 
         audio_concat_list = []
-        total_audio_duration = 0
+        # 配音已统一为 48 kHz。按采样帧而非每句取整后的毫秒拼接，只在写字幕时取整。
+        frames_per_ms = self.AUDIO_SAMPLE_RATE // 1000
+        total_frames = 0
+
+        def add_silence(name, frames):
+            path = Path(self.cache_folder, f"silence_{name}.wav").as_posix()
+            AudioSegment(data=bytes(frames * 2 * self.AUDIO_CHANNELS), sample_width=2,
+                         frame_rate=self.AUDIO_SAMPLE_RATE, channels=self.AUDIO_CHANNELS).export(path, format="wav")
+            audio_concat_list.append(path)
 
         for i, it in enumerate(self.queue_tts):
-
-            prev_end = 0 if i == 0 else self.queue_tts[i - 1].get('end_pos_for_concat', 0)
-            start_time = it['start_time']
-            # 前面静音区间
-            gap = start_time - prev_end
-
+            gap = it['start_time'] * frames_per_ms - total_frames
             if not self.remove_silent_mid and gap > 0:
-                audio_concat_list.append(self._create_silen_file(f"gap_{i}", gap))
-                total_audio_duration += gap
+                add_silence(f"gap_{i}", gap)
+                total_frames += gap
 
-            dubb_len = 0
+            start_frame = total_frames
             if tools.vail_file(it.get('filename')):
                 audio_concat_list.append(it['filename'])
-                dubb_len = len(AudioSegment.from_file(it['filename']))
+                dub = AudioSegment.from_file(it['filename'])
+                total_frames += round(dub.frame_count() * self.AUDIO_SAMPLE_RATE / dub.frame_rate)
             elif it.get('filename'):
-                dur = max(0, it['end_time'] - it['start_time'])
-                if dur > 0:
-                    audio_concat_list.append(self._create_silen_file(f"sub_{i}", dur))
-                    dubb_len = dur
+                frames = (it['end_time'] - it['start_time']) * frames_per_ms
+                if frames > 0:
+                    add_silence(f"sub_{i}", frames)
+                    total_frames += frames
 
-            total_audio_duration += dubb_len
-            it['end_pos_for_concat'] = total_audio_duration
-
+            it['end_pos_for_concat'] = round(total_frames / frames_per_ms)
             if self.align_sub_audio:
-                it['start_time'] = total_audio_duration - dubb_len
-                it['end_time'] = total_audio_duration
+                it['start_time'] = round(start_frame / frames_per_ms)
+                it['end_time'] = it['end_pos_for_concat']
 
-
-
-        if self.raw_total_time > total_audio_duration:
-            audio_concat_list.append(self._create_silen_file("tail_end", self.raw_total_time - total_audio_duration))
+        tail = self.raw_total_time * frames_per_ms - total_frames
+        if tail > 0:
+            add_silence("tail_end", tail)
 
         self._exec_concat_audio(audio_concat_list)
 
