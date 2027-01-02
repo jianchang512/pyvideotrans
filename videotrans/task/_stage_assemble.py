@@ -28,6 +28,8 @@ def _dub_tail_filter(video, video_ms, audio_ms) -> str:
             '-v', 'error', '-select_streams', 'v:0', '-read_intervals', f'{video_ms / 1000:.3f}%',
             '-show_entries', 'packet=pts_time:format=start_time', '-of', 'json', video
         ]))
+        if not info['packets']:
+            return ""
         start = float(info['format']['start_time'])
         last_pts = max(float(p['pts_time']) for p in info['packets'])
         last_ms = round((last_pts - start) * 1000)
