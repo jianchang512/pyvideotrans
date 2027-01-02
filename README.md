@@ -100,7 +100,7 @@ uv sync
 uv run sp.py
 ```
 
-> **Online APIs only?** Install without torch and the local-model packages:
+> **Online APIs only?** Install without torch and the full set of local-model packages:
 > ```bash
 > uv sync --only-group api
 > uv run --no-sync sp.py    # same for cli.py and webui.py use `--no-sync`
@@ -109,8 +109,6 @@ uv run sp.py
 
 
 **CLI**:
-
-> Similarly, if you are using only online channels—that is, installations performed via `uv sync --group api --no-group heavy`—you must include the `--no-group heavy` argument before the `run` command.
 
 ```bash
 # Video Translation
