@@ -72,6 +72,7 @@ HOPSCOTCH_INDEX = 51
 INFER_INDEX = 52
 BF16_INDEX = 53
 TOPXAI_INDEX = 54
+NODECODE_INDEX = 55
 
 # AI 翻译渠道
 AI_TRANS_CHANNELS = [
@@ -112,6 +113,7 @@ AI_TRANS_CHANNELS = [
     MORSE_INDEX,
     OPENDESIGNGO_INDEX,
     IMPACTRELAY_INDEX,
+    NODECODE_INDEX,
     TOPXAI_INDEX,
     BF16_INDEX,
     INFER_INDEX,
@@ -346,6 +348,10 @@ ID_NAME_DICT = {
                                   key_name="topxai_key",
                                   win="topxai",
                                   imp="._topxai"),
+    NODECODE_INDEX: ChannelProvider("Nodecode",
+                                    key_name="nodecode_key",
+                                    win="nodecode",
+                                    imp="._nodecode"),
 }
 
 # 菜单--工具/选项--高级选项-通用设置--LLM纠错所用渠道的显示数据
