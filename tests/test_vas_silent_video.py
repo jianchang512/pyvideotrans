@@ -109,6 +109,42 @@ def window(monkeypatch, tmp_path):
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("batch", [False, True], ids=["single", "batch"])
+def test_soft_subtitles_use_selected_srt_not_existing_stream(window, tmp_path, batch):
+    old = tmp_path / "old.srt"
+    old.write_text("1\n00:00:00,100 --> 00:00:00,400\nOld caption\n", encoding="utf-8")
+    video = tmp_path / "talk.mp4"
+    assert ffmpeg("-f", "lavfi", "-i", "color=s=160x120:d=2",
+                  "-i", old, "-c:s", "mov_text", video).returncode == 0
+    new = tmp_path / "talk.srt"
+    text = "1\n00:00:00,500 --> 00:00:01,500\nÀ bientôt\n"
+    new.write_text(text, encoding="utf-8")
+    window.language.currentText.return_value = "fr"
+    window.remain_hr.isChecked.return_value = False
+    if batch:
+        from videotrans.winform import fn_videoandsrt
+
+        fn_videoandsrt.openwin()
+        window.folder.text.return_value = tmp_path.as_posix()
+        window.maxlen.text.return_value = "30"
+        window.issoft.isChecked.return_value = True
+        start = window.startbtn.clicked.connect.call_args.args[0]
+    else:
+        window.ysphb_videoinput.text.return_value = video.as_posix()
+        window.ysphb_wavinput.text.return_value = ""
+        window.ysphb_srtinput.text.return_value = new.as_posix()
+        window.ysphb_issoft.isChecked.return_value = True
+        window.ysphb_maxlen.text.return_value = "30"
+        start = window.ysphb_startbtn.clicked.connect.call_args.args[0]
+    start()
+
+    result, = (tmp_path / "out").glob("*.mp4")
+    subtitle = ffmpeg("-i", result, "-map", "0:s:0", "-f", "srt", "-")
+    assert subtitle.returncode == 0
+    assert subtitle.stdout.decode("utf-8").strip().splitlines() == text.splitlines()
+
+
+@needs_ffmpeg
 @pytest.mark.parametrize(
     "kinds",
     [
