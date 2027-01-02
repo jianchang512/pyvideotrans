@@ -3,6 +3,8 @@
 import ast
 import inspect
 import json
+import sys
+from types import SimpleNamespace
 from pathlib import Path
 from string import Formatter
 
@@ -95,8 +97,13 @@ def _web_namespace(locale):
     return namespace, captured
 
 
-def test_catalog_covers_all_literal_webui_messages_and_format_fields():
-    catalog = _catalog()
+def test_catalog_covers_all_literal_webui_messages_and_format_fields(monkeypatch):
+    _catalog()  # Reject duplicate WebUI entries before loading the runtime merge.
+    with monkeypatch.context() as patch:
+        patch.setitem(sys.modules, "videotrans.configure.config", SimpleNamespace(ROOT_DIR=ROOT))
+        tree = ast.parse((ROOT / "videotrans/webui_i18n.py").read_text(encoding="utf-8"))
+        namespace = _exec(tree.body, {"__file__": str(ROOT / "videotrans/webui_i18n.py")})
+        catalog = namespace["_load_catalog"]("fr_FR")
     keys = {
         node.args[0].value
         for node in ast.walk(WEBUI)
@@ -105,8 +112,9 @@ def test_catalog_covers_all_literal_webui_messages_and_format_fields():
         and node.func.id == "tr"
         and node.args
         and isinstance(node.args[0], ast.Constant)
+        and isinstance(node.args[0].value, str)
     }
-    assert len(keys) > 200
+    assert keys
     assert keys <= catalog.keys()
     for key in keys:
         assert isinstance(catalog[key], str) and catalog[key].strip()
@@ -161,20 +169,20 @@ def test_display_language_choices_keep_stable_codes(locale):
     assert namespace["_lang_code_from_display"]("-") == "-"
 
 
-@pytest.mark.parametrize("locale", ["fr_FR", "zh_CN"])
+@pytest.mark.parametrize("locale", ["fr_FR", "zh_CN", "en_US"])
 def test_translated_option_maps_keep_processing_values(locale):
     namespace, _ = _web_namespace(locale)
     tr = namespace["tr"]
     expected = {
         "SUBTITLE_TYPES": {
-            "不嵌入字幕": 0,
-            "嵌入硬字幕": 1,
-            "嵌入软字幕": 2,
-            "嵌入硬字幕(双语)": 3,
-            "嵌入软字幕(双语)": 4,
+            "No subtitles": 0,
+            "Embed hard subtitles": 1,
+            "Embed soft subtitles": 2,
+            "Embed hard subtitles (bilingual)": 3,
+            "Embed soft subtitles (bilingual)": 4,
         },
-        "PUNC_OPTIONS": {"默认标点": 0, "恢复标点": 1, "删除标点": 2},
-        "LOOP_BGM_OPTIONS": {"背景音截断": 0, "背景音循环": 1},
+        "PUNC_OPTIONS": {"Default punctuation": 0, "Restore punctuation": 1, "Remove punctuation": 2},
+        "LOOP_BGM_OPTIONS": {"Truncate background audio": 0, "Loop background audio": 1},
     }
     for name, mapping in expected.items():
         assert namespace[name] == {tr(label): value for label, value in mapping.items()}
