@@ -432,7 +432,7 @@ _default["atmorouter"] = {
     "atmorouter_max_token": 8192,
 }
 
-from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS, INFER_MODELS, HOPSCOTCH_MODELS, AIRUB_MODELS, ATLARA_MODELS, RUAPI_MODELS
+from videotrans.configure.constants import MORSE_MODELS, OPENDESIGNGO_MODELS, IMPACTRELAY_MODELS, TOPXAI_MODELS, INFER_MODELS, HOPSCOTCH_MODELS, AIRUB_MODELS, ATLARA_MODELS, RUAPI_MODELS, QUICKSILVERPRO_MODELS
 
 _default["morse"] = {
     # trymorse.ai
@@ -484,6 +484,12 @@ _default["atlara"] = {
     "atlara_key": "",
     "atlara_model": ATLARA_MODELS.split(',')[0],
     "atlara_max_token": 16384,
+}
+_default["quicksilverpro"] = {
+    # quicksilverpro.io
+    "quicksilverpro_key": "",
+    "quicksilverpro_model": QUICKSILVERPRO_MODELS.split(',')[0],
+    "quicksilverpro_max_token": 16384,
 }
 
 _default["lokutor"] = {
