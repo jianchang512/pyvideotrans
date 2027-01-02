@@ -73,6 +73,11 @@ def _fix_auto_spacing(text, language):
     return re.sub(f'(?<=[{unspaced_chars}{origin_end}]) +(?=[{unspaced_chars}])', '', text)
 
 
+# 原始断句标记还原为空格：下一个单词可能自带前导空格，不能叠成两个；末尾留下空格会使末尾标点无法删除
+def _restore_origin_end(text):
+    return re.sub(f' *{origin_end} *', ' ', text).strip()
+
+
 # 将数据整理为 word 列表
 def _get_words(texts):
     all_words = []
@@ -352,7 +357,7 @@ def resegment(*, texts, language='en', max_speech_ms=6000, min_speech_ms=3000, l
 
 
     for idx, seg in enumerate(_merged):
-        text = _fix_auto_spacing(seg['text'], language).replace(origin_end, ' ')
+        text = _restore_origin_end(_fix_auto_spacing(seg['text'], language))
         if not text.strip(): continue
 
         start_ms = int(seg['start'])
@@ -510,7 +515,7 @@ def resegment_for_spk(*, all_words=None, language='en', max_speech_ms=6000, min_
     _srts = []
     _spks = []
     for idx, seg in enumerate(_merged):
-        text = _fix_auto_spacing(seg['text'], language).replace(origin_end, ' ')
+        text = _restore_origin_end(_fix_auto_spacing(seg['text'], language))
         if not text.strip(): continue
         start_raw = format_srt_time(int(seg['start']))
         end_raw = format_srt_time(int(seg['end']))
