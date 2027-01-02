@@ -263,7 +263,7 @@ MITTS_ROLES = 'mimo_default,default_zh,冰糖,茉莉,苏打,白桦,Mia,Milo,Dean
 GEMINITTS_ROLES = "Zephyr,Puck,Charon,Kore,Fenrir,Leda,Orus,Aoede,Callirrhoe,Autonoe,Enceladus,Iapetus,Umbriel,Algieba,Despina,Erinome,Algenib,Rasalgethi,Laomedeia,Achernar,Alnilam,Schedar,Gacrux,Pulcherrima,Achird,Zubenelgenubi,Vindemiatrix,Sadachbia,Sadaltager,Sulafat"
 
 # ---------------- 中日韩 泰国语 高棉语 粤语 不使用空格
-CJK_LANG = ["zh", "ja", "ko", "th", "km", "yue", "lo", "lao"]
+CJK_LANG = ["zh", "ja", "th", "km", "yue", "lo", "lao","my"]
 # 常见标点
 PUNC_FLAGS = [",", ".", "?", "!", ";", "，", "。", "？", "；", "！"]
 # 逗号等软性标点
