@@ -295,6 +295,15 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[ATLARA_INDEX].win == "atlara"
         assert ID_NAME_DICT[ATLARA_INDEX].imp == "._atlara"
 
+    def test_droprouter_index(self):
+        from videotrans.translator import DROPROUTER_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert DROPROUTER_INDEX == 55
+        assert DROPROUTER_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[DROPROUTER_INDEX].name == "DropRouter"
+        assert ID_NAME_DICT[DROPROUTER_INDEX].key_name == "droprouter_key"
+        assert ID_NAME_DICT[DROPROUTER_INDEX].win == "droprouter"
+        assert ID_NAME_DICT[DROPROUTER_INDEX].imp == "._droprouter"
+
                 
     def test_infistar_index(self):
         from videotrans.translator import INFISTAR_INDEX, AI_TRANS_CHANNELS
