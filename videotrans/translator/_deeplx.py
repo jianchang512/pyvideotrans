@@ -8,7 +8,6 @@ from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_not_excepti
 from videotrans.configure.config import params,settings,logger
 from videotrans.configure.excepts import NO_RETRY_EXCEPT, StopTask
 from videotrans.translator._base import BaseTrans
-from videotrans.util._srt_parse import cleartext
 
 
 @dataclass(repr=False)
@@ -57,5 +56,5 @@ class DeepLX(BaseTrans):
         logger.debug(f'[DeepLX]返回响应,{response=}')
 
         result = response.json()
-        result = cleartext(result['data'])
-        return result
+        # JSON 中已是译文正文，保留省略号、连续问号等标点。
+        return result['data'].replace("\u200b", " ").strip()
