@@ -229,6 +229,9 @@ class PrepareMixin:
             "-i",
             self.cfg.name,
             "-vn",
+            # 保留音轨首帧偏移，后续仍按样本连续拼接，避免改变中间缺失包的处理。
+            "-af",
+            "asetpts=N/SR/TB+STARTPTS,aresample=first_pts=0",
             "-ac",
             "1",
             "-ar",
@@ -247,6 +250,9 @@ class PrepareMixin:
             "-i",
             self.cfg.name,
             "-vn",
+            # 保留音轨首帧偏移，后续仍按样本连续拼接，避免改变中间缺失包的处理。
+            "-af",
+            "asetpts=N/SR/TB+STARTPTS,aresample=first_pts=0",
             "-ac",
             "2",
             "-ar",
