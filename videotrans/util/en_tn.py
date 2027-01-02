@@ -352,6 +352,12 @@ class EnglishNormalizer:
         else:
             return self.number_to_words(num)
 
+    def _expand_attached_number(self, m: re.Match) -> str:
+        # 数字与字母相连时（7pm、3d、mp3）补空格，避免读成 sevenpm；复数 s（1990s）仍与数字相连
+        before = " " if re.search(r"[a-z]$", m.string[:m.start()]) else ""
+        after = " " if re.match(r"(?!s\b)[a-z]", m.string[m.end():]) else ""
+        return before + self._expand_number(m) + after
+
     # 此方法用于规范化文本中的数字，如将数字转换为单词，移除逗号等操作。
     def normalize_numbers(self, text: str) -> str:
         # 仅在文本开头或空白、左括号、赋值符、引号后处理负号和省略整数位的小数
@@ -374,8 +380,8 @@ class EnglishNormalizer:
         text = re.sub(re.compile(r"([0-9]+\.[0-9]+)"), self._expand_decimal_point, text)
         # 替换匹配的序数词（如1st、2nd）为其完整的序数词形式，调用 self._expand_ordinal 方法
         text = re.sub(re.compile(r"[0-9]+(st|nd|rd|th)"), self._expand_ordinal, text)
-        # 替换匹配的数字为其完整的数值表达形式，调用 self._expand_number 方法
-        text = re.sub(re.compile(r"[0-9]+"), self._expand_number, text)
+        # 替换匹配的数字为其完整的数值表达形式，调用 self._expand_attached_number 方法
+        text = re.sub(re.compile(r"[0-9]+"), self._expand_attached_number, text)
         # 返回规范化后的文本
         return text
 
