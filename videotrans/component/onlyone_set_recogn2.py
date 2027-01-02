@@ -479,10 +479,12 @@ class EditRecognResultDialog2(QDialog,DanspMixin):
         srt_str_list = []
         for i, data in enumerate(self.display_data):
             start_time = self.table.item(i, 2)
-            if not start_time:continue
             end_time = self.table.item(i, 3)
-            start_raw=ms_to_time_string(ms=int(float(start_time.text().strip())*1000))
-            end_raw=ms_to_time_string(ms=int(float(end_time.text().strip())*1000))
+            # 倒计时或提前保存时，尚未渲染的行仍保留已读取的时间。
+            start_ms = int(float(start_time.text().strip())*1000) if start_time else data['start_time']
+            end_ms = int(float(end_time.text().strip())*1000) if end_time else data['end_time']
+            start_raw=ms_to_time_string(ms=start_ms)
+            end_raw=ms_to_time_string(ms=end_ms)
             item = self.table.item(i, 5)
             text = item.text().strip() if item else data['text'].strip()
             if text:

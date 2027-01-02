@@ -790,10 +790,12 @@ class SpeakerAssignmentDialog(QDialog,DanspMixin):
         for row, data in enumerate(self.display_data):
             # 获取当前文本（从表格中获取最新值）
             start_time = self.table.item(row, 5)
-            if not start_time:continue
             end_time = self.table.item(row, 6)
-            start_raw=ms_to_time_string(ms=int(float(start_time.text().strip())*1000))
-            end_raw=ms_to_time_string(ms=int(float(end_time.text().strip())*1000))
+            # 倒计时或提前保存时，尚未渲染的行仍保留已读取的时间。
+            start_ms = int(float(start_time.text().strip())*1000) if start_time else data['start_time']
+            end_ms = int(float(end_time.text().strip())*1000) if end_time else data['end_time']
+            start_raw=ms_to_time_string(ms=start_ms)
+            end_raw=ms_to_time_string(ms=end_ms)
 
             text_item = self.table.item(row, 8)
             text = text_item.text().strip() if text_item else data['text'].strip()
@@ -805,7 +807,8 @@ class SpeakerAssignmentDialog(QDialog,DanspMixin):
 
             # 角色保存逻辑
             role = data.get('role', '')
-            spk= self.table.item(row, 3).text().strip() or data['spk']
+            spk_item = self.table.item(row, 3)
+            spk = (spk_item.text().strip() if spk_item else '') or data['spk']
             if not role and self.speakers and spk:
                 role = self.speakers.get(spk, '')
 
