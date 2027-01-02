@@ -38,3 +38,24 @@ def test_dub_is_sped_up_to_the_limit(monkeypatch, tmp_path, value):
     rate._calculate_adjustments()
 
     assert rate.audio_data[0]["target_time"] == 2000
+
+
+@pytest.mark.parametrize(("limit", "target"), [(1, 3000), (1.5, 2000), (3, 1480)])
+def test_video_speedup_respects_the_audio_limit(monkeypatch, tmp_path, limit, target):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from videotrans.task import _rate
+
+    monkeypatch.setattr(app_cfg, "exec_mode", "cli")
+    monkeypatch.setitem(settings, "max_audio_speed_rate", limit)
+    monkeypatch.setattr(_rate, "ProcessPoolExecutor", ThreadPoolExecutor)
+    # The video was not sped up on this long dub; the measured cut is 20 ms short.
+    monkeypatch.setattr(_rate, "_cut_video_get_duration", lambda clip, *args: {**clip, "actual_duration": 1480})
+    line = {"filename": "1.wav", "dubb_time": 3000, "source_duration": 1500,
+            "start_time_source": 0, "end_time_source": 1500}
+    rate = SpeedRate(queue_tts=[line], should_audiorate=True, should_video_speedup=True,
+                     cache_folder=tmp_path.as_posix())
+    rate._calculate_adjustments()
+    rate._video_speeddown()
+
+    assert rate.audio_data[0]["target_time"] == target

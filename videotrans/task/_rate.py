@@ -741,10 +741,14 @@ class SpeedRate:
                 continue
             if it.get('no_clip'):
                 continue
+            target = it['source_duration']
+            if self.should_audiorate and not self.should_videorate:
+                # 未启用视频慢速时，开启视频加速不应解除配音加速上限。
+                target = max(target, math.ceil(it['dubb_time'] / max(1, self.max_audio_speed_rate)))
             tmp={
                 "filename": it['filename'],
                 "dubb_time": it['dubb_time'],  # 变速前实际配音时长
-                "target_time": it['source_duration']
+                "target_time": target
             }
             self.audio_data.append(tmp)
 
