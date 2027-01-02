@@ -176,6 +176,8 @@ QJ2BJ = {
     '～': '~',
 }
 QJ2BJ_TRANSFORM = str.maketrans(''.join(QJ2BJ.keys()), ''.join(QJ2BJ.values()), '')
+# 全角逗号用来分隔多个数字（100，200），数字规范化之后才转为半角，避免被当作千分位
+QJ2BJ_KEEP_COMMA_TRANSFORM = {k: v for k, v in QJ2BJ_TRANSFORM.items() if k != ord('，')}
 
 # 2013 China National Standard: https://zh.wikipedia.org/wiki/通用规范汉字表, raw resources:
 #   https://github.com/mozillazg/pinyin-data/blob/master/kMandarin_8105.txt with 8105 chinese chars in total
@@ -932,9 +934,20 @@ class Percentage:
 # 一元负号：只认开头、空白、括号、标点和常见汉字后面的，"5-10"、"3月-5月" 这类区间不算
 NEGATIVE_SIGN_RE = re.compile(r"(?<![^\s(\[（【=\"'“‘,，。!！?？:：;；温度是为约至到低了])[-−](?=\d)")
 
+# 带千分位的数字：1,000、12,500.5、1,000%；"1,2,3"、"2024,2025" 这类并列数字不算
+GROUPED_NUMBER_RE = re.compile(r"(?<!\d)(?<!\d[.,])([1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?)(?!\d|,\d)([%％]?)")
+
+
+def _read_grouped_number(matcher):
+    number = Cardinal(cardinal=matcher.group(1).replace(',', '')).cardinal2chntext()
+    return ('百分之' if matcher.group(2) else '') + number
+
 
 def normalize_nsw(raw_text):
     text = '^' + NEGATIVE_SIGN_RE.sub('负', raw_text) + '$'
+
+    # 先把带千分位的数字整体读出，否则会被逗号拆开，"000" 还会被丢掉
+    text = GROUPED_NUMBER_RE.sub(_read_grouped_number, text)
 
     # 规范化日期
     pattern = re.compile(r"\D+((([089]\d|(19|20)\d{2})年)?(\d{1,2}月(\d{1,2}[日号])?)?)")
@@ -1083,7 +1096,7 @@ class TextNorm:
             text = self.cc.convert(text)
 
         if self.to_banjiao:
-            text = text.translate(QJ2BJ_TRANSFORM)
+            text = text.translate(QJ2BJ_KEEP_COMMA_TRANSFORM)
 
         if self.to_upper:
             text = text.upper()
@@ -1099,6 +1112,9 @@ class TextNorm:
             text = remove_erhua(text)
 
         text = normalize_nsw(text)
+
+        if self.to_banjiao:
+            text = text.translate(QJ2BJ_TRANSFORM)
 
         text = text.translate(PUNCS_TRANSFORM)
 
