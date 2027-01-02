@@ -1,4 +1,5 @@
 import importlib
+import json
 import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -68,6 +69,7 @@ class _Panel:
     has shown the first `shown` of them in its table"""
 
     def __init__(self, name, srt, shown):
+        self.name = name
         module, cls, sub = PANELS[name]
         module = importlib.import_module(f"videotrans.component.{module}")
         self.cls = getattr(module, cls)
@@ -202,3 +204,35 @@ def test_replace_reaches_the_rows_not_shown_yet(open_panel):
         "Bye, John.",
         "See you, John.",
     ]
+
+
+def test_save_keeps_subtitles_whose_rows_have_not_been_rendered(open_panel):
+    # A quick Save Changes & Proceed or countdown can run before the timers
+    # have populated the table. Keep the edited/deleted visible rows and
+    # preserve the unrendered rows, including their replacements and timings.
+    panel = open_panel(shown=2)
+    panel.edit(0, "Jhon said hello.")
+    panel.edit(1, "")
+    start_col = COLUMNS[panel.name]["start"]
+    panel.table.item(0, start_col).setText("1.25")
+    panel.replace("Jhon", "John")
+    speakers = ["A", "B", "A", "B", "A"]
+    spk_file = panel.srt.parent / "speaker.json"
+    spk_file.write_text(json.dumps(speakers), encoding="utf-8")
+    if panel.name == "role":
+        panel.dialog.speakers.update({"A": "voice-a", "B": "voice-b"})
+        for row, spk in enumerate(speakers):
+            panel.display_data[row]["spk"] = spk
+
+    assert panel.save() == [
+        "John said hello.", "Fine, thanks.", "Bye, John.", "See you, John."
+    ]
+    assert [it["time"] for it in get_subtitle_from_srt(panel.srt)] == [
+        "00:00:01,250 --> 00:00:03,500", LINES[2][0], LINES[3][0], LINES[4][0],
+    ]
+    if panel.name == "recogn":
+        assert json.loads(spk_file.read_text(encoding="utf-8")) == ["A", "A", "B", "A"]
+    if panel.name == "role":
+        assert app_cfg.line_roles == {
+            "1": "voice-a", "2": "voice-a", "3": "voice-b", "4": "voice-a"
+        }
