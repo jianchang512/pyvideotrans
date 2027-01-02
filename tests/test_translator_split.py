@@ -260,6 +260,15 @@ class TestTranslatorIndexConstants:
         assert ID_NAME_DICT[INFER_INDEX].win == "infer"
         assert ID_NAME_DICT[INFER_INDEX].imp == "._infer"
 
+    def test_anubisrouter_index(self):
+        from videotrans.translator import ANUBISROUTER_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
+        assert ANUBISROUTER_INDEX == 55
+        assert ANUBISROUTER_INDEX in AI_TRANS_CHANNELS
+        assert ID_NAME_DICT[ANUBISROUTER_INDEX].name == "Anubis Router"
+        assert ID_NAME_DICT[ANUBISROUTER_INDEX].key_name == "anubisrouter_key"
+        assert ID_NAME_DICT[ANUBISROUTER_INDEX].win == "anubisrouter"
+        assert ID_NAME_DICT[ANUBISROUTER_INDEX].imp == "._anubisrouter"
+
     def test_hopscotch_index(self):
         from videotrans.translator import HOPSCOTCH_INDEX, AI_TRANS_CHANNELS, ID_NAME_DICT
         assert HOPSCOTCH_INDEX == 51
