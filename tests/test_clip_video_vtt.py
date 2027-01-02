@@ -144,3 +144,18 @@ def test_vtt_metadata_between_cues_is_not_shown_as_dialogue(monkeypatch, tmp_pat
         (1000, 3500, "Hello\nthere."),
         (4000, 6200, "Good morning."),
     ]
+
+
+@pytest.mark.parametrize("content", [
+    "WEBVTT\n",
+    "\ufeffWEBVTT segment 12\r\n\r\nNOTE Editor only\r\nNo speech here.\r\n",
+    "WEBVTT\nX-TIMESTAMP-MAP=LOCAL:00:00:00.000,MPEGTS:900000\n\n",
+], ids=["ffmpeg-header", "note", "timestamp-map"])
+def test_vtt_without_cues_has_no_clip_ranges(monkeypatch, tmp_path, content):
+    vtt = tmp_path / "quiet.vtt"
+    vtt.write_bytes(content.encode("utf-8"))
+
+    win = _select(monkeypatch, tmp_path, vtt)
+
+    assert _subtitles(win) == []
+    win.subtitle_list.addItem.assert_not_called()

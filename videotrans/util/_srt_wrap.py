@@ -30,6 +30,26 @@ def _splits_a_letter(text: str, pos: int) -> bool:
     return unicodedata.combining(previous) == 9 and char.isalpha()
 
 
+def _move_punctuation(lines: list, language: str) -> list:
+    """按 GB/T 15834 把换行处的标点移到相邻行：这些标点不在行首，前引号、前括号不在行末"""
+    never_first, never_last = "。，、；：？！）】》〉」』〕］｝", "（【《〈「『〔［｛"
+    # 弯引号只对中日韩等语言处理：德语用“作后引号
+    if language.split('-')[0] in constants.CJK_LANG:
+        never_first, never_last = never_first + "”’", never_last + "“‘"
+    result = []
+    for line in lines:
+        previous = result.pop() if result else ''
+        count = len(line) - len(line.lstrip(never_first))
+        # 超过 3 个的连续标点(如一长串！)不移动，以免上一行过长；空格之后的 ’ 是后面单词的撇号
+        if previous and 0 < count <= 3 and not previous[-1].isspace():
+            previous, line = previous + line[:count], line[count:].lstrip()
+        if line:
+            cut = len(previous.rstrip(never_last))
+            previous, line = previous[:cut], previous[cut:] + line
+        result += [it for it in (previous, line) if it]
+    return result
+
+
 @lru_cache
 def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
     flag = [
@@ -101,4 +121,4 @@ def simple_wrap(text: str, maxlen: int = 15, language: str = "en") -> str:
         text_lilst[-1] += current_text
     elif current_text:
         text_lilst.append(current_text)
-    return ("\n".join(text_lilst)).strip()
+    return ("\n".join(_move_punctuation(text_lilst, language))).strip()

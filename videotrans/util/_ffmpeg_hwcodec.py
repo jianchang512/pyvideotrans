@@ -136,12 +136,11 @@ def get_video_codec(compat=None,force=False) -> str:
                     logger.debug(f"{compat}已选择硬件编码器: {selected_codec}")
                     break
             else:
-                update_cache=False
-                selected_codec = _codec_cache[cache_key] if _codec_cache and cache_key in _codec_cache else  default_codec
-                logger.debug(f"所有硬件加速器均未通过测试。{compat}将使用缓存编码器或软编码: {selected_codec}")
-            if update_cache or not _codec_cache:
+                selected_codec = default_codec
+                logger.debug(f"所有硬件加速器均未通过测试。{compat}将使用软编码: {selected_codec}")
+            if update_cache or cache_key not in _codec_cache:
                 _codec_cache[cache_key] = selected_codec
-                Path(f"{ROOT_DIR}/videotrans/codec.json").write_text(json.dumps(_codec_cache))
+                Path(f"{ROOT_DIR}/videotrans/codec.json").write_text(json.dumps(_codec_cache), encoding='utf-8')
         except Exception as e:
             logger.exception(f"在编码器测试期间发生意外: {e}", exc_info=True)
             selected_codec = _codec_cache[cache_key] if _codec_cache and cache_key in _codec_cache else  default_codec

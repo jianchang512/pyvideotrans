@@ -19,7 +19,7 @@ from videotrans.configure.config import ROOT_DIR, tr, settings, TEMP_ROOT
 from videotrans.ui._bottom_btn import _Bottom_btn_layout
 from videotrans.util._ffmpeg_runner import runffmpeg
 from videotrans.util._ffprobe import get_video_info
-from videotrans.util._srt_parse import get_subtitle_from_srt, ass_to_srt, read_srt_text
+from videotrans.util._srt_parse import get_subtitle_from_srt, ass_to_srt, read_srt_text, srt_str_to_listdict
 
 class Signals(QObject):
     progress = Signal(str)
@@ -258,7 +258,8 @@ class CLIP_VIDEO(QWidget,_Bottom_btn_layout):
                 for i, line in enumerate(lines):
                     if '-->' in line:
                         lines[i] = re.sub(r'(?<![\d:])(\d+:\d+[.,]\d+)', r'00:\1', line)
-                self.subtitles = get_subtitle_from_srt('\n'.join(lines), is_file=False)
+                # VTT 可以没有字幕。只使用真实时间行，不能把文件头当作两秒纯文本字幕。
+                self.subtitles = srt_str_to_listdict('\n'.join(lines).strip())
             else:
                 self.subtitles = get_subtitle_from_srt(srt_file)  # Reload if needed
             for i, it in enumerate(self.subtitles):

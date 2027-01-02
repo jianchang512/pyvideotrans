@@ -189,6 +189,7 @@ def real_vulkan_exists():
 
     if _os=='Darwin' or not app_cfg.VULKAN_LIST:
         app_cfg.AUDIOCPP_REAL_VULKAN=False
+        return False
 
 
     app_cfg.AUDIOCPP_REAL_VULKAN=is_support(backend="vulkan") is True

@@ -46,6 +46,4 @@ class Libre(BaseTrans):
             raise StopTask(f"[Libre] {tr('This channel needs deployed and started before available')}\n[https://pyvideotrans.com/libretranslate]") from e
         response.raise_for_status()
         result = response.json()
-        result = cleartext(result['translatedText'])
-
-        return result.lower() if self.target_code == 'en' else result
+        return cleartext(result['translatedText'])
