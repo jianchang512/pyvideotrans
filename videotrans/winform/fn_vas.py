@@ -333,6 +333,7 @@ def openwin():
                     # 软字幕
                     subtitle_language = get_subtitle_code(show_target=self.language)
                     cmd += [
+                        '-sn',  # 使用选中的 SRT，不选取视频内已有的字幕流
                         '-i',
                         self.video,
                         '-i',
