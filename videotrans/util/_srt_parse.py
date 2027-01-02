@@ -312,24 +312,40 @@ def ass_to_srt(src_ass_file, dst_srt_file, get_speaker=False):
 
         return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
-    def remove_ass_effects(text):
+    def wrap_mode(value, default=0):
+        try:
+            mode = int(value)
+        except (ValueError, TypeError):
+            return default
+        return mode if 0 <= mode <= 3 else default
+
+    def remove_ass_effects(text, default_wrap):
         """去除 ASS 特效代码和绘图模式中的内容"""
         result = []
         drawing = False
+        wrap = default_wrap
         last_end = 0
-        for effect in re.finditer(r"{.*?}", text):
+
+        # 小写 \n 仅在换行模式 2 下强制换行。
+        def visible(part):
+            return part.replace(r"\n", "\n" if wrap == 2 else " ")
+
+        for effect in re.finditer(r"(?<!\\){.*?}", text):
             if not drawing:
-                result.append(text[last_end : effect.start()])
+                result.append(visible(text[last_end : effect.start()]))
             # 同一特效代码中最后一个 \p 标签决定后续是否为绘图
             for mode in re.findall(r"\\p(?!os|bo)\s*([+-]?\d+)?", effect.group()):
                 drawing = int(mode or 0) > 0
+            for value in re.findall(r"\\q\s*([+-]?[0-9]+)?", effect.group()):
+                wrap = wrap_mode(value, default_wrap)
             last_end = effect.end()
         if not drawing:
-            result.append(text[last_end:])
-        return "".join(result)
+            result.append(visible(text[last_end:]))
+        return "".join(result).replace(r"\{", "{").replace(r"\}", "}")
 
     events = []
-    in_events_section = False
+    section = ""
+    default_wrap = 0
     format_cols = []
 
     # 1. 解析 ASS 文件
@@ -339,16 +355,16 @@ def ass_to_srt(src_ass_file, dst_srt_file, get_speaker=False):
             if not line:
                 continue
 
-            # 检测 [Events] 区块
-            if line.lower() == "[events]":
-                in_events_section = True
+            if line.startswith("[") and line.endswith("]"):
+                if section == "[events]" and line.lower() != section:
+                    break
+                section = line.lower()
+                continue
+            if section == "[script info]" and line.lower().startswith("wrapstyle:"):
+                default_wrap = wrap_mode(line.partition(":")[2])
                 continue
 
-            if in_events_section:
-                # 如果遇到下一个区块，结束解析
-                if line.startswith("[") and line.endswith("]"):
-                    break
-
+            if section == "[events]":
                 # 获取字段列名结构
                 if line.startswith("Format:"):
                     format_cols = [
@@ -377,11 +393,10 @@ def ass_to_srt(src_ass_file, dst_srt_file, get_speaker=False):
                     text = row.get("text", "")
 
                     # 去除 ASS 特效代码和绘图模式中的内容
-                    text = remove_ass_effects(text)
+                    text = remove_ass_effects(text, default_wrap)
                     # 处理 ASS 换行符与硬空格
                     text = (
                         text.replace(r"\N", "\n")
-                        .replace(r"\n", "\n")
                         .replace(r"\h", " ")
                     )
                     # SRT 用空行分隔字幕，连续换行或移除绘图后留下的空行会截断正文。
