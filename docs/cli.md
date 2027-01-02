@@ -306,6 +306,18 @@ uv run cli.py --task sts --name "zw.srt" --source_language_code zh-cn --target_l
 uv run cli.py --task sts --name "zw.srt" --translate_type <渠道编号> --target_language_code en
 ```
 
+**用远程 OpenAI 兼容接口翻译字幕**
+
+`sts` 使用图形界面中保存的渠道设置。以 [Infron](https://infron.ai/docs/frameworks-and-integrations/openai-sdk) 为例，请使用运行 CLI 的同一份程序，打开「翻译渠道设置 → 本地大模型(兼容OpenAI)」。即使渠道名中有“本地”，使用远程地址也会将字幕发给远程服务，可能产生费用。
+
+1. 将 API 地址设为 `https://llm.onerouter.pro/v1`，在「密钥SK」中填入 Infron API Key。保留 `/v1`，客户端会自动追加 `/chat/completions`。
+2. 在模型列表中用英文逗号追加 `openai/gpt-4o-mini`，在上方选中该模型。「思考深度」选 `default`，这样请求会省略 `reasoning_effort`。点击「保存修改」。
+3. 运行 `uv run cli.py --list providers`，核对翻译渠道编号（下例为 `9`）。切回本地服务时，先清除远程密钥并恢复原地址和模型。
+
+```bash
+uv run cli.py --task sts --name "clip.srt" --source_language_code zh-cn --target_language_code en --translate_type 9
+```
+
 **翻译为日文：**
 
 ```bash
