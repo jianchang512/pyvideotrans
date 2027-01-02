@@ -224,6 +224,8 @@ BF16_MODELS = "bf16/auto,bf16/auto:fast,bf16/auto:reasoning,bf16/deepseek-v4.1-f
 INFER_MODELS = "infer/gpt-6.2-sol:low-cost,infer/gpt-6.1-terra:low-cost,infer/gpt-6.2-astra:low-cost,infer/claude-sonnet-5-5:low-cost,infer/claude-opus-5-5:low-cost,infer/grok-4.7:low-cost"
 # Provider-pinned ids from GET https://api.hopscotchlabs.ai/v1/models (2026-12-17; listing needs a key); anthropic/claude-haiku-4-5-20251001 replaced by z-ai/glm-5.3-flash (deprecated 2026-10-15; Claude 5.5 ids reject the temperature this channel sends, checked 2026-12-22).
 HOPSCOTCH_MODELS = "z-ai/glm-5.3,google-aistudio/gemini-4-neon,google-aistudio/gemini-3.8-flash,z-ai/glm-5.3-flash"
+# dory2-metal serves one model; k1 to k4 set how often it loops for each token (dory2-4b: 4 times)
+DORY2METAL_MODELS = "dory2-4b,dory2-4b-k1,dory2-4b-k2,dory2-4b-k3"
 # Model ids from https://www.ruapi.ai/pricing?lng=en (2026-12-15).
 RUAPI_MODELS = "deepseek-flash,claude-haiku-5-5,gpt-6-luna,gemini-3.8-flash,claude-sonnet-5-5,gpt-6.2-sol,deepseek-v4-pro,qwen4-max"
 # Chat Completions model ids listed at https://airub.ru/models (gpt-5.4 is Responses-only, so it is left out).
